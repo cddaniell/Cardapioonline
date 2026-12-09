@@ -1,0 +1,8 @@
+[
+ {"id":"classic","category":"Burgers","name":"Classic Smash","description":"Smash de 90 g, cheddar derretido, picles, cebola roxa e molho da casa no pão brioche.","price":2890,"tag":"Mais pedido"},
+ {"id":"bacon","category":"Burgers","name":"Bacon BBQ","description":"Smash duplo, cheddar, bacon crocante, cebola caramelizada e barbecue da casa.","price":3690},
+ {"id":"combo","category":"Combos","name":"Combo da Brasa","description":"Classic Smash, batata frita sequinha e refrigerante gelado de 350 ml.","price":4590,"tag":"Combo"},
+ {"id":"fries","category":"Acompanhamentos","name":"Batata da Casa","description":"Batatas douradas e crocantes com tempero especial da casa.","price":1690},
+ {"id":"cola","category":"Bebidas","name":"Refrigerante","description":"Refrigerante de cola gelado de 350 ml.","price":690},
+ {"id":"brownie","category":"Sobremesas","name":"Brownie de Chocolate","description":"Brownie intenso de chocolate com casquinha crocante.","price":1490}
+]
