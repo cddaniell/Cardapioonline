@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: cardapio-online
+    runtime: node
+    plan: starter
+    buildCommand: npm run check
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATA_DIR
+        value: /var/data
+      - key: PANEL_PASSWORD
+        sync: false
+    disk:
+      name: cardapio-data
+      mountPath: /var/data
+      sizeGB: 1

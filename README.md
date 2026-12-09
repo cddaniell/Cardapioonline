@@ -14,6 +14,10 @@ Abra `/` ou `/loja/brasa-burger` para comprar, `/painel` para operar os pedidos,
 
 `npm run check` valida a sintaxe. Edite `menu.json` para definir catálogo, preços em centavos e imagens. O painel permite pausar ou reativar itens.
 
+## Publicar no Render
+
+O arquivo `render.yaml` configura o serviço. No Render, use **New → Blueprint**, escolha este repositório e informe `PANEL_PASSWORD` quando pedido. O blueprint usa o plano Starter com disco persistente em `/var/data` para o banco SQLite. No plano gratuito não há disco, e os pedidos se perdem a cada reinício ou deploy.
+
 ## Escopo
 
 A versão cobre loja, checkout, rastreio, fila, cozinha e disponibilidade de catálogo. O painel mostra um resumo dos 200 pedidos mais recentes. Para produção, ainda são necessários acessos individuais por função, isolamento entre restaurantes, entrega por zonas, controles operacionais e de privacidade, PSP, mensageria e gestão de assinaturas.
