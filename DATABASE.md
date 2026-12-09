@@ -1,0 +1,93 @@
+# Banco de dados
+
+PostgreSQL 16+. Migrations em `db/migrations`, aplicadas em ordem por `npm run db:migrate` (cada arquivo em uma transação, com trava para evitar execução simultânea). Nunca editar uma migration já aplicada: crie outra.
+
+## Convenções
+
+- Chaves `uuid` (`gen_random_uuid()`); `audit_logs` usa `bigint` sequencial.
+- Datas `timestamptz` (gravadas em UTC; exibidas em `America/Sao_Paulo`).
+- Dinheiro em **centavos** (`bigint`). Nunca `float`.
+- `created_at`/`updated_at` em todas as tabelas mutáveis (trigger `touch_updated_at`).
+- Soft delete (`deleted_at`) em tenants e lojas.
+- Toda tabela privada tem `tenant_id` com RLS forçado. FK composta `(store_id, tenant_id)` para tabelas ligadas a loja.
+- Pedidos (fase 2) guardam **cópia** de nome, preço e complementos no momento da compra.
+- Operações com efeito financeiro ou de estoque usam chave de idempotência e transação.
+
+## Implementado (fase 1)
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : possui
+  users ||--o{ auth_tokens : recebe
+  users ||--o{ tenant_memberships : participa
+  tenants ||--o{ tenant_memberships : tem
+  roles ||--o{ tenant_memberships : define
+  roles ||--o{ role_permissions : concede
+  permissions ||--o{ role_permissions : ""
+  tenants ||--o{ stores : possui
+  stores ||--o{ business_hours : funciona
+  tenants ||--o{ subscriptions : assina
+  plans ||--o{ subscriptions : ""
+  plans ||--o{ plan_features : libera
+  tenants ||--o{ audit_logs : registra
+  users ||--o{ audit_logs : executa
+
+  users { uuid id PK; citext email UK; text password_hash; text platform_role; text mfa_secret "cifrado"; timestamptz email_verified_at }
+  sessions { uuid id PK; bytea token_hash UK; bool mfa_verified; uuid active_tenant_id; timestamptz expires_at }
+  tenants { uuid id PK; text name; text status; text document }
+  stores { uuid id PK; uuid tenant_id FK; citext slug UK; bool is_published; text whatsapp }
+  business_hours { uuid id PK; uuid tenant_id; uuid store_id "FK composta" }
+  tenant_memberships { uuid id PK; uuid tenant_id FK; uuid user_id FK; uuid role_id FK; text status }
+  roles { uuid id PK; uuid tenant_id "NULL = sistema"; text key }
+  plans { uuid id PK; text code UK; bigint monthly_price_cents }
+  plan_features { uuid plan_id PK; text feature_key PK; bool enabled; int limit_value }
+  subscriptions { uuid id PK; uuid tenant_id FK; uuid plan_id FK; text status; timestamptz current_period_end }
+  audit_logs { bigint id PK; uuid tenant_id; uuid actor_user_id; text action; jsonb metadata }
+```
+
+Também: `rate_limits`, `platform_settings`, `schema_migrations`.
+
+## Modelo-alvo (fases 2 a 6)
+
+```mermaid
+erDiagram
+  stores ||--o{ categories : ""
+  categories ||--o{ products : ""
+  products ||--o{ product_images : ""
+  products ||--o{ product_variations : "tamanhos"
+  products ||--o{ product_modifier_groups : ""
+  modifier_groups ||--o{ product_modifier_groups : ""
+  modifier_groups ||--o{ modifiers : ""
+  stores ||--o{ customers : ""
+  customers ||--o{ customer_addresses : ""
+  customers ||--o{ orders : ""
+  orders ||--o{ order_items : "cópia de nome e preço"
+  order_items ||--o{ order_item_modifiers : ""
+  orders ||--o{ order_status_history : ""
+  orders ||--o{ order_payments : ""
+  order_payments ||--o{ order_refunds : ""
+  products ||--o| product_recipes : "ficha técnica"
+  product_recipes ||--o{ recipe_items : ""
+  inventory_items ||--o{ recipe_items : ""
+  inventory_items ||--o{ inventory_movements : "origem idempotente"
+  suppliers ||--o{ purchase_orders : ""
+  purchase_orders ||--o{ purchase_order_items : ""
+  cash_registers ||--o{ cash_sessions : ""
+  cash_sessions ||--o{ cash_movements : ""
+  financial_categories ||--o{ financial_transactions : ""
+  accounts_payable }o--|| suppliers : ""
+  accounts_receivable }o--o| orders : ""
+  coupons ||--o{ coupon_usages : ""
+  loyalty_programs ||--o{ loyalty_transactions : ""
+  delivery_zones }o--|| stores : ""
+  delivery_drivers ||--o{ deliveries : ""
+  orders ||--o| deliveries : ""
+  restaurant_tables ||--o{ table_sessions : ""
+  table_sessions ||--o{ orders : ""
+  whatsapp_connections ||--o{ whatsapp_messages : ""
+  webhook_events }o--|| integrations : "chave única do provedor"
+  subscriptions ||--o{ subscription_invoices : ""
+  subscription_invoices ||--o{ subscription_payments : ""
+```
+
+Todas essas tabelas terão `tenant_id` (e `store_id` quando aplicável) com RLS e FK composta, seguindo o padrão de `business_hours`. `webhook_events` terá restrição única `(provider, external_id)` para garantir idempotência. `inventory_movements` terá única `(tenant_id, source_type, source_id, inventory_item_id)` para impedir baixa duplicada.

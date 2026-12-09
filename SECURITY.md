@@ -1,0 +1,42 @@
+# Segurança e privacidade
+
+## Implementado
+
+| Controle | Como |
+|---|---|
+| Senhas | scrypt (N=16384, r=8, p=1) com sal por usuário; nunca em texto puro; mínimo de 10 caracteres com letras e números |
+| Sessões | Token aleatório de 256 bits no cookie `__Host-sid` (HttpOnly, Secure, SameSite=Lax); só o hash SHA-256 fica no banco; expira em 14 dias; revogada no logout e em todas as sessões ao redefinir a senha |
+| Enumeração de contas | Login gasta o mesmo tempo com e sem conta; recuperação de senha responde igual nos dois casos |
+| Tokens de e-mail | Uso único, com hash no banco, validade de 24 h (verificação) e 30 min (redefinição) |
+| MFA | TOTP (RFC 6238) obrigatório para superadmin e suporte; segredo cifrado com AES-256-GCM (`APP_ENCRYPTION_KEY`); verificação marcada por sessão |
+| Rate limiting | Cadastro, login (por e-mail e por IP), recuperação de senha, MFA e criação de loja |
+| CSRF | Server Actions do Next.js validam a origem da requisição; cookies SameSite=Lax |
+| XSS | React escapa a saída; os únicos `dangerouslySetInnerHTML` são o SVG do QR Code gerado no servidor e o script fixo de tema |
+| SQL Injection | Todas as consultas parametrizadas (`postgres.js` com template tags) |
+| Acesso indevido a objetos (IDOR) | Tenant vem da sessão; RLS forçado; testes de acesso cruzado (unitário, integração e navegador) |
+| Autorização | RBAC com permissões granulares e recursos do plano validados no servidor em cada ação |
+| Auditoria | `audit_logs` somente inserção (trigger bloqueia UPDATE/DELETE); login, cadastro, MFA, publicação, suspensão etc. |
+| Cabeçalhos | HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy |
+| Segredos | Somente em variáveis de ambiente do servidor; nenhuma chave em código cliente |
+| Logs | Sem dados pessoais desnecessários; erros inesperados viram mensagem genérica para o usuário |
+
+## Pendente (com fase)
+
+- CSP com nonce (fase 2, junto com o cardápio completo).
+- Upload de imagens: validação de tipo real, tamanho máximo, reprocessamento e storage por tenant (fase 2).
+- Webhooks: assinatura HMAC do provedor, idempotência por `(provider, external_id)`, rejeição de replays antigos (fase 2).
+- Acesso assistido de suporte com justificativa, prazo e aviso ao estabelecimento (fase 2).
+- Convite de funcionários e troca de senha logada (fase 3).
+- Monitoramento de erros (Sentry ou equivalente) e alertas (fase 2).
+- Backups testados com restauração periódica (antes do lançamento comercial).
+
+## LGPD
+
+- Minimização: o consumidor só informa o necessário para o pedido.
+- Papéis: a plataforma é controladora dos dados das contas e operadora dos dados dos consumidores de cada loja.
+- Direitos do titular (acesso, correção, exclusão/anonimização, portabilidade): fluxo de solicitação no painel do admin previsto para a fase 2; pedidos são anonimizados, não apagados, quando houver obrigação fiscal de guarda.
+- Termos e política em `/termos` e `/privacidade` são **modelos** e precisam de revisão jurídica.
+
+## Como reportar uma vulnerabilidade
+
+Envie para o e-mail de suporte configurado na plataforma. Não abra issue pública.

@@ -1,0 +1,66 @@
+import 'server-only';
+import { cache } from 'react';
+import { cookies, headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { withPlatform } from '../db';
+import { findSession, SESSION_DAYS, type SessionUser } from './service';
+import { listMemberships, loadTenantAccess, type TenantAccess } from '../authz/access';
+
+const isProd = process.env.NODE_ENV === 'production';
+/** Prefixo __Host- exige HTTPS, path=/ e nenhum domínio: o cookie não vaza para subdomínios. */
+export const SESSION_COOKIE = isProd ? '__Host-sid' : 'sid';
+
+export async function setSessionCookie(token: string) {
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true, secure: isProd, sameSite: 'lax', path: '/', maxAge: SESSION_DAYS * 86_400,
+  });
+}
+
+export async function clearSessionCookie() {
+  (await cookies()).delete(SESSION_COOKIE);
+}
+
+export async function clientIp(): Promise<string | null> {
+  const h = await headers();
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip');
+  return ip && /^[0-9a-fA-F:.]{3,45}$/.test(ip) ? ip : null;
+}
+
+export const currentUser = cache(async (): Promise<SessionUser | null> => {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token || token.length > 100) return null;
+  return withPlatform(tx => findSession(tx, token));
+});
+
+export async function requireUser(): Promise<SessionUser> {
+  const user = await currentUser();
+  if (!user) redirect('/login');
+  return user;
+}
+
+export interface TenantContext { user: SessionUser; access: TenantAccess; memberships: Awaited<ReturnType<typeof listMemberships>> }
+
+/**
+ * Determina o tenant pela sessão (active_tenant_id) e valida o vínculo no banco a cada requisição.
+ * Nunca aceita tenant_id vindo do navegador.
+ */
+export const requireTenant = cache(async (): Promise<TenantContext> => {
+  const user = await requireUser();
+  const result = await withPlatform(async tx => {
+    const memberships = await listMemberships(tx, user.userId);
+    const tenantId = memberships.some(m => m.tenant_id === user.activeTenantId) ? user.activeTenantId : memberships[0]?.tenant_id;
+    if (!tenantId) return { memberships, access: null };
+    if (tenantId !== user.activeTenantId) await tx`UPDATE sessions SET active_tenant_id = ${tenantId} WHERE id = ${user.sessionId}`;
+    return { memberships, access: await loadTenantAccess(tx, user.userId, tenantId) };
+  });
+  if (!result.access) redirect('/onboarding');
+  return { user, access: result.access, memberships: result.memberships };
+});
+
+/** Superadministrador ou suporte com MFA verificado nesta sessão. */
+export async function requirePlatformAdmin(roles: ('superadmin' | 'suporte')[] = ['superadmin']): Promise<SessionUser> {
+  const user = await requireUser();
+  if (!user.platformRole || !roles.includes(user.platformRole)) redirect('/dashboard');
+  if (!user.mfaVerified) redirect('/admin/mfa');
+  return user;
+}

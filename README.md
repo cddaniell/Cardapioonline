@@ -1,32 +1,58 @@
-# Cardápio Online · Brasa Burger
+# Cardápio Online — plataforma SaaS
 
-Primeira versão funcional para um restaurante demonstrativo. O catálogo usa fotos do Unsplash e preços de exemplo. A loja aceita entrega com taxa fixa e retirada, com pagamento combinado na entrega ou retirada.
+Cardápio digital, pedidos pelo WhatsApp e gestão para estabelecimentos de alimentação, em arquitetura multi-tenant.
 
-## Rodar
+**Estado atual: fase 1 (fundação) concluída.** Veja o que já funciona e o que vem em `ROADMAP.md`.
 
-Requer Node.js 24 ou superior. O SQLite vem com o Node.
+| Documento | Conteúdo |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Diagnóstico, arquitetura, multi-tenancy, estrutura, escala |
+| [DATABASE.md](DATABASE.md) | Modelo de dados e diagramas ER |
+| [SECURITY.md](SECURITY.md) | Controles de segurança e LGPD |
+| [ROADMAP.md](ROADMAP.md) | Fases e critérios de aceitação |
+| [docs/](docs) | Permissões, regras de negócio, páginas, API, custos |
+| [AGENTS.md](AGENTS.md) | Regras para agentes de desenvolvimento |
+
+## Requisitos
+- Node.js 20.9 ou superior (testado no 22)
+- PostgreSQL 16 ou superior, com um usuário **sem** SUPERUSER (superusuários ignoram o RLS)
+
+## Rodar localmente
 
 ```sh
-PANEL_PASSWORD='escolha-uma-senha-forte' npm start
+cp .env.example .env.local          # preencha DATABASE_URL e APP_ENCRYPTION_KEY
+npm install
+npm run db:migrate
+npm run db:seed                     # opcional: loja de demonstração (dados fictícios)
+npm run dev                         # http://localhost:3000
 ```
 
-Abra `/` ou `/loja/brasa-burger` para comprar, `/painel` para operar os pedidos, e `/cozinha` para ver a fila de preparo. O cliente recebe um link de acompanhamento. A senha do painel é compartilhada na demonstração e configurada por ambiente. Use HTTPS em acesso remoto. O banco fica em `data/cardapio.sqlite` por padrão. Configure `DATA_DIR` para armazenamento persistente e `PORT` para trocar a porta.
+Com `MAIL_DRIVER=console`, os links de confirmação e de redefinição de senha aparecem no terminal.
 
-`npm run check` valida a sintaxe. Edite `menu.json` para definir catálogo, preços em centavos e imagens. O painel permite pausar ou reativar itens.
+### Primeiro superadministrador
+1. Crie uma conta normal em `/cadastro`.
+2. `npm run admin:promote -- seu@email.com`
+3. Acesse `/admin`: será pedido o cadastro do aplicativo autenticador (MFA).
 
-## Publicar no Render
+## Testes
 
-O arquivo `render.yaml` configura o serviço. No Render, use **New → Blueprint**, escolha este repositório e informe `PANEL_PASSWORD` quando pedido. O blueprint usa o plano gratuito, que não tem disco persistente: o banco SQLite é apagado a cada reinício ou deploy, e o serviço hiberna sem acessos. Para guardar os pedidos, troque `plan` para `starter` e adicione um disco montado em `/var/data` com `DATA_DIR=/var/data`.
+```sh
+TEST_DATABASE_URL=postgres://.../cardapio_test npm test     # unitários + integração (recria o schema)
+npm run build && npm start &                                 # para o teste no navegador:
+E2E_BASE_URL=http://localhost:3000 E2E_SERVER_LOG=caminho/do/log npm run test:e2e
+```
 
-## Escopo
+## Deploy no Render
+`render.yaml` cria o app e um PostgreSQL no plano gratuito. No Render: **New → Blueprint** → este repositório → **Apply**. As migrations rodam a cada início. Depois, promova seu usuário a superadmin pelo **Shell** do serviço com `npm run admin:promote -- seu@email.com`.
 
-A versão cobre loja, checkout, rastreio, fila, cozinha e disponibilidade de catálogo. O painel mostra um resumo dos 200 pedidos mais recentes. Para produção, ainda são necessários acessos individuais por função, isolamento entre restaurantes, entrega por zonas, controles operacionais e de privacidade, PSP, mensageria e gestão de assinaturas.
+O plano gratuito serve só para testes: o app hiberna e o banco gratuito do Render expira. Para produção, veja `docs/CUSTOS.md`.
 
-As fotografias foram obtidas do Unsplash. Os arquivos e IDs originais estão registrados abaixo.
+## Integrações aguardando ativação
+| Integração | Situação | Para ativar |
+|---|---|---|
+| E-mail (Resend) | Código pronto | `MAIL_DRIVER=resend`, `RESEND_API_KEY`, `MAIL_FROM` com domínio verificado |
+| Pagamentos (Asaas / Mercado Pago) | Fase 2 | Conta no provedor e chaves de API |
+| WhatsApp Business Cloud API | Fase 6 | Conta Meta Business por estabelecimento |
 
-- classic · photo-1568901346375-23c9450c58cd
-- bacon · photo-1550547660-d9450f859349
-- combo · photo-1561758033-d89a9ad46330
-- fries · photo-1573080496219-bb080dd4f877
-- cola · photo-1622483767028-3f66f32aef97
-- brownie · photo-1606313564200-e75d5e30476c
+## Protótipo original
+O primeiro protótipo (loja única) está preservado em `legacy/` e roda com `npm run legacy` (Node 24).

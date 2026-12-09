@@ -1,0 +1,72 @@
+'use client';
+import Link from 'next/link';
+import { useActionState } from 'react';
+import { Field, FormMessage, SubmitButton } from '@/components/ui/form';
+import { loginAction, requestResetAction, resetPasswordAction, signupAction } from './actions';
+
+export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
+  const [state, action] = useActionState(loginAction, undefined);
+  return (
+    <form action={action} className="space-y-4" noValidate>
+      {notice && !state && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">{notice}</p>}
+      <FormMessage state={state} />
+      <input type="hidden" name="next" value={next ?? ''} />
+      <Field label="E-mail" name="email" type="email" autoComplete="email" required state={state} />
+      <Field label="Senha" name="password" type="password" autoComplete="current-password" required state={state} />
+      <SubmitButton className="w-full" pendingText="Entrando…">Entrar</SubmitButton>
+      <div className="flex justify-between text-sm">
+        <Link href="/recuperar-senha" className="text-brand-700 hover:underline dark:text-brand-100">Esqueci a senha</Link>
+        <Link href="/cadastro" className="text-brand-700 hover:underline dark:text-brand-100">Criar conta</Link>
+      </div>
+    </form>
+  );
+}
+
+export function SignupForm() {
+  const [state, action] = useActionState(signupAction, undefined);
+  return (
+    <form action={action} className="space-y-4" noValidate>
+      <FormMessage state={state} />
+      <Field label="Nome completo" name="fullName" autoComplete="name" required state={state} />
+      <Field label="E-mail" name="email" type="email" autoComplete="email" required state={state} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Telefone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(11) 99999-0000" required state={state} />
+        <Field label="WhatsApp" name="whatsapp" type="tel" inputMode="tel" placeholder="(11) 99999-0000" required state={state} />
+      </div>
+      <Field label="Senha" name="password" type="password" autoComplete="new-password" required state={state} hint="Mínimo de 10 caracteres, com letras e números." />
+      <Field label="Confirme a senha" name="passwordConfirm" type="password" autoComplete="new-password" required state={state} />
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="acceptTerms" className="mt-0.5 size-4 accent-brand-600" />
+        <span>Li e aceito os <Link href="/termos" target="_blank" className="underline">termos de uso</Link> e a <Link href="/privacidade" target="_blank" className="underline">política de privacidade</Link>.</span>
+      </label>
+      {state?.fields?.acceptTerms && <p className="text-sm text-red-600">{state.fields.acceptTerms}</p>}
+      <SubmitButton className="w-full" pendingText="Criando conta…">Criar conta</SubmitButton>
+      <p className="text-center text-sm">Já tem conta? <Link href="/login" className="text-brand-700 hover:underline dark:text-brand-100">Entrar</Link></p>
+    </form>
+  );
+}
+
+export function RequestResetForm() {
+  const [state, action] = useActionState(requestResetAction, undefined);
+  return (
+    <form action={action} className="space-y-4" noValidate>
+      <FormMessage state={state} />
+      <Field label="E-mail da conta" name="email" type="email" autoComplete="email" required state={state} />
+      <SubmitButton className="w-full">Enviar link</SubmitButton>
+      <p className="text-center text-sm"><Link href="/login" className="text-brand-700 hover:underline dark:text-brand-100">Voltar ao login</Link></p>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const [state, action] = useActionState(resetPasswordAction, undefined);
+  return (
+    <form action={action} className="space-y-4" noValidate>
+      <FormMessage state={state} />
+      <input type="hidden" name="token" value={token} />
+      <Field label="Nova senha" name="password" type="password" autoComplete="new-password" required state={state} hint="Mínimo de 10 caracteres, com letras e números." />
+      <Field label="Confirme a nova senha" name="passwordConfirm" type="password" autoComplete="new-password" required state={state} />
+      <SubmitButton className="w-full">Salvar nova senha</SubmitButton>
+    </form>
+  );
+}

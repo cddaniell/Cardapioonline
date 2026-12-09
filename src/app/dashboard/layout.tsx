@@ -1,0 +1,49 @@
+import { Logo } from '@/components/logo';
+import { Sidebar, type NavItem } from '@/components/shell/sidebar';
+import { UserMenu } from '@/components/shell/user-menu';
+import { requireTenant } from '@/server/auth/next';
+import { hasFeature } from '@/server/authz/entitlements';
+import { getBrand } from '@/server/settings';
+import { CURRENT_PHASE, MODULES } from '@/lib/modules';
+import { switchTenantAction } from './actions';
+import { VerifyEmailBanner } from './verify-banner';
+
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { user, access, memberships } = await requireTenant();
+  const brand = await getBrand();
+
+  // Só aparecem módulos que o papel do usuário permite. Módulos fora do plano ou de fases futuras ficam desabilitados.
+  const items: NavItem[] = MODULES.filter(m => access.permissions.has(m.permission)).map(m => ({
+    href: m.href, label: m.label, icon: m.icon, phase: m.phase,
+    state: m.phase > CURRENT_PHASE ? 'fase' : m.feature && !hasFeature(access.entitlements, m.feature) ? 'plano' : 'ativo',
+  }));
+
+  return (
+    <div className="flex min-h-dvh">
+      <Sidebar items={items} title={<Logo name={brand.nome} href="/dashboard" />}
+        footer={<p className="text-xs text-stone-500">Plano {access.entitlements.planName} · {access.roleName}</p>} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-stone-200 bg-white/90 pl-16 pr-4 backdrop-blur lg:pl-6 dark:border-stone-800 dark:bg-stone-900/90">
+          {memberships.length > 1 ? (
+            <form action={switchTenantAction} className="flex items-center gap-2">
+              <label htmlFor="tenant" className="sr-only">Estabelecimento</label>
+              <select id="tenant" name="tenantId" defaultValue={access.tenantId} className="h-9 max-w-52 rounded-lg border-0 bg-stone-100 text-sm dark:bg-stone-800">
+                {memberships.map(m => <option key={m.tenant_id} value={m.tenant_id}>{m.tenant_name}</option>)}
+              </select>
+              <button className="text-sm text-brand-700 hover:underline dark:text-brand-100">Trocar</button>
+            </form>
+          ) : <p className="truncate font-medium">{access.tenantName}</p>}
+          <UserMenu name={user.fullName} email={user.email} />
+        </header>
+        {access.tenantStatus !== 'ativo' && (
+          <div role="alert" className="bg-red-600 px-6 py-2 text-sm text-white">Este estabelecimento está suspenso. O cardápio está fora do ar. Fale com o suporte.</div>
+        )}
+        {access.entitlements.restricted && (
+          <div role="alert" className="bg-amber-500 px-6 py-2 text-sm text-stone-950">Sua assinatura está vencida. Os recursos do plano estão bloqueados até a regularização.</div>
+        )}
+        {!user.emailVerified && <VerifyEmailBanner />}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+      </div>
+    </div>
+  );
+}

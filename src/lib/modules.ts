@@ -1,0 +1,30 @@
+import type { Feature, Permission } from '@/server/authz/catalog';
+
+/**
+ * Registro dos módulos do painel do estabelecimento. `phase` indica quando o módulo
+ * fica operacional (ROADMAP.md). Módulos de fases futuras aparecem desabilitados,
+ * com a fase indicada — nunca como páginas falsas.
+ */
+export interface ModuleDef { key: string; label: string; href: string; icon: string; permission: Permission; feature?: Feature; phase: number }
+
+export const CURRENT_PHASE = 1;
+
+export const MODULES: ModuleDef[] = [
+  { key: 'visao-geral', label: 'Visão geral', href: '/dashboard', icon: 'LayoutDashboard', permission: 'loja.visualizar', phase: 1 },
+  { key: 'pedidos', label: 'Pedidos', href: '/dashboard/pedidos', icon: 'ClipboardList', permission: 'pedidos.visualizar', phase: 2 },
+  { key: 'pdv', label: 'PDV', href: '/dashboard/pdv', icon: 'MonitorSmartphone', permission: 'pedidos.criar', feature: 'pdv', phase: 3 },
+  { key: 'cozinha', label: 'Cozinha', href: '/dashboard/cozinha', icon: 'ChefHat', permission: 'cozinha.operar', feature: 'cozinha', phase: 3 },
+  { key: 'cardapio', label: 'Cardápio', href: '/dashboard/cardapio', icon: 'BookOpen', permission: 'cardapio.visualizar', phase: 2 },
+  { key: 'estoque', label: 'Estoque', href: '/dashboard/estoque', icon: 'Boxes', permission: 'estoque.visualizar', feature: 'estoque', phase: 3 },
+  { key: 'compras', label: 'Compras e fornecedores', href: '/dashboard/compras', icon: 'Truck', permission: 'estoque.gerenciar', feature: 'estoque', phase: 3 },
+  { key: 'clientes', label: 'Clientes e CRM', href: '/dashboard/clientes', icon: 'Users', permission: 'clientes.visualizar', phase: 5 },
+  { key: 'marketing', label: 'Marketing e cupons', href: '/dashboard/marketing', icon: 'Megaphone', permission: 'marketing.gerenciar', phase: 5 },
+  { key: 'financeiro', label: 'Financeiro', href: '/dashboard/financeiro', icon: 'Wallet', permission: 'financeiro.visualizar', feature: 'financeiro', phase: 4 },
+  { key: 'relatorios', label: 'Relatórios', href: '/dashboard/relatorios', icon: 'BarChart3', permission: 'relatorios.exportar', phase: 4 },
+  { key: 'entregas', label: 'Entregas', href: '/dashboard/entregas', icon: 'Bike', permission: 'entregas.gerenciar', phase: 5 },
+  { key: 'mesas', label: 'Mesas e comandas', href: '/dashboard/mesas', icon: 'Armchair', permission: 'mesas.operar', phase: 5 },
+  { key: 'funcionarios', label: 'Funcionários', href: '/dashboard/funcionarios', icon: 'UserCog', permission: 'funcionarios.gerenciar', phase: 3 },
+  { key: 'integracoes', label: 'Integrações', href: '/dashboard/integracoes', icon: 'Plug', permission: 'integracoes.gerenciar', phase: 6 },
+  { key: 'configuracoes', label: 'Configurações da loja', href: '/dashboard/configuracoes', icon: 'Settings', permission: 'loja.configurar', phase: 1 },
+  { key: 'assinatura', label: 'Minha assinatura', href: '/dashboard/assinatura', icon: 'CreditCard', permission: 'assinatura.gerenciar', phase: 1 },
+];
