@@ -16,7 +16,7 @@ Abra `/` ou `/loja/brasa-burger` para comprar, `/painel` para operar os pedidos,
 
 ## Publicar no Render
 
-O arquivo `render.yaml` configura o serviço. No Render, use **New → Blueprint**, escolha este repositório e informe `PANEL_PASSWORD` quando pedido. O blueprint usa o plano Starter com disco persistente em `/var/data` para o banco SQLite. No plano gratuito não há disco, e os pedidos se perdem a cada reinício ou deploy.
+O arquivo `render.yaml` configura o serviço. No Render, use **New → Blueprint**, escolha este repositório e informe `PANEL_PASSWORD` quando pedido. O blueprint usa o plano gratuito, que não tem disco persistente: o banco SQLite é apagado a cada reinício ou deploy, e o serviço hiberna sem acessos. Para guardar os pedidos, troque `plan` para `starter` e adicione um disco montado em `/var/data` com `DATA_DIR=/var/data`.
 
 ## Escopo
 
