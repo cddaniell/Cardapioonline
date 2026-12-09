@@ -12,6 +12,8 @@ A interface usa **Server Actions** (POST automático do Next.js com verificaçã
 | `setPublishedAction` | idem | `loja.publicar`, e-mail confirmado, assinatura não restrita |
 | `verifyMfaAction` | `src/app/admin/mfa/actions.ts` | papel de plataforma, rate limit |
 | `setTenantStatusAction` | `src/app/admin/(painel)/actions.ts` | superadmin + MFA |
+| `saveProfileAction`, `profileStateFormAction` | `src/app/admin/(painel)/comissoes/actions.ts` | superadmin + MFA |
+| `tenantBillingAction` (perfil de taxa e isenção do estabelecimento) | idem | superadmin + MFA |
 
 ## HTTP
 

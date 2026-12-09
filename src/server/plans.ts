@@ -1,21 +1,15 @@
 import 'server-only';
 import { withPlatform } from './db';
-import type { Feature } from './authz/catalog';
+import { defaultProfile } from './billing/service';
+import { describeProfile, type CommissionProfile } from './billing/commission';
 
-export interface PublicPlan { code: string; name: string; description: string; monthly_price_cents: number | null; features: Partial<Record<Feature, { enabled: boolean; limit: number | null }>> }
+export interface PublicPricing { description: string; profile: CommissionProfile }
 
-/** Planos públicos e ativos, como configurados no banco. */
-export async function publicPlans(): Promise<PublicPlan[]> {
-  if (!process.env.DATABASE_URL) return [];
-  return withPlatform(async tx => {
-    const plans = await tx`SELECT id, code, name, description, monthly_price_cents FROM plans WHERE is_public AND is_active ORDER BY sort_order`;
-    const feats = await tx`SELECT plan_id, feature_key, enabled, limit_value FROM plan_features`;
-    return plans.map(p => ({
-      code: p.code, name: p.name, description: p.description,
-      monthly_price_cents: p.monthly_price_cents == null ? null : Number(p.monthly_price_cents),
-      features: Object.fromEntries(feats.filter(f => f.plan_id === p.id).map(f => [f.feature_key, { enabled: f.enabled, limit: f.limit_value }])),
-    }));
-  });
+/** Taxa padrão da plataforma, para o site. null enquanto não houver perfil padrão. */
+export async function publicPricing(): Promise<PublicPricing | null> {
+  if (!process.env.DATABASE_URL) return null;
+  const p = await withPlatform(defaultProfile);
+  return p ? { description: describeProfile(p), profile: p } : null;
 }
 
 export async function demoStoreSlug(): Promise<string | null> {

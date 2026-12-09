@@ -15,7 +15,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <Logo name={brand.nome} />
           <nav aria-label="Principal" className="hidden items-center gap-6 text-sm md:flex">
             <Link href="/funcionalidades" className="hover:text-brand-700">Funcionalidades</Link>
-            <Link href="/planos" className="hover:text-brand-700">Planos</Link>
+            <Link href="/precos" className="hover:text-brand-700">Preços</Link>
             <Link href="/#perguntas" className="hover:text-brand-700">Perguntas</Link>
             <Link href="/#contato" className="hover:text-brand-700">Suporte</Link>
           </nav>
@@ -32,7 +32,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <div><Logo name={brand.nome} /><p className="mt-3 text-stone-600 dark:text-stone-400">Cardápio digital, pedidos e gestão para estabelecimentos de alimentação.</p></div>
           <nav aria-label="Produto" className="space-y-2"><p className="font-medium">Produto</p>
             <Link href="/funcionalidades" className="block text-stone-600 hover:underline dark:text-stone-400">Funcionalidades</Link>
-            <Link href="/planos" className="block text-stone-600 hover:underline dark:text-stone-400">Planos</Link>
+            <Link href="/precos" className="block text-stone-600 hover:underline dark:text-stone-400">Preços</Link>
             <Link href="/login" className="block text-stone-600 hover:underline dark:text-stone-400">Acessar o sistema</Link></nav>
           <nav aria-label="Legal" className="space-y-2"><p className="font-medium">Legal</p>
             <Link href="/termos" className="block text-stone-600 hover:underline dark:text-stone-400">Termos de uso</Link>

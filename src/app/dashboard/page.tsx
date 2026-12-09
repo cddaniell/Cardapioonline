@@ -7,6 +7,8 @@ import { withTenant } from '@/server/db';
 import { listStores } from '@/server/tenants/service';
 import { qrSvg } from '@/server/qrcode';
 import { can } from '@/server/authz/access';
+import { tenantBilling } from '@/server/billing/service';
+import { describeProfile } from '@/server/billing/commission';
 import { ShareTools } from './share';
 import { PublishToggle } from './publish';
 
@@ -15,7 +17,7 @@ export const metadata: Metadata = { title: 'Visão geral' };
 export default async function DashboardHome({ searchParams }: { searchParams: Promise<{ 'boas-vindas'?: string }> }) {
   const { user, access } = await requireTenant();
   const welcome = (await searchParams)['boas-vindas'] === '1';
-  const stores = await withTenant(access.tenantId, listStores);
+  const [stores, billing] = await withTenant(access.tenantId, async tx => [await listStores(tx), await tenantBilling(tx, access.tenantId)] as const);
   const h = await headers();
   const origin = process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`;
 
@@ -67,9 +69,10 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
             </ol>
           </Card>
           <Card>
-            <h2 className="font-semibold">Assinatura</h2>
-            <p className="mt-1 text-sm">Plano <strong>{access.entitlements.planName}</strong></p>
-            <p className="text-sm text-stone-600 dark:text-stone-400">Seu papel: {access.roleName}</p>
+            <h2 className="font-semibold">Taxa da plataforma</h2>
+            <p className="mt-1 text-sm">{billing.profile ? describeProfile(billing.profile) : 'Ainda não definida.'}</p>
+            {billing.status === 'cortesia' && <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-400">Seu estabelecimento está isento (cortesia).</p>}
+            <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">Seu papel: {access.roleName}</p>
           </Card>
         </div>
       </div>

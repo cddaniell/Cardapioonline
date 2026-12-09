@@ -47,6 +47,18 @@ erDiagram
 
 Também: `rate_limits`, `platform_settings`, `schema_migrations`.
 
+### Cobrança por percentual (migration 0004)
+
+```mermaid
+erDiagram
+  commission_profiles ||--o{ commission_tiers : "faixas"
+  commission_profiles ||--o{ subscriptions : "NULL = padrão"
+  commission_profiles { uuid id PK; text name UK; text mode "fixo | faixas"; text base "subtotal | total"; int rate_bps; bigint min_fee_cents; bigint max_fee_cents; bigint monthly_cap_cents; bool is_default "único" }
+  commission_tiers { uuid profile_id PK; bigint starts_at_cents PK; int rate_bps }
+```
+
+Percentuais em **basis points** (1 bp = 0,01%; 5% = 500). `plans` ficou só com o pacote interno `completo` (todos os recursos); os planos de mensalidade foram removidos. `subscriptions` passou a ser o registro de cobrança do estabelecimento (status e perfil de taxa).
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid
@@ -86,8 +98,9 @@ erDiagram
   table_sessions ||--o{ orders : ""
   whatsapp_connections ||--o{ whatsapp_messages : ""
   webhook_events }o--|| integrations : "chave única do provedor"
-  subscriptions ||--o{ subscription_invoices : ""
-  subscription_invoices ||--o{ subscription_payments : ""
+  orders ||--o| order_platform_fees : "taxa congelada"
+  fee_invoices ||--o{ order_platform_fees : "fatura mensal"
+  fee_invoices ||--o{ fee_invoice_payments : ""
 ```
 
 Todas essas tabelas terão `tenant_id` (e `store_id` quando aplicável) com RLS e FK composta, seguindo o padrão de `business_hours`. `webhook_events` terá restrição única `(provider, external_id)` para garantir idempotência. `inventory_movements` terá única `(tenant_id, source_type, source_id, inventory_item_id)` para impedir baixa duplicada.

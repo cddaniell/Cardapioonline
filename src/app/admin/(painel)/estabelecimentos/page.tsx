@@ -4,13 +4,15 @@ import { withPlatform } from '@/server/db';
 import { requirePlatformAdmin } from '@/server/auth/next';
 import { listTenants } from '@/server/admin/service';
 import { TenantStatusForm } from './status-form';
+import { TenantBillingForm } from './billing-form';
+import { listProfiles } from '@/server/billing/service';
 
 export const metadata: Metadata = { title: 'Estabelecimentos' };
 
 export default async function TenantsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const admin = await requirePlatformAdmin(['superadmin', 'suporte']);
   const q = (await searchParams).q?.slice(0, 100);
-  const rows = await withPlatform(tx => listTenants(tx, q));
+  const [rows, profiles] = await withPlatform(async tx => [await listTenants(tx, q), (await listProfiles(tx)).filter(p => p.isActive)] as const);
   return (
     <>
       <PageHeader title="Estabelecimentos" description="Busque por nome, e-mail do proprietário, endereço da loja ou ID." />
@@ -23,14 +25,16 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-stone-200 text-xs uppercase text-stone-500 dark:border-stone-800">
-              <tr><th className="px-4 py-3">Estabelecimento</th><th className="px-4 py-3">Proprietário</th><th className="px-4 py-3">Plano</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Criado em</th>{admin.platformRole === 'superadmin' && <th className="px-4 py-3">Ações</th>}</tr>
+              <tr><th className="px-4 py-3">Estabelecimento</th><th className="px-4 py-3">Proprietário</th><th className="px-4 py-3">Taxa</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Criado em</th>{admin.platformRole === 'superadmin' && <th className="px-4 py-3">Ações</th>}</tr>
             </thead>
             <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
               {rows.map(t => (
                 <tr key={t.id} className="align-top">
                   <td className="px-4 py-3"><p className="font-medium">{t.name}</p><p className="text-xs text-stone-500">{t.slugs.map(s => `/loja/${s}`).join(', ')}</p></td>
                   <td className="px-4 py-3">{t.owner_email}</td>
-                  <td className="px-4 py-3">{t.plan ?? '—'}{t.sub_status && <p className="text-xs text-stone-500">{t.sub_status}</p>}</td>
+                  <td className="px-4 py-3">{admin.platformRole === 'superadmin'
+                    ? <TenantBillingForm tenantId={t.id} profileId={t.profile_id} status={t.sub_status} profiles={profiles.map(p => ({ id: p.id, name: p.name }))} />
+                    : <>{t.profile_name ?? 'Padrão'}{t.sub_status === 'cortesia' && <p className="text-xs text-stone-500">isento</p>}</>}</td>
                   <td className="px-4 py-3"><Badge tone={t.status === 'ativo' ? 'success' : 'danger'}>{t.status}</Badge></td>
                   <td className="px-4 py-3 tabular-nums">{t.created_at.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</td>
                   {admin.platformRole === 'superadmin' && <td className="px-4 py-3"><TenantStatusForm tenantId={t.id} status={t.status} /></td>}

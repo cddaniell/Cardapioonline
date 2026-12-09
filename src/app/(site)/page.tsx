@@ -1,8 +1,8 @@
 import { BookOpen, ChefHat, ClipboardList, MessageCircle, QrCode, ShieldCheck, Smartphone, Wallet } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button';
 import { getBrand } from '@/server/settings';
-import { demoStoreSlug, publicPlans } from '@/server/plans';
-import { PlanCards } from './plan-cards';
+import { demoStoreSlug, publicPricing } from '@/server/plans';
+import { FeeExamples } from '@/components/fee-examples';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,14 +18,15 @@ const FEATURES = [
 const FAQ = [
   ['Preciso instalar algum aplicativo?', 'Não. O cardápio abre no navegador do celular, e o painel funciona no computador, tablet ou celular.'],
   ['Os pedidos chegam no meu WhatsApp?', 'Sim. O cliente finaliza no cardápio e é levado ao WhatsApp da sua loja com a mensagem do pedido pronta para enviar. O pedido também fica registrado no painel.'],
-  ['A plataforma cobra comissão por pedido?', 'Não. A cobrança é pela assinatura do plano escolhido.'],
-  ['Posso começar no plano gratuito?', 'Sim. Você cria a conta, cadastra o estabelecimento e muda de plano quando precisar de mais recursos.'],
+  ['Quanto custa?', 'Não há mensalidade nem taxa de adesão. A plataforma cobra um percentual sobre os pedidos feitos pelo sistema. Sem pedidos, você não paga nada.'],
+  ['Todos os recursos estão incluídos?', 'Sim. Cardápio, pedidos, cozinha, PDV, estoque e financeiro ficam disponíveis para todos os estabelecimentos, conforme forem lançados.'],
+  ['Pedido cancelado paga taxa?', 'Não. A taxa vale apenas para pedidos concluídos.'],
   ['Funcionários têm acesso a tudo?', 'Não. Cada funcionário recebe uma função (caixa, cozinha, entregador etc.) e vê só o que ela permite.'],
   ['Como funciona a privacidade dos dados dos meus clientes?', 'Os dados dos seus clientes pertencem ao seu estabelecimento e não são compartilhados com outras lojas. Veja a política de privacidade.'],
 ];
 
 export default async function Home() {
-  const [brand, plans, demo] = await Promise.all([getBrand(), publicPlans().catch(() => []), demoStoreSlug().catch(() => null)]);
+  const [brand, pricing, demo] = await Promise.all([getBrand(), publicPricing().catch(() => null), demoStoreSlug().catch(() => null)]);
   return (
     <>
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 lg:grid-cols-2 lg:py-24">
@@ -68,18 +69,22 @@ export default async function Home() {
         <h2 className="text-3xl font-bold tracking-tight">Por que vender pelo seu próprio canal</h2>
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {[['Relação direta com o cliente', 'O contato e o histórico de pedidos ficam com o seu estabelecimento.'],
-            ['Sem comissão por pedido', 'Você paga a assinatura do plano, não uma porcentagem de cada venda.'],
+            ['Você só paga quando vende', 'Sem mensalidade: a plataforma cobra um percentual dos pedidos. Mês sem pedidos, conta zerada.'],
             ['Operação organizada', 'Pedidos, cozinha, caixa e estoque conversam entre si e reduzem erros manuais.']].map(([t, d]) => (
             <div key={t}><BookOpen className="size-5 text-brand-600" aria-hidden /><h3 className="mt-2 font-semibold">{t}</h3><p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{d}</p></div>
           ))}
         </div>
       </section>
 
-      <section id="planos" className="border-t border-stone-200 py-16 dark:border-stone-800">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 className="text-center text-3xl font-bold tracking-tight">Planos</h2>
-          <p className="mb-10 mt-2 text-center text-stone-600 dark:text-stone-400">Comece grátis e mude de plano quando precisar. <a href="/planos" className="underline">Compare todos os recursos</a>.</p>
-          <PlanCards plans={plans} />
+      <section id="precos" className="border-t border-stone-200 py-16 dark:border-stone-800">
+        <div className="mx-auto grid max-w-4xl items-center gap-10 px-4 md:grid-cols-2">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Você só paga quando vende</h2>
+            <p className="mt-3 text-stone-600 dark:text-stone-400">Sem mensalidade, sem taxa de adesão e com todos os recursos incluídos.</p>
+            {pricing && <p className="mt-4 text-lg font-medium">Taxa: {pricing.description}.</p>}
+            <a href="/precos" className="mt-4 inline-block text-sm text-brand-700 underline dark:text-brand-100">Como a taxa é calculada</a>
+          </div>
+          {pricing && <div className="rounded-2xl border border-stone-200 p-5 dark:border-stone-800"><FeeExamples profile={pricing.profile} /></div>}
         </div>
       </section>
 

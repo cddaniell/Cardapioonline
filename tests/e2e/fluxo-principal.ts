@@ -55,13 +55,15 @@ async function createStore(page: Page, name: string) {
   return (await page.locator('p.font-mono').first().innerText()).split('/loja/')[1];
 }
 
+// Execuções seguidas vêm do mesmo IP: zera os contadores de tentativa antes do teste (banco de teste/dev).
+await sql`DELETE FROM rate_limits`;
 const browser = await chromium.launch();
 try {
   console.log('Landing e planos');
   const anon = await browser.newPage();
   await anon.goto(BASE);
   assert(await visible(anon.getByRole('heading', { level: 1 })), 'landing carrega');
-  assert(await visible(anon.getByText('Profissional')), 'planos vêm do banco');
+  assert(await visible(anon.getByText(/Taxa: 5% dos produtos/)), 'taxa padrão vem do banco');
   await shot(anon, 'landing');
 
   console.log('Lanchonete A: cadastro, loja e publicação');
@@ -122,6 +124,28 @@ try {
   await adm.waitForURL(`${BASE}/admin`);
   assert(await visible(adm.getByText('Visão geral da plataforma')), 'MFA ativado e painel liberado');
   await shot(adm, 'admin');
+  console.log('Taxas por percentual');
+  await adm.goto(`${BASE}/admin/comissoes`);
+  const form = adm.locator('form', { hasText: 'Criar perfil' });
+  await form.getByLabel('Nome do perfil').fill(`Rede ${run}`);
+  await form.getByLabel('Por faixa de faturamento mensal').check();
+  await form.getByLabel('Percentual da faixa 1').fill('6');
+  await form.getByLabel('Início da faixa 2 (R$)').fill('10000,00');
+  await form.getByLabel('Percentual da faixa 2').fill('4');
+  await form.getByLabel('Mínimo por pedido (R$)').fill('0,50');
+  await form.getByRole('button', { name: 'Criar perfil' }).click();
+  assert(await visible(adm.getByText(`6% de R$ 0,00 a R$ 10.000,00; 4% acima de R$ 10.000,00`)), 'perfil por faixas criado no admin');
+  await shot(adm, 'admin-comissoes');
+  await adm.goto(`${BASE}/admin/estabelecimentos?q=${slugA}`);
+  const rowA = adm.locator('tr', { hasText: `Lanchonete A ${run}` });
+  await rowA.getByLabel('Perfil de taxa').selectOption({ label: `Rede ${run}` });
+  await rowA.getByRole('button', { name: 'Salvar taxa' }).click();
+  assert(await visible(rowA.getByText('Taxa atualizada.')), 'perfil atribuído à Lanchonete A');
+  await a.goto(`${BASE}/dashboard/cobranca`);
+  assert(await visible(a.getByText('6% de R$ 0,00 a R$ 10.000,00')), 'dono da loja A vê a própria taxa');
+  await shot(a, 'cobranca');
+  await b.goto(`${BASE}/dashboard/cobranca`);
+  assert(await visible(b.getByText('5% dos produtos de cada pedido')), 'loja B continua com a taxa padrão');
   await adm.goto(`${BASE}/admin/estabelecimentos?q=${slugA}`);
   const row = adm.locator('tr', { hasText: `Lanchonete A ${run}` });
   await row.getByRole('button', { name: 'Suspender' }).click();

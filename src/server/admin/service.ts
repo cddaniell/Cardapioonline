@@ -10,30 +10,30 @@ export async function platformMetrics(tx: Tx) {
            count(*) FILTER (WHERE status = 'suspenso' AND deleted_at IS NULL)::int AS suspensos,
            count(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS novos_30d
     FROM tenants`;
-  const [s] = await tx<{ em_teste: number; ativas: number; inadimplentes: number; canceladas: number; mrr_cents: string }[]>`
-    SELECT count(*) FILTER (WHERE s.status = 'teste')::int AS em_teste,
-           count(*) FILTER (WHERE s.status = 'ativa')::int AS ativas,
-           count(*) FILTER (WHERE s.status = 'inadimplente')::int AS inadimplentes,
-           count(*) FILTER (WHERE s.status = 'cancelada')::int AS canceladas,
-           coalesce(sum(p.monthly_price_cents) FILTER (WHERE s.status = 'ativa'), 0)::bigint AS mrr_cents
-    FROM subscriptions s JOIN plans p ON p.id = s.plan_id`;
+  const [s] = await tx<{ em_teste: number; pagantes: number; inadimplentes: number; cortesia: number; taxa_personalizada: number }[]>`
+    SELECT count(*) FILTER (WHERE status = 'teste')::int AS em_teste,
+           count(*) FILTER (WHERE status = 'ativa')::int AS pagantes,
+           count(*) FILTER (WHERE status = 'inadimplente')::int AS inadimplentes,
+           count(*) FILTER (WHERE status = 'cortesia')::int AS cortesia,
+           count(*) FILTER (WHERE commission_profile_id IS NOT NULL AND status <> 'cancelada')::int AS taxa_personalizada
+    FROM subscriptions`;
   const [u] = await tx`SELECT count(*)::int AS usuarios FROM users`;
-  return { tenants: t, subscriptions: { ...s, mrr_cents: Number(s.mrr_cents) }, users: u.usuarios };
+  return { tenants: t, billing: s, users: u.usuarios };
 }
 
 export function listTenants(tx: Tx, search?: string) {
   const q = search?.trim() ? `%${search.trim()}%` : null;
-  return tx<{ id: string; name: string; status: string; created_at: Date; owner_email: string; plan: string | null; sub_status: string | null; slugs: string[] }[]>`
-    SELECT t.id, t.name, t.status, t.created_at, u.email AS owner_email, p.name AS plan, s.status AS sub_status,
+  return tx<{ id: string; name: string; status: string; created_at: Date; owner_email: string; profile_id: string | null; profile_name: string | null; sub_status: string | null; slugs: string[] }[]>`
+    SELECT t.id, t.name, t.status, t.created_at, u.email AS owner_email, s.commission_profile_id AS profile_id, cp.name AS profile_name, s.status AS sub_status,
            coalesce(array_agg(st.slug::text) FILTER (WHERE st.id IS NOT NULL), '{}') AS slugs
     FROM tenants t
     JOIN users u ON u.id = t.created_by
     LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.status <> 'cancelada'
-    LEFT JOIN plans p ON p.id = s.plan_id
+    LEFT JOIN commission_profiles cp ON cp.id = s.commission_profile_id
     LEFT JOIN stores st ON st.tenant_id = t.id
     WHERE t.deleted_at IS NULL
       AND (${q}::text IS NULL OR t.name ILIKE ${q} OR u.email ILIKE ${q} OR st.slug ILIKE ${q} OR t.id::text = ${search?.trim() ?? ''})
-    GROUP BY t.id, u.email, p.name, s.status
+    GROUP BY t.id, u.email, s.commission_profile_id, cp.name, s.status
     ORDER BY t.created_at DESC
     LIMIT 200`;
 }

@@ -31,7 +31,7 @@ Fonte da verdade: `db/migrations/0003_dados_base.sql`. ● = concedida.
 | relatorios.exportar | ● | ● | | | | | | ● | |
 | funcionarios.gerenciar | ● | ● | | | | | | | |
 | integracoes.gerenciar | ● | ● | | | | | | | |
-| assinatura.gerenciar | ● | | | | | | | | |
+| assinatura.gerenciar (taxas e cobrança) | ● | | | | | | | | |
 | auditoria.visualizar | ● | ● | | | | | | | |
 
 **Plataforma** (coluna `users.platform_role`, sempre com MFA): `superadmin` (tudo, inclusive suspender) e `suporte` (consulta de estabelecimentos; sem suspensão nem auditoria global). Papéis personalizados por estabelecimento: tabela `roles` com `tenant_id` (interface na fase 3).

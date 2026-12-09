@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import * as Icons from 'lucide-react';
 import { cn } from '@/lib/cn';
 
-export interface NavItem { href: string; label: string; icon: string; state: 'ativo' | 'fase' | 'plano'; phase?: number }
+export interface NavItem { href: string; label: string; icon: string; state: 'ativo' | 'fase' | 'bloqueado'; phase?: number }
 
 function Icon({ name, className }: { name: string; className?: string }) {
   const C = (Icons as unknown as Record<string, React.ComponentType<{ className?: string }>>)[name] ?? Icons.Circle;
@@ -28,9 +28,9 @@ export function Sidebar({ items, title, footer }: { items: NavItem[]; title: Rea
         const base = 'flex items-center gap-3 rounded-lg px-3 h-10 text-sm';
         if (item.state !== 'ativo') {
           return (
-            <span key={item.href} className={cn(base, 'cursor-not-allowed text-stone-400 dark:text-stone-600')} title={item.state === 'plano' ? 'Não incluído no seu plano' : `Disponível na fase ${item.phase}`}>
+            <span key={item.href} className={cn(base, 'cursor-not-allowed text-stone-400 dark:text-stone-600')} title={item.state === 'bloqueado' ? 'Bloqueado até regularizar as taxas' : `Disponível na fase ${item.phase}`}>
               <Icon name={item.icon} className="size-4 shrink-0" />
-              {!collapsed && <><span className="flex-1 truncate">{item.label}</span><span className="text-[10px] uppercase tracking-wide">{item.state === 'plano' ? 'Plano' : `Fase ${item.phase}`}</span></>}
+              {!collapsed && <><span className="flex-1 truncate">{item.label}</span><span className="text-[10px] uppercase tracking-wide">{item.state === 'bloqueado' ? 'Bloqueado' : `Fase ${item.phase}`}</span></>}
             </span>
           );
         }

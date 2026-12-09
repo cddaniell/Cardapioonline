@@ -13,7 +13,7 @@ export async function isSlugAvailable(tx: Tx, slug: string) {
 
 /**
  * Cria a conta do estabelecimento (tenant), a primeira loja, o vínculo de proprietário
- * e a assinatura inicial no plano gratuito. Executar em escopo de plataforma.
+ * e o registro de cobrança (perfil de taxa padrão). Executar em escopo de plataforma.
  */
 export async function createTenantWithStore(tx: Tx, userId: string, input: NewStoreInput) {
   const problem = slugProblem(input.slug);
@@ -29,7 +29,7 @@ export async function createTenantWithStore(tx: Tx, userId: string, input: NewSt
   await tx`INSERT INTO tenant_memberships(tenant_id, user_id, role_id) VALUES (${tenant.id}, ${userId}, ${owner.id})`;
   await tx`
     INSERT INTO subscriptions(tenant_id, plan_id, status)
-    SELECT ${tenant.id}, id, 'ativa' FROM plans WHERE code = 'gratuito'`;
+    SELECT ${tenant.id}, id, 'ativa' FROM plans WHERE code = 'completo'`;
   await audit(tx, { tenantId: tenant.id, actorUserId: userId, action: 'tenant.criado', targetType: 'store', targetId: store.id, metadata: { slug: input.slug } });
   return { tenantId: tenant.id, storeId: store.id };
 }

@@ -34,7 +34,7 @@ flowchart LR
   end
   DOM -->|withTenant / withPlatform| PG[(PostgreSQL<br/>RLS por tenant)]
   DOM -.-> MAIL[E-mail: Resend]
-  DOM -.-> PSP[PSP: Asaas / Mercado Pago*]
+  DOM -.-> PSP[PSP: fatura de taxas e split*]
   DOM -.-> WA[WhatsApp: wa.me / Cloud API*]
   DOM -.-> ST[Storage de imagens*]
 ```

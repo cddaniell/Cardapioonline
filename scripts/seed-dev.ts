@@ -20,7 +20,7 @@ await sql.begin(async tx => {
            VALUES (${tenant.id}, 'demo-hamburgueria', 'Hamburgueria de Demonstração', 'Hamburgueria',
                    'Loja fictícia para demonstração da plataforma.', '11900000000', 'São Paulo', 'SP', true)`;
   await tx`INSERT INTO tenant_memberships(tenant_id, user_id, role_id) SELECT ${tenant.id}, ${owner.id}, id FROM roles WHERE tenant_id IS NULL AND key = 'proprietario'`;
-  await tx`INSERT INTO subscriptions(tenant_id, plan_id, status) SELECT ${tenant.id}, id, 'cortesia' FROM plans WHERE code = 'profissional'`;
+  await tx`INSERT INTO subscriptions(tenant_id, plan_id, status) SELECT ${tenant.id}, id, 'cortesia' FROM plans WHERE code = 'completo'`;
   await tx`INSERT INTO platform_settings(key, value) VALUES ('loja_demonstracao', '{"slug": "demo-hamburgueria"}') ON CONFLICT (key) DO NOTHING`;
   console.log('Criado: demo@exemplo.test / demo-senha-123 (loja /loja/demo-hamburgueria)');
 });

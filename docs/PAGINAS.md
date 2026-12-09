@@ -3,12 +3,12 @@
 | Rota | Ambiente | Acesso | Status |
 |---|---|---|---|
 | `/` | Site | Público | Fase 1 |
-| `/planos`, `/funcionalidades`, `/termos`, `/privacidade` | Site | Público | Fase 1 |
+| `/precos`, `/funcionalidades`, `/termos`, `/privacidade` | Site | Público | Fase 1 |
 | `/cadastro`, `/login`, `/recuperar-senha`, `/redefinir-senha/[token]`, `/verificar-email/[token]` | Autenticação | Público | Fase 1 |
 | `/onboarding` | Estabelecimento | Logado | Fase 1 (dados essenciais); completo na fase 2 |
 | `/dashboard` | Estabelecimento | `loja.visualizar` | Fase 1 |
 | `/dashboard/configuracoes` | Estabelecimento | `loja.configurar` | Fase 1 |
-| `/dashboard/assinatura` | Estabelecimento | `assinatura.gerenciar` | Fase 1 (consulta) |
+| `/dashboard/cobranca` | Estabelecimento | `assinatura.gerenciar` | Fase 1 (taxa e exemplos); extrato e faturas na fase 2 |
 | `/dashboard/pedidos`, `/cardapio` | Estabelecimento | por permissão | Fase 2 |
 | `/dashboard/pdv`, `/cozinha`, `/estoque`, `/compras`, `/funcionarios` | Estabelecimento | permissão + plano | Fase 3 |
 | `/dashboard/financeiro`, `/relatorios` | Estabelecimento | permissão + plano | Fase 4 |
@@ -18,6 +18,7 @@
 | `/loja/[slug]/checkout`, `/acompanhar/[token]` | Cardápio público | Público | Fase 2 |
 | `/admin/mfa` | Superadmin | papel de plataforma | Fase 1 |
 | `/admin`, `/admin/estabelecimentos`, `/admin/auditoria` | Superadmin | papel de plataforma + MFA | Fase 1 |
-| `/admin/planos`, `/assinaturas`, `/suporte`, `/configuracoes` | Superadmin | + MFA | Fase 2 |
+| `/admin/comissoes` | Superadmin | + MFA (edição só superadmin) | Fase 1 |
+| `/admin/faturas`, `/suporte`, `/configuracoes` | Superadmin | + MFA | Fase 2 |
 | `/admin/financeiro`, `/relatorios` | Superadmin | + MFA | Fase 4 |
 | `/api/health` | Infra | Público | Fase 1 |

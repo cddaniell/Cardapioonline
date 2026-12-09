@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0] — 2026-12-09 — Cobrança por percentual
+
+### Adicionado
+- Perfis de taxa (comissão sobre pedidos): modo fixo ou por faixas progressivas de faturamento mensal; base em produtos ou total; mínimo e máximo por pedido; teto mensal.
+- `/admin/comissoes`: criar, editar, ativar/desativar e definir o perfil padrão, com exemplos calculados.
+- Atribuição de perfil e isenção (cortesia) por estabelecimento em `/admin/estabelecimentos`, com auditoria.
+- `/dashboard/cobranca` (Taxas e cobrança) e página pública `/precos`.
+- Cálculo de taxa em `src/server/billing/commission.ts` com testes.
+
+### Removido
+- Planos de mensalidade (Gratuito, Básico, Profissional, Premium, Empresarial) e seus limites. Todos os estabelecimentos têm todos os recursos.
+
 ## [0.1.0] — 2026-12-09 — Fase 1: fundação
 
 ### Adicionado

@@ -1,6 +1,6 @@
 /** Slugs reservados para rotas e termos da plataforma. */
 export const RESERVED_SLUGS = new Set([
-  'admin', 'api', 'app', 'dashboard', 'painel', 'login', 'logout', 'cadastro', 'planos', 'funcionalidades',
+  'admin', 'api', 'app', 'dashboard', 'painel', 'login', 'logout', 'cadastro', 'planos', 'precos', 'funcionalidades',
   'termos', 'privacidade', 'suporte', 'ajuda', 'loja', 'lojas', 'acompanhar', 'checkout', 'static', 'www',
   'cardapio', 'blog', 'status', 'contato', 'sobre', 'novo', 'nova', 'config', 'configuracoes',
 ]);

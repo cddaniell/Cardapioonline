@@ -4,6 +4,8 @@ Cardápio digital, pedidos pelo WhatsApp e gestão para estabelecimentos de alim
 
 **Estado atual: fase 1 (fundação) concluída.** Veja o que já funciona e o que vem em `ROADMAP.md`.
 
+**Modelo de cobrança:** sem planos nem mensalidade. A plataforma cobra um percentual dos pedidos, configurado em perfis de taxa em `/admin/comissoes` (fixo ou por faixas de faturamento, com mínimo, máximo e teto). Regras em `docs/REGRAS-DE-NEGOCIO.md`.
+
 | Documento | Conteúdo |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Diagnóstico, arquitetura, multi-tenancy, estrutura, escala |

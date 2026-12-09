@@ -7,12 +7,20 @@
 - Publicar exige e-mail confirmado e assinatura não restrita. Loja não publicada só aparece em prévia para a equipe.
 - Estabelecimento **suspenso**: cardápio fora do ar e painel sem permissões; motivo obrigatório e auditado.
 
-## Assinaturas
-- Status: `teste`, `ativa`, `inadimplente`, `cancelada`, `cortesia`. Uma assinatura vigente por tenant.
-- `teste` vencido → restrito. `inadimplente` → **7 dias de carência** após o fim do período; depois, restrito.
-- Restrito: todos os recursos do plano bloqueados no servidor; só "Minha assinatura" segue acessível.
-- Sem assinatura vigente: vale o plano Gratuito.
-- MRR exibido = soma dos preços mensais das assinaturas ativas (contratado, não recebido).
+## Cobrança da plataforma: percentual sobre os pedidos
+- **Não há planos nem mensalidade.** Todos os estabelecimentos têm todos os recursos (pacote interno `completo`).
+- A plataforma cobra um percentual dos pedidos, definido por um **perfil de taxa**. O perfil **padrão** vale para quem não tem perfil próprio e é o exibido no site.
+- **Modos de percentual**
+  - **Fixo**: um percentual para todo pedido. Ex.: 5%.
+  - **Por faixas de faturamento mensal (progressivo)**: cada parte do faturamento do mês paga a taxa da faixa em que cai. Ex.: 6% até R$ 10.000 e 4% acima. Um pedido que atravessa a fronteira é dividido entre as faixas. O acumulado zera no dia 1º (fuso de São Paulo).
+- **Opções de qualquer modo**: base de cálculo (**produtos**, sem entrega, ou **total** com entrega); **mínimo** e **máximo** por pedido; **teto mensal**.
+- Ordem do cálculo: base → percentual → arredondamento meio-centavo-para-cima (uma vez) → mínimo → máximo → teto do mês. Pedido de valor zero não paga.
+- Só **pedidos concluídos** geram taxa. Cancelados e reembolsados não pagam; cancelamento após a fatura gera crédito na fatura seguinte.
+- A taxa é **congelada no pedido** (perfil, percentual e valor) no momento da conclusão: mudar o perfil depois não altera pedidos antigos.
+- **Isenções**: `cortesia` não paga; `teste` não paga até `trial_ends_at`.
+- **Cobrança**: fatura mensal com extrato pedido a pedido (fase 2). Pedidos pagos online poderão ter a taxa retida por split no provedor de pagamento (fase 5).
+- **Atraso**: `inadimplente` → **7 dias de carência** após o vencimento; depois, restrito: recursos bloqueados no servidor e publicação impedida; só "Taxas e cobrança" segue acessível.
+- Toda criação/alteração de perfil e atribuição a um estabelecimento fica na auditoria.
 
 ## Pedidos (fase 2 — herdadas do protótipo)
 - Preço, adicionais, taxa e total sempre recalculados no servidor; divergência → pedir revisão do carrinho.

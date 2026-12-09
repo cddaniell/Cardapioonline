@@ -16,7 +16,7 @@ Valores aproximados em dólar, consultados em dez/2026; confira as páginas de p
 | Domínio .com.br | Registro.br | ~R$ 40/ano |
 | **Total** | | **~US$ 30–55** |
 
-Custos variáveis que **não** são de infraestrutura: taxa do provedor de pagamento por cobrança de assinatura; WhatsApp Cloud API (cobrança da Meta por conversa iniciada pela empresa, paga por cada estabelecimento com conta própria).
+Custos variáveis que **não** são de infraestrutura: taxa do provedor de pagamento por fatura de taxas cobrada (ou por transação, no split); WhatsApp Cloud API (cobrança da Meta por conversa iniciada pela empresa, paga por cada estabelecimento com conta própria).
 
 ## Para testar agora (gratuito)
 Render Free (web hiberna) + Render Postgres Free (expira em 30 dias, sem backup). Serve só para demonstração.

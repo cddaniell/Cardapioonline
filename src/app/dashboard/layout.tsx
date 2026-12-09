@@ -12,16 +12,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const { user, access, memberships } = await requireTenant();
   const brand = await getBrand();
 
-  // Só aparecem módulos que o papel do usuário permite. Módulos fora do plano ou de fases futuras ficam desabilitados.
+  // Só aparecem módulos que o papel do usuário permite. Módulos bloqueados ou de fases futuras ficam desabilitados.
   const items: NavItem[] = MODULES.filter(m => access.permissions.has(m.permission)).map(m => ({
     href: m.href, label: m.label, icon: m.icon, phase: m.phase,
-    state: m.phase > CURRENT_PHASE ? 'fase' : m.feature && !hasFeature(access.entitlements, m.feature) ? 'plano' : 'ativo',
+    state: m.phase > CURRENT_PHASE ? 'fase' : m.feature && !hasFeature(access.entitlements, m.feature) ? 'bloqueado' : 'ativo',
   }));
 
   return (
     <div className="flex min-h-dvh">
       <Sidebar items={items} title={<Logo name={brand.nome} href="/dashboard" />}
-        footer={<p className="text-xs text-stone-500">Plano {access.entitlements.planName} · {access.roleName}</p>} />
+        footer={<p className="text-xs text-stone-500">{access.roleName}</p>} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-stone-200 bg-white/90 pl-16 pr-4 backdrop-blur lg:pl-6 dark:border-stone-800 dark:bg-stone-900/90">
           {memberships.length > 1 ? (
@@ -39,7 +39,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <div role="alert" className="bg-red-600 px-6 py-2 text-sm text-white">Este estabelecimento está suspenso. O cardápio está fora do ar. Fale com o suporte.</div>
         )}
         {access.entitlements.restricted && (
-          <div role="alert" className="bg-amber-500 px-6 py-2 text-sm text-stone-950">Sua assinatura está vencida. Os recursos do plano estão bloqueados até a regularização.</div>
+          <div role="alert" className="bg-amber-500 px-6 py-2 text-sm text-stone-950">Há taxas da plataforma em atraso. Os recursos estão bloqueados até a regularização.</div>
         )}
         {!user.emailVerified && <VerifyEmailBanner />}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>

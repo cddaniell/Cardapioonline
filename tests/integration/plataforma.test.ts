@@ -7,6 +7,7 @@ import { rateLimit } from '@/server/ratelimit';
 import { audit } from '@/server/audit';
 import { hashToken } from '@/server/auth/tokens';
 import { newOwnerWithStore } from '../support/factory';
+import { saveProfile, setDefaultProfile, setProfileActive, setTenantBilling, tenantBilling } from '@/server/billing/service';
 
 describe('autenticação', () => {
   it('cadastro, login, sessão e logout', async () => {
@@ -43,26 +44,69 @@ describe('autenticação', () => {
   });
 });
 
-describe('planos e recursos (validados no servidor)', () => {
-  it('plano gratuito não libera PDV e limita a 30 produtos', async () => {
-    const A = await newOwnerWithStore('plano');
+describe('recursos e cobrança por percentual', () => {
+  it('todo estabelecimento novo tem todos os recursos, sem limite', async () => {
+    const A = await newOwnerWithStore('recursos');
     const e = await withPlatform(tx => loadEntitlements(tx, A.tenantId));
-    expect(e.planCode).toBe('gratuito');
-    expect(() => requireFeature(e, 'pdv')).toThrow(/não faz parte do plano/);
-    expect(() => requireFeature(e, 'whatsapp_link')).not.toThrow();
-    expect(() => requireWithinLimit(e, 'produtos', 29)).not.toThrow();
-    expect(() => requireWithinLimit(e, 'produtos', 30)).toThrow(/até 30/);
+    expect(e.planCode).toBe('completo');
+    expect(() => requireFeature(e, 'pdv')).not.toThrow();
+    expect(() => requireFeature(e, 'financeiro')).not.toThrow();
+    expect(() => requireWithinLimit(e, 'produtos', 100_000)).not.toThrow();
+    const [{ n }] = await withPlatform(tx => tx`SELECT count(*)::int AS n FROM plans`);
+    expect(n).toBe(1);
   });
 
-  it('cenário 12: assinatura vencida além da carência fica restrita', async () => {
+  it('novo estabelecimento usa o perfil de taxa padrão', async () => {
+    const A = await newOwnerWithStore('taxa-padrao');
+    const b = await withTenant(A.tenantId, tx => tenantBilling(tx, A.tenantId));
+    expect(b.custom).toBe(false);
+    expect(b.profile?.name).toBe('Padrão');
+    expect(b.profile?.mode).toBe('fixo');
+  });
+
+  it('perfil por faixas, atribuição a um estabelecimento e auditoria', async () => {
+    const A = await newOwnerWithStore('taxa-faixas');
+    const id = await withPlatform(tx => saveProfile(tx, A.userId, {
+      name: `Rede ${A.slug}`, description: '', mode: 'faixas', base: 'total', rateBps: null,
+      tiers: [{ startsAtCents: 0, rateBps: 600 }, { startsAtCents: 1_000_000, rateBps: 400 }], minFeeCents: 50, maxFeeCents: null, monthlyCapCents: 50_000,
+    }));
+    await withPlatform(tx => setTenantBilling(tx, A.userId, A.tenantId, id, 'ativa'));
+    const b = await withTenant(A.tenantId, tx => tenantBilling(tx, A.tenantId));
+    expect(b.custom).toBe(true);
+    expect(b.profile?.tiers).toEqual([{ startsAtCents: 0, rateBps: 600 }, { startsAtCents: 1_000_000, rateBps: 400 }]);
+    expect(b.profile?.monthlyCapCents).toBe(50_000);
+    const logs = await withTenant(A.tenantId, tx => tx`SELECT action FROM audit_logs WHERE action = 'comissao.estabelecimento_alterado'`);
+    expect(logs).toHaveLength(1);
+  });
+
+  it('regras de validação dos perfis', async () => {
+    const A = await newOwnerWithStore('taxa-invalida');
+    const bad = { name: 'x-' + A.slug, description: '', base: 'subtotal' as const, minFeeCents: null, maxFeeCents: null, monthlyCapCents: null };
+    await expect(withPlatform(tx => saveProfile(tx, A.userId, { ...bad, mode: 'fixo', rateBps: null, tiers: [] }))).rejects.toThrow(/percentual/);
+    await expect(withPlatform(tx => saveProfile(tx, A.userId, { ...bad, mode: 'faixas', rateBps: null, tiers: [{ startsAtCents: 500, rateBps: 100 }] }))).rejects.toThrow(/R\$ 0,00/);
+    await expect(withPlatform(tx => saveProfile(tx, A.userId, { ...bad, mode: 'fixo', rateBps: 100, tiers: [], minFeeCents: 500, maxFeeCents: 100 }))).rejects.toThrow(/mínimo/);
+    await expect(withPlatform(tx => saveProfile(tx, A.userId, { ...bad, name: 'Padrão', mode: 'fixo', rateBps: 100, tiers: [] }))).rejects.toThrow(/mesmo nome|com esse nome/);
+  });
+
+  it('só existe um perfil padrão, e ele não pode ser desativado', async () => {
+    const A = await newOwnerWithStore('taxa-padrao2');
+    const id = await withPlatform(tx => saveProfile(tx, A.userId, { name: `Novo ${A.slug}`, description: '', mode: 'fixo', base: 'subtotal', rateBps: 300, tiers: [], minFeeCents: null, maxFeeCents: null, monthlyCapCents: null }));
+    const [old] = await withPlatform(tx => tx`SELECT id FROM commission_profiles WHERE is_default`);
+    await withPlatform(tx => setDefaultProfile(tx, A.userId, id));
+    const defaults = await withPlatform(tx => tx`SELECT id FROM commission_profiles WHERE is_default`);
+    expect(defaults.map(d => d.id)).toEqual([id]);
+    await expect(withPlatform(tx => setProfileActive(tx, A.userId, id, false))).rejects.toThrow(/padrão não pode/);
+    await withPlatform(tx => setDefaultProfile(tx, A.userId, old.id));
+  });
+
+  it('cenário 12: taxas em atraso além da carência bloqueiam os recursos', async () => {
     const A = await newOwnerWithStore('vencida');
     await withPlatform(tx => tx`
-      UPDATE subscriptions SET status = 'inadimplente', current_period_end = now() - interval '10 days',
-             plan_id = (SELECT id FROM plans WHERE code = 'profissional')
+      UPDATE subscriptions SET status = 'inadimplente', current_period_end = now() - interval '10 days'
       WHERE tenant_id = ${A.tenantId}`);
     const e = await withTenant(A.tenantId, tx => loadEntitlements(tx, A.tenantId));
     expect(e.restricted).toBe(true);
-    expect(() => requireFeature(e, 'pdv')).toThrow(/vencida/);
+    expect(() => requireFeature(e, 'pdv')).toThrow(/em atraso/);
   });
 
   it('slug duplicado é recusado', async () => {
