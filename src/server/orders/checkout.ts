@@ -32,6 +32,7 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   const loaded = await loadStorefrontWithIds(tx, slug, null, now);
   if (!loaded) throw new AppError('nao_encontrado', 'Loja não encontrada.');
   const { storeId, tenantId, store } = loaded;
+  if (store.demo) throw new AppError('recurso_indisponivel', 'Este é um cardápio de demonstração: ele não recebe pedidos.');
   // Trava a loja: serializa os pedidos dela (numeração e chave de envio sem corrida).
   await tx`SELECT 1 FROM stores WHERE id = ${storeId} FOR UPDATE`;
 
@@ -89,7 +90,7 @@ export interface TrackedOrder {
   number: number; status: string; fulfillment: 'entrega' | 'retirada'; createdAt: Date; etaMinutes: number | null;
   customerName: string; customerPhone: string; areaName: string | null; street: string | null; streetNumber: string | null; complement: string | null; reference: string | null;
   paymentMethod: 'dinheiro' | 'cartao' | 'pix'; changeForCents: number | null; notes: string; cancelReason: string | null;
-  subtotalCents: number; deliveryFeeCents: number; totalCents: number;
+  subtotalCents: number; deliveryFeeCents: number; totalCents: number; isTest: boolean;
   store: { name: string; slug: string; whatsapp: string | null; primaryColor: string; timezone: string };
   items: { name: string; sizeName: string | null; quantity: number; lineTotalCents: number; notes: string; options: { optionName: string; priceCents: number }[] }[];
   history: { status: string; at: Date }[];
@@ -111,7 +112,7 @@ export async function loadTrackedOrder(tx: Tx, orderId: string): Promise<Tracked
     number: o.number, status: o.status, fulfillment: o.fulfillment, createdAt: o.created_at, etaMinutes: o.eta_minutes,
     customerName: o.customer_name, customerPhone: o.customer_phone, areaName: o.area_name, street: o.street, streetNumber: o.street_number,
     complement: o.complement, reference: o.reference, paymentMethod: o.payment_method, changeForCents: o.change_for_cents, notes: o.notes, cancelReason: o.cancel_reason,
-    subtotalCents: o.subtotal_cents, deliveryFeeCents: o.delivery_fee_cents, totalCents: o.total_cents,
+    subtotalCents: o.subtotal_cents, deliveryFeeCents: o.delivery_fee_cents, totalCents: o.total_cents, isTest: o.is_test,
     store: { name: o.s_name, slug: o.s_slug, whatsapp: o.s_whatsapp, primaryColor: o.s_color, timezone: o.s_tz },
     items: items.map(i => ({ name: i.name, sizeName: i.size_name, quantity: i.quantity, lineTotalCents: i.line_total_cents, notes: i.notes, options: i.options })),
     history: history.map(h => ({ status: h.to_status, at: h.created_at })),

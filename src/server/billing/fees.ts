@@ -203,7 +203,7 @@ export async function feeAlerts(tx: Tx) {
       count(*) FILTER (WHERE o.created_at > now() - interval '30 days')::int AS pedidos,
       count(*) FILTER (WHERE o.status = 'cancelado' AND o.created_at > now() - interval '30 days')::int AS cancelados
     FROM orders o JOIN stores s ON s.id = o.store_id JOIN tenants t ON t.id = o.tenant_id
-    WHERE o.channel = 'online'
+    WHERE o.channel = 'online' AND NOT o.is_test
     GROUP BY t.id, t.name, s.slug
     HAVING count(*) FILTER (WHERE o.status NOT IN ('concluido', 'cancelado') AND o.created_at < now() - interval '24 hours') > 0
         OR (count(*) FILTER (WHERE o.created_at > now() - interval '30 days') >= 5

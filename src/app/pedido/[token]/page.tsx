@@ -90,6 +90,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
 
       {wa && !isNew && <a href={wa} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-white text-lg font-semibold ring-1 ring-stone-300"><MessageCircle className="size-6" aria-hidden />Falar com a loja no WhatsApp</a>}
       <a href={`/loja/${o.store.slug}`} className="block text-center font-medium underline">Voltar ao cardápio</a>
+      <a href={`/loja/${o.store.slug}/privacidade`} className="block text-center text-sm text-stone-600 underline">Seus dados e privacidade</a>
     </main>
   );
 }

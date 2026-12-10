@@ -73,8 +73,16 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
   - [x] Alertas de possível fuga de taxa: pedidos abertos há mais de 24 h e cancelamento alto (≥ 30% com 5+ pedidos em 30 dias). Só avisam.
   - [x] RLS: a loja lê; só a plataforma grava faturas e créditos; ninguém altera o valor de uma taxa gravada.
   - [x] Testes: cálculo, congelamento, cortesia, corrida com faixas, fechamento repetido, estorno com sobra de crédito, RLS, isolamento e E2E.
-- **Etapa 6 — Pix online**: só depois da escolha do provedor; split da taxa, webhook validado e idempotente, devolução. Ambiente de teste.
-- **Etapa 7 — Primeiras lojas**: primeiros passos no painel, pedido de teste, loja de demonstração, cartaz com QR Code, pedidos de LGPD, indicadores de ativação no admin.
+- **Etapa 6 — Pix online** (provedor escolhido: Asaas; aguarda a chave do ambiente de teste nas variáveis do servidor): split da taxa, webhook validado e idempotente, devolução. Ambiente de teste.
+- **Etapa 7 — Primeiras lojas** ✅
+  - [x] Migration 0010: `orders.is_test`, `stores.is_demo`, `privacy_requests` (RLS forçado).
+  - [x] Primeiros passos com porcentagem (logo, produtos, horários, bairros, publicar, pedido de teste) e link do cartaz.
+  - [x] Pedido de teste: toca, imprime e conclui; sem taxa e fora das vendas, alertas e funil; 5 por hora.
+  - [x] Loja de demonstração ligada pelo superadmin: não recebe pedido, não é indexada, vira o "cardápio de exemplo" do site.
+  - [x] Cartaz A4/A5 com logo, nome, QR Code, endereço e WhatsApp.
+  - [x] LGPD: formulário do cliente com protocolo; tela da loja com prazo de 15 dias, resumo dos dados, WhatsApp, atender (anonimizar) ou recusar com motivo.
+  - [x] Admin: funil de ativação, lojas paradas e pedidos de privacidade pendentes.
+  - [x] Testes: pedido de teste sem taxa e fora das vendas, demonstração recusando pedido, anonimização, pedido em andamento, limites, isolamento entre lojas e E2E.
 
 **Critérios**: cenários 4, 5, 6, 7, 14, 15; preço sempre recalculado no servidor; pedido com cópia de nome e preço; status só muda por transições válidas; fluxo completo no navegador em tela de celular.
 

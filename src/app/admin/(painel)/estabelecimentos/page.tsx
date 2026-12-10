@@ -3,7 +3,7 @@ import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/card';
 import { withPlatform } from '@/server/db';
 import { requirePlatformAdmin } from '@/server/auth/next';
 import { listTenants } from '@/server/admin/service';
-import { TenantStatusForm } from './status-form';
+import { StoreDemoForm, TenantStatusForm } from './status-form';
 import { TenantBillingForm } from './billing-form';
 import { listProfiles } from '@/server/billing/service';
 
@@ -30,7 +30,13 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
             <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
               {rows.map(t => (
                 <tr key={t.id} className="align-top">
-                  <td className="px-4 py-3"><p className="font-medium">{t.name}</p><p className="text-xs text-stone-500">{t.slugs.map(s => `/loja/${s}`).join(', ')}</p></td>
+                  <td className="px-4 py-3"><p className="font-medium">{t.name}</p>
+                    {t.stores.map(s => (
+                      <div key={s.id} className="text-xs text-stone-500">
+                        <p>/loja/{s.slug} {s.demo && <Badge tone="brand">Demonstração</Badge>}</p>
+                        {admin.platformRole === 'superadmin' && <StoreDemoForm storeId={s.id} slug={s.slug} demo={s.demo} />}
+                      </div>
+                    ))}</td>
                   <td className="px-4 py-3">{t.owner_email}</td>
                   <td className="px-4 py-3">{admin.platformRole === 'superadmin'
                     ? <TenantBillingForm tenantId={t.id} profileId={t.profile_id} status={t.sub_status} profiles={profiles.map(p => ({ id: p.id, name: p.name }))} />

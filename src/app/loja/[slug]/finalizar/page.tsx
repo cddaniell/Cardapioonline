@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { withPlatform } from '@/server/db';
 import { loadStorefront } from '@/server/storefront/service';
 import { SLUG_PATTERN } from '@/lib/slug';
@@ -14,6 +14,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
   if (!SLUG_PATTERN.test(slug)) notFound();
   const store = await withPlatform(tx => loadStorefront(tx, slug, null));
   if (!store) notFound();
+  if (store.demo) redirect(`/loja/${store.slug}`);
   const now = new Date();
   const status = store.status ? { kind: store.status.state, ...stateLabel(store.status, now, store.timezone) } : null;
   const colors = { primary: store.primaryColor, onPrimary: textOn(store.primaryColor), accent: readableOn(store.primaryColor) };

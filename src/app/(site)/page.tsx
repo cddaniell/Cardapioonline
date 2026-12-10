@@ -41,7 +41,7 @@ export default async function Home() {
           <p className="mt-5 text-lg text-stone-600 dark:text-stone-400">{brand.nome} é feito para lanchonetes, pizzarias e restaurantes: simples para a loja e fácil para qualquer cliente, até para quem não tem costume com tecnologia.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <ButtonLink href="/cadastro" size="lg">Criar minha loja</ButtonLink>
-            {demo ? <ButtonLink href={`/loja/${demo}`} size="lg" variant="secondary">Ver loja de demonstração</ButtonLink>
+            {demo ? <ButtonLink href={`/loja/${demo}`} size="lg" variant="secondary">Ver um cardápio de exemplo</ButtonLink>
               : <ButtonLink href="/funcionalidades" size="lg" variant="secondary">O que já funciona</ButtonLink>}
           </div>
           {!AVAILABLE.pedidos && <p className="mt-4 text-sm text-stone-600 dark:text-stone-400"><Soon className="mr-1" /> O carrinho com o pedido pronto no WhatsApp está em construção. Hoje você já cria a loja, cadastra os produtos com fotos e adicionais, define horários e bairros de entrega, e o cliente já vê o cardápio completo pelo link ou QR Code.</p>}

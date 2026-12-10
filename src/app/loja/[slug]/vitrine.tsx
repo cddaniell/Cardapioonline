@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Bike, Clock, AtSign, CreditCard, MapPin, MessageCircle, Search, ShoppingBag, Store, X } from 'lucide-react';
+import { Bike, Clock, AtSign, CreditCard, MapPin, MessageCircle, Search, ShieldCheck, ShoppingBag, Store, X } from 'lucide-react';
 import type { PublicCategory, PublicProduct, PublicStore } from '@/server/storefront/service';
 import { priceSelection } from '@/lib/cart';
 import { ProductSheet } from './product-sheet';
@@ -29,8 +29,9 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
   const cartCount = cart.lines.reduce((n, l) => n + l.quantity, 0);
   const cartTotal = cart.lines.reduce((n, l) => { const r = priceSelection(store, l); return n + (r.ok ? r.value.lineCents : 0); }, 0);
   // Sem horário cadastrado (status null) a loja recebe pedidos; fechada ou pausada, não.
-  const canOrder = !store.preview && (!status || status.kind === 'aberta');
+  const canOrder = !store.preview && !store.demo && (!status || status.kind === 'aberta');
   const closedReason = store.preview ? 'Prévia: os pedidos começam quando o cardápio for publicado.'
+    : store.demo ? 'Cardápio de demonstração: ele não recebe pedidos.'
     : status?.kind === 'pausada' ? 'A loja pausou os pedidos agora. Tente daqui a pouco.'
     : status?.kind === 'fechada' ? `A loja está fechada agora. ${status.detail}.` : null;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -55,6 +56,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
   return (
     <div style={style} className="min-h-dvh bg-stone-50 text-[17px] text-stone-900">
       {store.preview && <p className="bg-amber-400 px-4 py-2 text-center text-sm text-stone-950">Prévia: este cardápio ainda não está publicado. Só você e sua equipe podem vê-lo.</p>}
+      {store.demo && <p data-testid="aviso-demonstracao" className="bg-sky-700 px-4 py-2 text-center text-sm text-white">Cardápio de demonstração: veja como fica a sua loja. Ele não recebe pedidos. <Link href="/cadastro" className="font-semibold underline">Criar o meu cardápio</Link></p>}
 
       <header style={{ background: colors.header, color: colors.onHeader }}>
         <div className="relative mx-auto max-w-3xl">
@@ -237,6 +239,7 @@ function StoreInfo({ store }: { store: PublicStore }) {
       {store.address && <p className="flex items-center gap-2"><MapPin className="size-5 shrink-0" aria-hidden />{store.address}{store.city ? `, ${store.city}` : ''}{store.state ? ` – ${store.state}` : ''}</p>}
       {store.pickup && !store.delivery && <p className="flex items-center gap-2"><Store className="size-5 shrink-0" aria-hidden />Somente retirada no local.</p>}
       {store.instagram && <a href={`https://instagram.com/${store.instagram}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2 font-medium underline"><AtSign className="size-5" aria-hidden />@{store.instagram}</a>}
+      {!store.preview && !store.demo && <Link href={`/loja/${store.slug}/privacidade`} className="flex min-h-11 items-center gap-2 text-sm text-stone-600 underline"><ShieldCheck className="size-5" aria-hidden />Seus dados e privacidade</Link>}
     </section>
   );
 }

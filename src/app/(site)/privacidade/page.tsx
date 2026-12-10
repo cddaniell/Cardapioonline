@@ -15,6 +15,7 @@ export default async function PrivacyPage() {
       <h2>Isolamento</h2><p>Os dados de cada estabelecimento ficam separados. Um estabelecimento não tem acesso aos dados de outro.</p>
       <h2>Segurança</h2><p>Senhas são armazenadas com hash, o acesso administrativo exige verificação em duas etapas e as ações sensíveis ficam registradas em auditoria.</p>
       <h2>Seus direitos</h2><p>Você pode pedir acesso, correção, portabilidade e exclusão dos seus dados{emailSuporte ? <> pelo e-mail <a className="underline" href={`mailto:${emailSuporte}`}>{emailSuporte}</a></> : ' pelos canais de suporte'}. Alguns dados podem ser mantidos pelo prazo exigido em lei.</p>
+      <h2>Se você fez pedido em uma loja</h2><p>Na página de cada loja (link “Seus dados e privacidade”) você pode pedir para ver ou apagar os dados dos seus pedidos. A loja recebe o pedido, confirma com você pelo WhatsApp e responde em até 15 dias. Ao apagar, seu nome, telefone, endereço e observações saem dos pedidos; ficam só os valores e itens, que a loja precisa para as contas dela.</p>
     </article>
   );
 }

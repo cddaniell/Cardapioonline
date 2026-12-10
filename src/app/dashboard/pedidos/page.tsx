@@ -10,7 +10,7 @@ import { formatCents } from '@/lib/money';
 import { formatTime } from '@/lib/hours';
 import { isStale, nextStatuses, ORDER_STATUS, PAYMENT_LABEL, STALE_MINUTES, statusTone } from '@/lib/order-status';
 import { cn } from '@/lib/cn';
-import { StatusButton } from './ui';
+import { StatusButton, TestOrderButton } from './ui';
 
 export const metadata: Metadata = { title: 'Pedidos' };
 export const dynamic = 'force-dynamic';
@@ -34,6 +34,15 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="Pedidos" description="Os pedidos novos aparecem aqui sozinhos, com aviso de som." />
+      {canMove && (
+        <Card className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="max-w-xl text-sm">
+            <p className="font-semibold">Quer ver como chega um pedido?</p>
+            <p className="text-stone-600 dark:text-stone-400">Faça um pedido de teste: ele toca o aviso, aparece aqui e pode ser impresso. Não entra nas vendas e não gera taxa.</p>
+          </div>
+          <TestOrderButton />
+        </Card>
+      )}
 
       <section aria-label="Resumo de hoje" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Pedidos hoje" value={summary.orders} />
@@ -76,6 +85,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <Badge tone={statusTone(o.status)}>{ORDER_STATUS[o.status]}</Badge>
+                      {o.isTest && <Badge tone="brand">Teste</Badge>}
                       <span className="inline-flex items-center gap-1">{o.fulfillment === 'entrega' ? <><Bike className="size-4" aria-hidden />Entrega · {o.areaName}</> : <><ShoppingBag className="size-4" aria-hidden />Retirada</>}</span>
                     </div>
                     <p className="text-sm text-stone-600 dark:text-stone-400">

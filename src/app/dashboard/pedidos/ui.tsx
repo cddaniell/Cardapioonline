@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
 import { ACTION_LABEL, type OrderStatus } from '@/lib/order-status';
-import { cancelOrderAction, changeStatusAction } from './actions';
+import { cancelOrderAction, changeStatusAction, testOrderAction } from './actions';
 
 /** Botão grande que leva o pedido ao próximo passo. Se outra pessoa já mexeu, recusa e atualiza a tela. */
 export function StatusButton({ id, seen, to, size = 'lg', className }: { id: string; seen: OrderStatus; to: OrderStatus; size?: 'md' | 'lg'; className?: string }) {
@@ -36,7 +36,7 @@ export function CancelForm({ id, seen }: { id: string; seen: OrderStatus }) {
         <label htmlFor="motivo" className="block text-sm font-medium">Motivo do cancelamento (o cliente vai ver)</label>
         <input id="motivo" name="reason" required minLength={3} maxLength={200} defaultValue={state?.values?.reason}
           placeholder="Ex.: acabou o ingrediente, cliente desistiu"
-          className="h-12 w-full rounded-lg border-stone-300 dark:border-stone-700 dark:bg-stone-950" aria-invalid={!!state?.fields?.reason} />
+          className="h-12 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700" aria-invalid={!!state?.fields?.reason} />
         {state?.fields?.reason && <p className="text-sm text-red-700">{state.fields.reason}</p>}
         <SubmitButton variant="danger" pendingText="Cancelando…">Confirmar cancelamento</SubmitButton>
         {state?.error && !state.fields && <FormMessage state={state} />}
@@ -52,5 +52,16 @@ export function NotifyCustomer({ href, label }: { href: string; label: string })
       className="flex h-12 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-700">
       <MessageCircle className="size-5" aria-hidden />{label}
     </a>
+  );
+}
+
+/** Cria um pedido de teste (limite de 5 por hora). */
+export function TestOrderButton() {
+  const [state, action] = useActionState(testOrderAction, undefined);
+  return (
+    <form action={action} className="space-y-2">
+      <SubmitButton variant="secondary" pendingText="Criando…">Fazer pedido de teste</SubmitButton>
+      <FormMessage state={state} />
+    </form>
   );
 }

@@ -50,6 +50,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-bold tracking-tight">Pedido #{o.number}</h1>
         <Badge tone={statusTone(o.status)} className="px-3 py-1 text-sm" data-testid="status-pedido">{ORDER_STATUS[o.status]}</Badge>
+        {o.isTest && <Badge tone="brand" className="px-3 py-1 text-sm" data-testid="selo-teste">Pedido de teste</Badge>}
+        {o.isTest && <p className="w-full text-sm text-stone-600 dark:text-stone-400">Pedido de teste: não entra nas vendas e não gera taxa. Avance, imprima e conclua para conhecer o painel.</p>}
         <p className="w-full text-stone-600 dark:text-stone-400">
           Feito às {formatTime(o.createdAt, tz)} ({orders.waitingLabel(o.createdAt, now)}){o.etaMinutes ? ` · prazo informado ao cliente: ${o.etaMinutes} min` : ''}
         </p>

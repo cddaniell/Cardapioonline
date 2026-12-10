@@ -18,6 +18,8 @@ const changed = () => new AppError('conflito', 'Este pedido mudou enquanto você
 export interface OrderRow {
   id: string; number: number; status: OrderStatus; fulfillment: 'entrega' | 'retirada'; customerName: string;
   areaName: string | null; paymentMethod: 'dinheiro' | 'cartao' | 'pix'; totalCents: number; createdAt: Date; itemCount: number;
+  /** Pedido de teste feito pela própria loja: não conta em vendas nem gera taxa. */
+  isTest: boolean;
 }
 
 /** Início e fim do dia de hoje no fuso da loja. */
@@ -41,7 +43,7 @@ export async function listOrders(tx: Tx, storeId: string, view: 'abertos' | 'fin
         ORDER BY o.created_at DESC LIMIT 200`;
   return rows.map(o => ({
     id: o.id, number: o.number, status: o.status, fulfillment: o.fulfillment, customerName: o.customer_name, areaName: o.area_name,
-    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count,
+    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test,
   }));
 }
 
@@ -63,8 +65,8 @@ export async function loadStoreOrder(tx: Tx, storeId: string, id: string) {
 
 /** Trava o pedido e confere se ele ainda está na situação que a pessoa viu na tela. */
 async function lockOrder(tx: Tx, storeId: string, id: string, seen: OrderStatus) {
-  const [o] = await tx<{ id: string; number: number; status: OrderStatus; fulfillment: 'entrega' | 'retirada'; channel: string; subtotal_cents: number; total_cents: number; timezone: string }[]>`
-    SELECT o.id, o.number, o.status, o.fulfillment, o.channel, o.subtotal_cents, o.total_cents, s.timezone
+  const [o] = await tx<{ id: string; number: number; status: OrderStatus; fulfillment: 'entrega' | 'retirada'; channel: string; subtotal_cents: number; total_cents: number; timezone: string; is_test: boolean }[]>`
+    SELECT o.id, o.number, o.status, o.fulfillment, o.channel, o.subtotal_cents, o.total_cents, s.timezone, o.is_test
     FROM orders o JOIN stores s ON s.id = o.store_id WHERE o.id = ${id} AND o.store_id = ${storeId} FOR UPDATE OF o`;
   if (!o) throw notFound();
   if (o.status !== seen) throw changed();
@@ -79,7 +81,8 @@ export async function changeStatus(tx: Tx, storeId: string, a: Actor, id: string
   await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, actor_user_id)
     VALUES (${a.tenantId}, ${storeId}, ${id}, ${o.status}, ${to}, ${a.userId})`;
   // Pedido online concluído: a taxa da plataforma é calculada agora e fica congelada (Etapa 5).
-  if (to === 'concluido') {
+  // Pedido de teste nunca gera taxa (Etapa 7).
+  if (to === 'concluido' && !o.is_test) {
     await freezeOrderFee(tx, { tenantId: a.tenantId, storeId, orderId: id, orderNumber: o.number, channel: o.channel,
       subtotalCents: o.subtotal_cents, totalCents: o.total_cents, timezone: o.timezone, now: new Date() });
   }
@@ -99,17 +102,17 @@ export async function cancelOrder(tx: Tx, storeId: string, a: Actor, id: string,
   return { number: o.number };
 }
 
-/** Resumo de hoje no fuso da loja. Cancelados não entram nas vendas. */
+/** Resumo de hoje no fuso da loja. Cancelados e pedidos de teste não entram nas vendas. */
 export async function daySummary(tx: Tx, storeId: string, tz: string, now: Date) {
   const { start, end } = dayBounds(now, tz);
   const [r] = await tx`
     SELECT count(*) FILTER (WHERE status <> 'cancelado')::int AS orders,
            coalesce(sum(total_cents) FILTER (WHERE status <> 'cancelado'), 0)::int AS total,
            count(*) FILTER (WHERE status = 'cancelado')::int AS canceled
-    FROM orders WHERE store_id = ${storeId} AND created_at >= ${start} AND created_at < ${end}`;
+    FROM orders WHERE store_id = ${storeId} AND NOT is_test AND created_at >= ${start} AND created_at < ${end}`;
   const top = await tx<{ name: string; qty: number }[]>`
     SELECT i.name, sum(i.quantity)::int AS qty FROM order_items i JOIN orders o ON o.id = i.order_id AND o.store_id = i.store_id
-    WHERE o.store_id = ${storeId} AND o.status <> 'cancelado' AND o.created_at >= ${start} AND o.created_at < ${end}
+    WHERE o.store_id = ${storeId} AND NOT o.is_test AND o.status <> 'cancelado' AND o.created_at >= ${start} AND o.created_at < ${end}
     GROUP BY i.name ORDER BY qty DESC, i.name LIMIT 5`;
   return { orders: r.orders as number, totalCents: r.total as number, averageCents: r.orders ? Math.round(r.total / r.orders) : 0, canceled: r.canceled as number, top };
 }
