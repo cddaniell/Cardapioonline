@@ -59,10 +59,19 @@
 - Limite: 8 pedidos por IP e 5 por telefone a cada 10 minutos, por loja.
 - Acompanhamento por link assinado; quem não tem o link não vê o pedido.
 
+## Painel de pedidos (Etapa 4)
+- Caminho do pedido: Recebido → Confirmado → Em preparo → Saiu para entrega (entrega) ou Pronto para retirar (retirada) → Concluído. Não dá para pular etapas nem voltar.
+- Cancelar: em qualquer etapa antes de concluir, com motivo obrigatório (3 a 200 caracteres). O cliente vê o motivo no acompanhamento.
+- Se duas pessoas mexem no mesmo pedido, vale a primeira; a segunda recebe aviso e a tela se atualiza.
+- Permissões: `pedidos.visualizar` vê; `pedidos.atualizar_status` avança; `pedidos.cancelar` cancela.
+- Pedido parado: Recebido há 10 minutos ou mais sem confirmação. O painel avisa (faixa, destaque, som a cada minuto). Não há cobrança automática.
+- Resumo do dia no fuso da loja: pedidos e valor vendido não contam cancelados; ticket médio = vendido ÷ pedidos.
+- Avisar o cliente é feito pelo WhatsApp de quem está no painel, com a mensagem pronta; a página de acompanhamento já mostra a situação sozinha.
+
 ## Pedidos (regras gerais)
 - Preço, adicionais, taxa e total sempre recalculados no servidor; divergência → pedir revisão do carrinho.
 - Chave de idempotência por envio: repetir o mesmo envio devolve o mesmo pedido; mesma chave com outros dados → conflito.
-- Transições válidas: Novo → Confirmado/Cancelado; Confirmado → Em preparo; Em preparo → Pronto; Pronto → Saiu para entrega (delivery) ou Disponível para retirada; → Concluído. Cancelamento exige motivo.
+- Transições válidas: ver "Painel de pedidos". A situação `pronto` existe para a futura tela da cozinha; o pedido online vai do preparo direto para a saída ou retirada.
 - Abrir o link do WhatsApp **não** confirma o pedido nem comprova envio da mensagem.
 - Número do pedido sequencial por loja.
 

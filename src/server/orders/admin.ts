@@ -1,0 +1,136 @@
+import type { Tx } from '../db';
+import { AppError } from '../errors';
+import { audit } from '../audit';
+import { loadTrackedOrder } from './checkout';
+import { localDate, zonedToUtc } from '@/lib/hours';
+import { isFinal, nextStatuses, STALE_MINUTES, type OrderStatus } from '@/lib/order-status';
+
+/**
+ * Painel de pedidos da loja. Todas as funções recebem `tx` aberto com `withTenant`
+ * (o RLS só mostra pedidos do tenant da sessão) e ainda filtram por `store_id`.
+ */
+export interface Actor { tenantId: string; userId: string; ip?: string | null }
+
+const notFound = () => new AppError('nao_encontrado', 'Pedido não encontrado.');
+const changed = () => new AppError('conflito', 'Este pedido mudou enquanto você olhava. A tela foi atualizada: confira e tente de novo.');
+
+export interface OrderRow {
+  id: string; number: number; status: OrderStatus; fulfillment: 'entrega' | 'retirada'; customerName: string;
+  areaName: string | null; paymentMethod: 'dinheiro' | 'cartao' | 'pix'; totalCents: number; createdAt: Date; itemCount: number;
+}
+
+/** Início e fim do dia de hoje no fuso da loja. */
+export function dayBounds(now: Date, tz: string) {
+  const [y, mo, d] = localDate(now, tz).split('-').map(Number);
+  return { start: zonedToUtc(y, mo, d, 0, tz), end: zonedToUtc(y, mo, d, 24 * 60, tz) };
+}
+
+/**
+ * `abertos`: tudo que ainda não terminou (os novos primeiro, depois do mais antigo para o mais novo).
+ * `finalizados`: concluídos e cancelados de hoje, do mais recente para o mais antigo.
+ */
+export async function listOrders(tx: Tx, storeId: string, view: 'abertos' | 'finalizados', tz: string, now: Date): Promise<OrderRow[]> {
+  const { start, end } = dayBounds(now, tz);
+  const rows = view === 'abertos'
+    ? await tx`SELECT o.*, (SELECT coalesce(sum(quantity), 0)::int FROM order_items i WHERE i.order_id = o.id AND i.store_id = o.store_id) AS item_count
+        FROM orders o WHERE o.store_id = ${storeId} AND o.status NOT IN ('concluido', 'cancelado')
+        ORDER BY (o.status = 'novo') DESC, o.created_at LIMIT 200`
+    : await tx`SELECT o.*, (SELECT coalesce(sum(quantity), 0)::int FROM order_items i WHERE i.order_id = o.id AND i.store_id = o.store_id) AS item_count
+        FROM orders o WHERE o.store_id = ${storeId} AND o.status IN ('concluido', 'cancelado') AND o.created_at >= ${start} AND o.created_at < ${end}
+        ORDER BY o.created_at DESC LIMIT 200`;
+  return rows.map(o => ({
+    id: o.id, number: o.number, status: o.status, fulfillment: o.fulfillment, customerName: o.customer_name, areaName: o.area_name,
+    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count,
+  }));
+}
+
+/** Pedido completo para o painel (com telefone inteiro e histórico com quem mudou). */
+export async function loadStoreOrder(tx: Tx, storeId: string, id: string) {
+  const [own] = await tx`SELECT id FROM orders WHERE id = ${id} AND store_id = ${storeId}`;
+  if (!own) return null;
+  const o = await loadTrackedOrder(tx, id);
+  if (!o) return null;
+  const history = await tx`
+    SELECT h.from_status, h.to_status, h.reason, h.created_at, u.full_name
+    FROM order_status_history h LEFT JOIN users u ON u.id = h.actor_user_id
+    WHERE h.order_id = ${id} AND h.store_id = ${storeId} ORDER BY h.created_at, h.id`;
+  return {
+    ...o, id, status: o.status as OrderStatus,
+    log: history.map(h => ({ from: h.from_status as OrderStatus | null, to: h.to_status as OrderStatus, reason: h.reason as string | null, at: h.created_at as Date, by: h.full_name as string | null })),
+  };
+}
+
+/** Trava o pedido e confere se ele ainda está na situação que a pessoa viu na tela. */
+async function lockOrder(tx: Tx, storeId: string, id: string, seen: OrderStatus) {
+  const [o] = await tx<{ id: string; number: number; status: OrderStatus; fulfillment: 'entrega' | 'retirada' }[]>`
+    SELECT id, number, status, fulfillment FROM orders WHERE id = ${id} AND store_id = ${storeId} FOR UPDATE`;
+  if (!o) throw notFound();
+  if (o.status !== seen) throw changed();
+  return o;
+}
+
+/** Avança o pedido um passo. Só aceita os próximos passos válidos para entrega ou retirada. */
+export async function changeStatus(tx: Tx, storeId: string, a: Actor, id: string, seen: OrderStatus, to: OrderStatus) {
+  const o = await lockOrder(tx, storeId, id, seen);
+  if (!nextStatuses(o.status, o.fulfillment).includes(to)) throw new AppError('invalido', 'Este passo não é permitido para este pedido.');
+  await tx`UPDATE orders SET status = ${to} WHERE id = ${id} AND store_id = ${storeId}`;
+  await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, actor_user_id)
+    VALUES (${a.tenantId}, ${storeId}, ${id}, ${o.status}, ${to}, ${a.userId})`;
+  await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'pedido.status_alterado', targetType: 'order', targetId: id, metadata: { numero: o.number, de: o.status, para: to }, ip: a.ip });
+  return { number: o.number, status: to };
+}
+
+/** Cancela um pedido que ainda não terminou. O motivo é obrigatório e aparece para o cliente. */
+export async function cancelOrder(tx: Tx, storeId: string, a: Actor, id: string, seen: OrderStatus, reason: string) {
+  const o = await lockOrder(tx, storeId, id, seen);
+  if (isFinal(o.status)) throw new AppError('invalido', 'Este pedido já foi finalizado.');
+  await tx`UPDATE orders SET status = 'cancelado', cancel_reason = ${reason} WHERE id = ${id} AND store_id = ${storeId}`;
+  await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, actor_user_id, reason)
+    VALUES (${a.tenantId}, ${storeId}, ${id}, ${o.status}, 'cancelado', ${a.userId}, ${reason})`;
+  // O motivo fica no pedido; a auditoria guarda só o fato (sem texto livre que possa conter dados pessoais).
+  await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'pedido.cancelado', targetType: 'order', targetId: id, metadata: { numero: o.number, de: o.status }, ip: a.ip });
+  return { number: o.number };
+}
+
+/** Resumo de hoje no fuso da loja. Cancelados não entram nas vendas. */
+export async function daySummary(tx: Tx, storeId: string, tz: string, now: Date) {
+  const { start, end } = dayBounds(now, tz);
+  const [r] = await tx`
+    SELECT count(*) FILTER (WHERE status <> 'cancelado')::int AS orders,
+           coalesce(sum(total_cents) FILTER (WHERE status <> 'cancelado'), 0)::int AS total,
+           count(*) FILTER (WHERE status = 'cancelado')::int AS canceled
+    FROM orders WHERE store_id = ${storeId} AND created_at >= ${start} AND created_at < ${end}`;
+  const top = await tx<{ name: string; qty: number }[]>`
+    SELECT i.name, sum(i.quantity)::int AS qty FROM order_items i JOIN orders o ON o.id = i.order_id AND o.store_id = i.store_id
+    WHERE o.store_id = ${storeId} AND o.status <> 'cancelado' AND o.created_at >= ${start} AND o.created_at < ${end}
+    GROUP BY i.name ORDER BY qty DESC, i.name LIMIT 5`;
+  return { orders: r.orders as number, totalCents: r.total as number, averageCents: r.orders ? Math.round(r.total / r.orders) : 0, canceled: r.canceled as number, top };
+}
+
+/** Números para o aviso de pedido novo (consultado a cada poucos segundos pelo painel). */
+export async function pulse(tx: Tx, storeId: string, now: Date) {
+  const staleBefore = new Date(now.getTime() - STALE_MINUTES * 60_000);
+  const [r] = await tx`
+    SELECT count(*) FILTER (WHERE status = 'novo')::int AS novos,
+           count(*) FILTER (WHERE status = 'novo' AND created_at <= ${staleBefore})::int AS parados,
+           coalesce(max(number), 0)::int AS ultimo
+    FROM orders WHERE store_id = ${storeId}`;
+  return { novos: r.novos as number, parados: r.parados as number, ultimo: r.ultimo as number };
+}
+
+/** Loja do tenant com o que o painel de pedidos precisa. */
+export async function storeForOrders(tx: Tx) {
+  const [s] = await tx<{ id: string; name: string; slug: string; timezone: string }[]>`
+    SELECT id, name, slug, timezone FROM stores WHERE deleted_at IS NULL ORDER BY created_at LIMIT 1`;
+  if (!s) throw new AppError('nao_encontrado', 'Loja não encontrada.');
+  return s;
+}
+
+/** "agora", "há 5 min", "há 1 h 20 min". */
+export function waitingLabel(createdAt: Date, now: Date) {
+  const min = Math.max(0, Math.floor((now.getTime() - createdAt.getTime()) / 60_000));
+  if (min < 1) return 'agora';
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60), m = min % 60;
+  return `há ${h} h${m ? ` ${m} min` : ''}`;
+}

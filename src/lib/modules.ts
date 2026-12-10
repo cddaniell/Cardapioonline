@@ -11,7 +11,7 @@ export const CURRENT_PHASE = 1;
 
 export const MODULES: ModuleDef[] = [
   { key: 'visao-geral', label: 'Visão geral', href: '/dashboard', icon: 'LayoutDashboard', permission: 'loja.visualizar', phase: 1 },
-  { key: 'pedidos', label: 'Pedidos', href: '/dashboard/pedidos', icon: 'ClipboardList', permission: 'pedidos.visualizar', phase: 2 },
+  { key: 'pedidos', label: 'Pedidos', href: '/dashboard/pedidos', icon: 'ClipboardList', permission: 'pedidos.visualizar', phase: 1 },
   { key: 'pdv', label: 'PDV', href: '/dashboard/pdv', icon: 'MonitorSmartphone', permission: 'pedidos.criar', feature: 'pdv', phase: 3 },
   { key: 'cozinha', label: 'Cozinha', href: '/dashboard/cozinha', icon: 'ChefHat', permission: 'cozinha.operar', feature: 'cozinha', phase: 3 },
   { key: 'cardapio', label: 'Cardápio', href: '/dashboard/cardapio', icon: 'BookOpen', permission: 'cardapio.visualizar', phase: 1 },

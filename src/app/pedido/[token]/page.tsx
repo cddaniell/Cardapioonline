@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
+import { publicOrigin } from '@/server/origin';
 import { notFound } from 'next/navigation';
 import { Check, MessageCircle } from 'lucide-react';
 import { withPlatform } from '@/server/db';
@@ -23,9 +23,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
   const o = await withPlatform(tx => loadTrackedOrder(tx, orderId));
   if (!o) notFound();
   const isNew = (await searchParams).novo === '1';
-  const h = await headers();
-  const origin = process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`;
-  const trackUrl = `${origin}/pedido/${token}`;
+  const trackUrl = `${await publicOrigin()}/pedido/${token}`;
   const message = orderMessage({ ...o, storeName: o.store.name, trackUrl });
   const wa = o.store.whatsapp ? whatsappLink(o.store.whatsapp, message) : null;
   const steps = trackingSteps(o.fulfillment);

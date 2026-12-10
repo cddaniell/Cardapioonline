@@ -1,0 +1,45 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { withTenant } from '@/server/db';
+import { runAction, type ActionState } from '@/server/action';
+import { requirePermission } from '@/server/authz/access';
+import { clientIp, requireTenant } from '@/server/auth/next';
+import { currentStore } from '@/server/menu/service';
+import * as orders from '@/server/orders/admin';
+import { ORDER_STATUS, type OrderStatus } from '@/lib/order-status';
+
+const statusSchema = z.enum(Object.keys(ORDER_STATUS) as [OrderStatus, ...OrderStatus[]]);
+
+/** Sessão → tenant → permissão. A loja vem do tenant da sessão, nunca do navegador. */
+async function ctx(permission: 'pedidos.atualizar_status' | 'pedidos.cancelar') {
+  const { user, access } = await requireTenant();
+  requirePermission(access, permission);
+  return { tenantId: access.tenantId, userId: user.userId, ip: await clientIp() } satisfies orders.Actor;
+}
+
+const done = () => revalidatePath('/dashboard/pedidos', 'layout');
+
+/** Avança o pedido. `seen` é a situação que a pessoa via: se mudou no meio tempo, recusa. */
+export async function changeStatusAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const actor = await ctx('pedidos.atualizar_status');
+    const d = z.object({ id: z.uuid(), seen: statusSchema, to: statusSchema }).parse(Object.fromEntries(form));
+    const r = await withTenant(actor.tenantId, async tx => orders.changeStatus(tx, (await currentStore(tx)).id, actor, d.id, d.seen, d.to));
+    done();
+    return { ok: true, message: `Pedido #${r.number}: ${ORDER_STATUS[r.status]}.` };
+  });
+}
+
+export async function cancelOrderAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const actor = await ctx('pedidos.cancelar');
+    const d = z.object({
+      id: z.uuid(), seen: statusSchema,
+      reason: z.string().trim().min(3, 'Escreva o motivo (o cliente vai ver).').max(200, 'Use até 200 caracteres.'),
+    }).parse(Object.fromEntries(form));
+    const r = await withTenant(actor.tenantId, async tx => orders.cancelOrder(tx, (await currentStore(tx)).id, actor, d.id, d.seen, d.reason));
+    done();
+    return { ok: true, message: `Pedido #${r.number} cancelado.` };
+  });
+}

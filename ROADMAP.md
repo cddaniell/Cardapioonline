@@ -53,7 +53,17 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
   - [x] Limite de pedidos por IP e por telefone.
   - [x] Acompanhamento por link assinado (HMAC) que se atualiza sozinho; mensagem pronta para o WhatsApp da loja.
   - [x] Testes: preço (adicionais, pizza, mínimo), preço adulterado, idempotência, loja fechada, isolamento e E2E em tela de celular.
-- **Etapa 4 — Painel de pedidos**: etapas com transições válidas, som, atualização periódica, proteção contra edição simultânea, impressão 58/80 mm, resumo do dia, alerta de pedido parado.
+- **Etapa 4 — Painel de pedidos** ✅
+  - [x] `/dashboard/pedidos`: em andamento (novos primeiro) e finalizados de hoje; resumo do dia (pedidos, vendido, ticket médio, cancelados, mais vendidos).
+  - [x] Aviso de pedido novo em qualquer tela do painel: consulta a cada 15 s, som gerado no navegador (liga com um toque), faixa e quantidade no título da aba.
+  - [x] Botão grande para o próximo passo; só transições válidas (entrega e retirada têm caminhos diferentes); cancelamento com motivo obrigatório.
+  - [x] Edição simultânea: a ação leva a situação que a pessoa viu; se mudou, recusa e atualiza a tela.
+  - [x] Histórico com quem mudou; auditoria sem texto livre.
+  - [x] Aviso ao cliente pelo WhatsApp com a mensagem e o link de acompanhamento (que já mostra a situação real).
+  - [x] Impressão da comanda em 58 ou 80 mm pelo navegador.
+  - [x] Pedido parado (sem confirmar há 10 min): faixa em todo o painel, destaque na lista e som a cada minuto. Nada é cobrado.
+  - [x] Permissões: ver, mudar situação e cancelar são separadas (atendente não cancela; cozinha só vê).
+  - [x] Testes: transições, corrida, cancelamento, resumo, pedido parado, papéis, isolamento entre lojas e E2E em tela de celular.
 - **Etapa 5 — Taxa e fatura**: `order_platform_fees` congelada na conclusão (uma por pedido), trava por loja, extrato e fatura mensal idempotente, crédito de estorno, alertas de fuga de taxa no admin. Sem cobrança real.
 - **Etapa 6 — Pix online**: só depois da escolha do provedor; split da taxa, webhook validado e idempotente, devolução. Ambiente de teste.
 - **Etapa 7 — Primeiras lojas**: primeiros passos no painel, pedido de teste, loja de demonstração, cartaz com QR Code, pedidos de LGPD, indicadores de ativação no admin.
