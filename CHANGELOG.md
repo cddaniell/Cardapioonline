@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.0] — 2026-12-10 — Etapa 4: painel de pedidos
+
+### Adicionado
+- `/dashboard/pedidos`: lista em andamento e finalizados de hoje, resumo do dia e mais vendidos; `/dashboard/pedidos/[id]`: detalhe, próximo passo, cancelamento com motivo, histórico, troco calculado e aviso ao cliente no WhatsApp.
+- Aviso de pedido novo em todo o painel (`/dashboard/pedidos/pulso`, a cada 15 s): som, faixa e contador no título da aba; alerta de pedido parado há mais de 10 minutos.
+- `/imprimir/pedido/[id]`: comanda para impressora térmica de 58 ou 80 mm.
+- `src/server/orders/admin.ts` (lista, transições com trava e conferência da situação vista, cancelamento, resumo do dia no fuso da loja); regras puras em `src/lib/order-status.ts`.
+- Testes: unitários das transições e mensagens; integração do painel (com isolamento entre lojas e papéis); E2E `tests/e2e/painel-pedidos.ts`.
+
+### Alterado
+- Visão geral mostra as vendas reais de hoje no lugar do aviso "próxima etapa".
+- Menu "Pedidos" liberado.
+- Sem mudança no banco nesta etapa.
+
 ## [0.6.0] — 2026-12-10 — Etapa 3: carrinho, pedido e WhatsApp
 
 ### Adicionado

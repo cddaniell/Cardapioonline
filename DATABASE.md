@@ -105,6 +105,7 @@ erDiagram
 - `orders`: `number` único por loja; `channel` (`online` | `balcao` | `mesa`); `status`; `fulfillment` (`entrega` | `retirada`); dados do cliente e endereço; `payment_method` e `change_for_cents`; `subtotal_cents + delivery_fee_cents = total_cents` (CHECK); `idempotency_key` única por loja + `request_hash`.
 - `order_items.line_total_cents = unit_price_cents * quantity` (CHECK); `unit_price_cents` já inclui os adicionais.
 - Todas com `tenant_id`, `store_id`, FK composta, índice e RLS `ENABLE` + `FORCE`.
+- Etapa 4 (sem migration nova): o painel muda `status` com a linha travada (`FOR UPDATE`) e conferência da situação vista; cada mudança grava `order_status_history` (com `actor_user_id` e `reason` no cancelamento) e `audit_logs` (`pedido.status_alterado`, `pedido.cancelado`, sem texto livre). `orders_status_idx` (parcial, pedidos abertos) atende a lista e o aviso.
 
 ## Modelo-alvo (fases 2 a 6)
 

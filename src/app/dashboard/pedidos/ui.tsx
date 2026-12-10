@@ -1,0 +1,56 @@
+'use client';
+import { useActionState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { MessageCircle } from 'lucide-react';
+import { FormMessage, SubmitButton } from '@/components/ui/form';
+import { ACTION_LABEL, type OrderStatus } from '@/lib/order-status';
+import { cancelOrderAction, changeStatusAction } from './actions';
+
+/** Botão grande que leva o pedido ao próximo passo. Se outra pessoa já mexeu, recusa e atualiza a tela. */
+export function StatusButton({ id, seen, to, size = 'lg', className }: { id: string; seen: OrderStatus; to: OrderStatus; size?: 'md' | 'lg'; className?: string }) {
+  const [state, action] = useActionState(changeStatusAction, undefined);
+  const router = useRouter();
+  useEffect(() => { if (state?.error) router.refresh(); }, [state, router]);
+  return (
+    <form action={action} className={className}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="seen" value={seen} />
+      <input type="hidden" name="to" value={to} />
+      <SubmitButton size={size} className="w-full" pendingText="Salvando…">{ACTION_LABEL[to] ?? to}</SubmitButton>
+      {state?.error && <div className="mt-2"><FormMessage state={state} /></div>}
+    </form>
+  );
+}
+
+/** Cancelamento: fica escondido atrás de um toque e exige o motivo (o cliente vê o motivo). */
+export function CancelForm({ id, seen }: { id: string; seen: OrderStatus }) {
+  const [state, action] = useActionState(cancelOrderAction, undefined);
+  const router = useRouter();
+  useEffect(() => { if (state?.error && !state.fields) router.refresh(); }, [state, router]);
+  return (
+    <details className="rounded-xl ring-1 ring-red-200 dark:ring-red-900">
+      <summary className="cursor-pointer list-none px-4 py-3 font-medium text-red-700 dark:text-red-300">Cancelar pedido…</summary>
+      <form action={action} className="space-y-3 px-4 pb-4">
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="seen" value={seen} />
+        <label htmlFor="motivo" className="block text-sm font-medium">Motivo do cancelamento (o cliente vai ver)</label>
+        <input id="motivo" name="reason" required minLength={3} maxLength={200} defaultValue={state?.values?.reason}
+          placeholder="Ex.: acabou o ingrediente, cliente desistiu"
+          className="h-12 w-full rounded-lg border-stone-300 dark:border-stone-700 dark:bg-stone-950" aria-invalid={!!state?.fields?.reason} />
+        {state?.fields?.reason && <p className="text-sm text-red-700">{state.fields.reason}</p>}
+        <SubmitButton variant="danger" pendingText="Cancelando…">Confirmar cancelamento</SubmitButton>
+        {state?.error && !state.fields && <FormMessage state={state} />}
+      </form>
+    </details>
+  );
+}
+
+/** Link do WhatsApp com a mensagem pronta para o cliente (o envio é feito pela própria pessoa). */
+export function NotifyCustomer({ href, label }: { href: string; label: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer"
+      className="flex h-12 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-700">
+      <MessageCircle className="size-5" aria-hidden />{label}
+    </a>
+  );
+}

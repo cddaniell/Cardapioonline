@@ -10,7 +10,7 @@ export const AVAILABLE = {
   /** Etapa 3 (entregue): carrinho, checkout sem conta, pedido gravado e enviado ao WhatsApp, acompanhamento por link. */
   pedidos: true,
   /** Etapa 4: painel de pedidos com som, etapas, impressão e resumo do dia. */
-  painelPedidos: false,
+  painelPedidos: true,
   /** Etapa 5: taxa congelada por pedido, extrato e fatura mensal. */
   faturaTaxas: false,
   /** Etapa 6: Pix online com split da taxa. */

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
+import { publicOrigin } from '@/server/origin';
 import { ExternalLink } from 'lucide-react';
 import { Badge, Card, PageHeader } from '@/components/ui/card';
 import { requireTenant } from '@/server/auth/next';
@@ -15,6 +15,9 @@ import { PublishToggle } from './publish';
 import { currentState, listAreas } from '@/server/stores/settings';
 import { stateLabel } from '@/lib/hours';
 import { PauseControl } from './configuracoes/ui';
+import { daySummary, pulse } from '@/server/orders/admin';
+import { formatCents } from '@/lib/money';
+import { STALE_MINUTES } from '@/lib/order-status';
 
 export const metadata: Metadata = { title: 'Visão geral' };
 
@@ -22,7 +25,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
   const { user, access } = await requireTenant();
   const welcome = (await searchParams)['boas-vindas'] === '1';
   const now = new Date();
-  const [stores, billing, setup] = await withTenant(access.tenantId, async tx => {
+  const [stores, billing, setup, sales] = await withTenant(access.tenantId, async tx => {
     const list = await listStores(tx);
     const first = list[0];
     const setup = first ? {
@@ -30,11 +33,12 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
       areas: (await listAreas(tx, first.id)).filter(a => a.is_active).length,
       products: (await tx`SELECT count(*)::int AS n FROM products WHERE store_id = ${first.id} AND archived_at IS NULL`)[0].n as number,
     } : null;
-    return [list, await tenantBilling(tx, access.tenantId), setup] as const;
+    const sales = first && can(access, 'pedidos.visualizar') && setup
+      ? { ...(await daySummary(tx, first.id, setup.ops.timezone, now)), ...(await pulse(tx, first.id, now)) } : null;
+    return [list, await tenantBilling(tx, access.tenantId), setup, sales] as const;
   });
   const label = setup ? stateLabel(setup.state, now, setup.ops.timezone) : null;
-  const h = await headers();
-  const origin = process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`;
+  const origin = await publicOrigin();
 
   return (
     <>
@@ -64,13 +68,22 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
             );
           }))}
 
-          <Card>
-            <h2 className="font-semibold">Indicadores de vendas</h2>
-            <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
-              Vendas, ticket médio e produtos mais vendidos aparecem aqui quando os pedidos online começarem (próxima etapa).
-              Nenhum número é exibido antes de existirem pedidos reais.
-            </p>
-          </Card>
+          {sales && (
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">Vendas de hoje</h2>
+                <a href="/dashboard/pedidos" className="text-sm font-medium text-brand-700 underline dark:text-brand-100">Abrir pedidos</a>
+              </div>
+              {sales.parados > 0 && <p role="alert" className="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-900">{sales.parados} {sales.parados === 1 ? 'pedido esperando' : 'pedidos esperando'} confirmação há mais de {STALE_MINUTES} minutos.</p>}
+              <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="vendas-hoje">
+                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Pedidos</dt><dd className="text-2xl font-semibold tabular-nums">{sales.orders}</dd></div>
+                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Vendido</dt><dd className="text-2xl font-semibold tabular-nums">{formatCents(sales.totalCents)}</dd></div>
+                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Ticket médio</dt><dd className="text-2xl font-semibold tabular-nums">{sales.orders ? formatCents(sales.averageCents) : '—'}</dd></div>
+                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Novos agora</dt><dd className="text-2xl font-semibold tabular-nums">{sales.novos}</dd></div>
+              </dl>
+              {sales.ultimo === 0 && <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">Ainda não chegou nenhum pedido. Compartilhe o link do cardápio com seus clientes.</p>}
+            </Card>
+          )}
         </div>
 
         <div className="space-y-6">

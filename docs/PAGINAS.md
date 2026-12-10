@@ -9,13 +9,15 @@
 | `/dashboard` | Estabelecimento | `loja.visualizar` | Fase 1 |
 | `/dashboard/configuracoes` (dados, logo, capa), `/horarios`, `/entrega` | Estabelecimento | `loja.configurar` (pausa: `pedidos.atualizar_status`) | Etapa 2 |
 | `/dashboard/cobranca` | Estabelecimento | `assinatura.gerenciar` | Fase 1 (taxa e exemplos); extrato e faturas na fase 2 |
-| `/dashboard/pedidos`, `/cardapio` | Estabelecimento | por permissão | Fase 2 |
 | `/dashboard/pdv`, `/cozinha`, `/estoque`, `/compras`, `/funcionarios` | Estabelecimento | permissão + plano | Fase 3 |
 | `/dashboard/financeiro`, `/relatorios` | Estabelecimento | permissão + plano | Fase 4 |
 | `/dashboard/clientes`, `/marketing`, `/entregas`, `/mesas` | Estabelecimento | por permissão | Fase 5 |
 | `/dashboard/integracoes` | Estabelecimento | `integracoes.gerenciar` | Fase 6 |
 | `/loja/[slug]` | Cardápio público | Público (só publicadas) / prévia para a equipe | Etapa 2 (vitrine completa) |
 | `/loja/[slug]/finalizar` | Cardápio público | Público (loja publicada) | Etapa 3 |
+| `/dashboard/pedidos` (`?ver=finalizados`), `/dashboard/pedidos/[id]` | Estabelecimento | `pedidos.visualizar`; avançar: `pedidos.atualizar_status`; cancelar: `pedidos.cancelar` | Etapa 4 |
+| `/dashboard/pedidos/pulso` (JSON do aviso de pedido novo) | Estabelecimento | `pedidos.visualizar` | Etapa 4 |
+| `/imprimir/pedido/[id]` (`?largura=58`) | Estabelecimento | `pedidos.visualizar` + recurso `impressao`; fora do layout do painel | Etapa 4 |
 | `/pedido/[token]` | Cardápio público | Quem tem o link assinado; não indexado | Etapa 3 |
 | `/admin/mfa` | Superadmin | papel de plataforma | Fase 1 |
 | `/admin`, `/admin/estabelecimentos`, `/admin/auditoria` | Superadmin | papel de plataforma + MFA | Fase 1 |
