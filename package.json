@@ -16,7 +16,7 @@
     "db:seed": "tsx scripts/seed-dev.ts",
     "legacy": "node legacy/server.js",
     "admin:promote": "tsx scripts/promote-admin.ts",
-    "test:e2e": "tsx tests/e2e/fluxo-principal.ts && tsx tests/e2e/cardapio.ts",
+    "test:e2e": "tsx tests/e2e/fluxo-principal.ts && tsx tests/e2e/cardapio.ts && tsx tests/e2e/vitrine.ts",
     "admin:bootstrap": "tsx scripts/bootstrap-admins.ts"
   },
   "dependencies": {

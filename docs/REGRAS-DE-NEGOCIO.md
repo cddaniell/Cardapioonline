@@ -33,8 +33,19 @@
 - Definir ou mudar preço (produto, tamanho ou opção) exige a permissão `precos.alterar` e fica na auditoria com o valor anterior e o novo. As demais edições exigem `cardapio.editar`.
 - Esgotado/disponível a um toque na lista. Produto duplicado nasce **esgotado**, para a loja revisar antes de vender.
 - Nada é apagado: produtos, grupos e opções são **arquivados** (pedidos antigos guardam a cópia do nome e do preço). Categoria só é arquivada vazia.
-- Foto: JPG, PNG ou WebP, até 8 MB; o sistema reduz, remove metadados e guarda em pasta da loja.
+- Foto: JPG, PNG ou WebP, até 8 MB; o sistema reduz e remove metadados. O endereço público não revela a loja.
 - Limites por loja: 60 categorias, 1.000 produtos ativos, 10 tamanhos por produto, 40 opções por grupo.
+
+## Vitrine, horários e entrega (Etapa 2)
+- Cada loja tem o seu **fuso** (padrão Brasília). Aberta/fechada é sempre calculado no fuso da loja, no servidor.
+- Até **4 turnos por dia**. Fechar antes ou no mesmo horário de abrir = **fecha no dia seguinte** (ex.: 18:00–02:00). `00:00`–`00:00` = 24 horas. Turnos encavalados, inclusive a madrugada invadindo o dia seguinte, são recusados.
+- **Datas especiais** valem no lugar do horário da semana: fechado o dia todo ou horário próprio. Não aceita data passada.
+- **Pausa** tem prioridade sobre o horário: 30 min, 1 h, 2 h (volta sozinha) ou até reabrir. Quem pode mudar status de pedidos pode pausar; horários e entrega exigem `loja.configurar`.
+- Loja sem horário cadastrado não mostra "aberta" nem "fechada" na vitrine.
+- Entrega e/ou retirada (pelo menos uma). Para entregar, pelo menos um bairro ativo. Cada bairro: taxa (0 = grátis), pedido mínimo (0 = sem mínimo), tempo de 5 a 240 min. Bairro removido é arquivado. Mudança de taxa vai para a auditoria.
+- Pagamento na entrega ou retirada: dinheiro, cartão e/ou Pix (pelo menos um). Pix online fica para a Etapa 6.
+- Vitrine mostra só o que é público: categorias visíveis, produtos não arquivados (esgotado aparece marcado), opções disponíveis, bairros ativos. Nada de ids internos.
+- Cores da loja: o texto se ajusta (branco ou escuro) e a cor usada como texto é escurecida até contraste 4,5:1.
 
 ## Pedidos (fase 2 — herdadas do protótipo)
 - Preço, adicionais, taxa e total sempre recalculados no servidor; divergência → pedir revisão do carrinho.

@@ -2,7 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { AwsClient } from 'aws4fetch';
 import type { Tx } from '../db';
-import { processImage } from './image';
+import { processImage, type ImageKind } from './image';
 
 /**
  * Onde as fotos ficam guardadas.
@@ -10,7 +10,9 @@ import { processImage } from './image';
  *   S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY e S3_PUBLIC_URL estão definidas.
  * - 'db' (padrão): no próprio PostgreSQL, servido por /midia/... Funciona sem conta extra;
  *   indicado só até ligar o R2 (ver docs/PRODUCAO.md).
- * As chaves ficam em pasta por tenant: t/<tenant_id>/<id>-g.webp e -p.webp.
+ * Chaves: no banco, t/<tenant_id>/<id>-g.webp e -p.webp (uso interno); no S3, m/<id>-g.webp e -p.webp.
+ * O endereço público nunca mostra o tenant: /midia/<id>-g.webp ou <S3_PUBLIC_URL>/m/<id>-g.webp.
+ * A ligação foto → tenant fica em media_files (base para limpeza e auditoria).
  */
 export function storageDriver(env = process.env): 'db' | 's3' {
   return env.S3_ENDPOINT && env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY && env.S3_PUBLIC_URL ? 's3' : 'db';
@@ -28,19 +30,20 @@ async function putObject(key: string, body: Buffer) {
 
 export interface MediaRef { storage: string; key_large: string; key_small: string }
 
-/** URL pública de uma foto. As chaves são aleatórias (não dá para adivinhar fotos de outra loja). */
+/** URL pública de uma foto. Só leva o id aleatório da foto (não dá para adivinhar nem saber de qual loja é). */
 export function mediaUrl(m: MediaRef | null | undefined, size: 'large' | 'small' = 'small'): string | null {
   if (!m) return null;
   const key = size === 'large' ? m.key_large : m.key_small;
-  return m.storage === 's3' ? `${process.env.S3_PUBLIC_URL!.replace(/\/$/, '')}/${key}` : `/midia/${key}`;
+  return m.storage === 's3' ? `${process.env.S3_PUBLIC_URL!.replace(/\/$/, '')}/${key}` : `/midia/${key.split('/').pop()}`;
 }
 
 /** Processa e guarda a foto. Roda dentro de withTenant: o RLS garante o tenant. */
-export async function saveImage(tx: Tx, a: { tenantId: string; storeId: string; userId: string }, file: Uint8Array): Promise<string> {
-  const img = await processImage(file);
+export async function saveImage(tx: Tx, a: { tenantId: string; storeId: string; userId: string }, file: Uint8Array, kind: ImageKind = 'produto'): Promise<string> {
+  const img = await processImage(file, kind);
   const id = randomUUID();
   const driver = storageDriver();
-  const keyLarge = `t/${a.tenantId}/${id}-g.webp`, keySmall = `t/${a.tenantId}/${id}-p.webp`;
+  const folder = driver === 's3' ? 'm' : `t/${a.tenantId}`;
+  const keyLarge = `${folder}/${id}-g.webp`, keySmall = `${folder}/${id}-p.webp`;
   if (driver === 's3') {
     await putObject(keyLarge, img.large);
     await putObject(keySmall, img.small);

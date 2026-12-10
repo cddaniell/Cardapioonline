@@ -1,0 +1,112 @@
+import type { Tx } from '../db';
+import { mediaUrl, type MediaRef } from '../media/storage';
+import { storeState, type SpecialDay, type StoreState, type WeeklyShift } from '@/lib/hours';
+
+/**
+ * Dados da vitrine pública (/loja/[slug]). Roda em escopo de plataforma, por isso TODA consulta
+ * filtra explicitamente pelo id da loja encontrada pelo slug. Só sai o que o cliente pode ver:
+ * nada de tenant_id, ids de usuário, auditoria ou itens arquivados/ocultos.
+ */
+export interface PublicProduct {
+  id: string; name: string; description: string; priceCents: number; available: boolean; featured: boolean;
+  imageUrl: string | null; imageLargeUrl: string | null;
+  sizes: { name: string; priceCents: number }[];
+  groups: { name: string; min: number; max: number; items: { name: string; priceCents: number }[] }[];
+}
+export interface PublicCategory { id: string; name: string; description: string; kind: 'normal' | 'pizza'; maxFlavors: number; products: PublicProduct[] }
+export interface PublicStore {
+  name: string; slug: string; segment: string; description: string; whatsapp: string | null; instagram: string | null;
+  address: string | null; city: string | null; state: string | null; primaryColor: string; secondaryColor: string;
+  logoUrl: string | null; coverUrl: string | null; coverLargeUrl: string | null;
+  timezone: string; weekly: WeeklyShift[]; status: StoreState | null;
+  delivery: boolean; pickup: boolean; pickupEta: number; payments: { cash: boolean; card: boolean; pix: boolean };
+  areas: { name: string; feeCents: number; minOrderCents: number; etaMinutes: number }[];
+  pizzaRule: 'maior' | 'media'; categories: PublicCategory[]; preview: boolean;
+}
+
+interface StoreRow {
+  id: string; name: string; slug: string; segment: string; description: string; whatsapp: string | null; instagram: string | null;
+  street: string | null; number: string | null; district: string | null; city: string | null; state: string | null;
+  primary_color: string; secondary_color: string; timezone: string; orders_paused: boolean; paused_until: Date | null;
+  accepts_delivery: boolean; accepts_pickup: boolean; pickup_eta_minutes: number; pay_cash: boolean; pay_card: boolean; pay_pix: boolean;
+  pizza_price_rule: 'maior' | 'media'; logo: MediaRef | null; cover: MediaRef | null;
+}
+
+const storeColumns = (tx: Tx) => tx`
+  s.id, s.name, s.slug, s.segment, s.description, s.whatsapp, s.instagram, s.street, s.number, s.district, s.city, s.state,
+  s.primary_color, s.secondary_color, s.timezone, s.orders_paused, s.paused_until, s.accepts_delivery, s.accepts_pickup,
+  s.pickup_eta_minutes, s.pay_cash, s.pay_card, s.pay_pix, s.pizza_price_rule,
+  (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = s.logo_image_id AND m.store_id = s.id) AS logo,
+  (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = s.cover_image_id AND m.store_id = s.id) AS cover`;
+
+/** Loja publicada e ativa; ou, com `memberUserId`, prévia para quem tem vínculo ativo com o estabelecimento. */
+export async function findStorefront(tx: Tx, slug: string, memberUserId?: string | null): Promise<(StoreRow & { preview: boolean }) | null> {
+  const [pub] = await tx<StoreRow[]>`
+    SELECT ${storeColumns(tx)} FROM stores s JOIN tenants t ON t.id = s.tenant_id
+    WHERE s.slug = ${slug} AND s.is_published AND s.deleted_at IS NULL AND t.status = 'ativo' AND t.deleted_at IS NULL`;
+  if (pub) return { ...pub, preview: false };
+  if (!memberUserId) return null;
+  const [own] = await tx<StoreRow[]>`
+    SELECT ${storeColumns(tx)} FROM stores s
+    JOIN tenant_memberships mb ON mb.tenant_id = s.tenant_id AND mb.user_id = ${memberUserId} AND mb.status = 'ativo'
+    WHERE s.slug = ${slug} AND s.deleted_at IS NULL`;
+  return own ? { ...own, preview: true } : null;
+}
+
+export async function loadStorefront(tx: Tx, slug: string, memberUserId?: string | null, now = new Date()): Promise<PublicStore | null> {
+  const s = await findStorefront(tx, slug, memberUserId);
+  if (!s) return null;
+
+  const weekly = (await tx<{ weekday: number; opens_at: string; closes_at: string }[]>`
+    SELECT weekday, opens_at::text, closes_at::text FROM business_hours WHERE store_id = ${s.id} ORDER BY weekday, position, opens_at`)
+    .map(r => ({ weekday: r.weekday, opens: r.opens_at.slice(0, 5), closes: r.closes_at.slice(0, 5) }));
+  const specials: SpecialDay[] = (await tx<{ day: string; closed: boolean; opens_at: string | null; closes_at: string | null }[]>`
+    SELECT day::text, closed, opens_at::text, closes_at::text FROM special_days WHERE store_id = ${s.id} AND day BETWEEN current_date - 2 AND current_date + 10`)
+    .map(r => ({ date: r.day, closed: r.closed, opens: r.opens_at?.slice(0, 5), closes: r.closes_at?.slice(0, 5) }));
+  // Sem nenhum horário cadastrado a vitrine não afirma "aberta" nem "fechada" (só mostra a pausa, se houver).
+  const hasHours = weekly.length > 0 || specials.length > 0;
+  const state = storeState(now, s.timezone, weekly, specials, { paused: s.orders_paused, until: s.paused_until });
+  const status = hasHours || state.state === 'pausada' ? state : null;
+
+  const areas = (await tx<{ name: string; fee_cents: number; min_order_cents: number; eta_minutes: number }[]>`
+    SELECT name, fee_cents, min_order_cents, eta_minutes FROM delivery_areas
+    WHERE store_id = ${s.id} AND archived_at IS NULL AND is_active ORDER BY position, name`)
+    .map(a => ({ name: a.name, feeCents: a.fee_cents, minOrderCents: a.min_order_cents, etaMinutes: a.eta_minutes }));
+
+  const cats = await tx<{ id: string; name: string; description: string; kind: 'normal' | 'pizza'; pizza_max_flavors: number }[]>`
+    SELECT id, name, description, kind, pizza_max_flavors FROM menu_categories
+    WHERE store_id = ${s.id} AND archived_at IS NULL AND is_visible ORDER BY position, created_at`;
+  const products = await tx<{ id: string; category_id: string; name: string; description: string; price_cents: number; is_available: boolean; is_featured: boolean; image: MediaRef | null; sizes: { name: string; price_cents: number }[]; groups: { name: string; min: number; max: number; items: { name: string; price_cents: number }[] }[] }[]>`
+    SELECT p.id, p.category_id, p.name, p.description, p.price_cents, p.is_available, p.is_featured,
+      (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = p.image_id AND m.store_id = p.store_id) AS image,
+      coalesce((SELECT json_agg(json_build_object('name', z.name, 'price_cents', z.price_cents) ORDER BY z.position) FROM product_sizes z WHERE z.product_id = p.id AND z.store_id = p.store_id), '[]') AS sizes,
+      coalesce((SELECT json_agg(json_build_object('name', g.name, 'min', g.min_choices, 'max', g.max_choices,
+          'items', coalesce((SELECT json_agg(json_build_object('name', i.name, 'price_cents', i.price_cents) ORDER BY i.position)
+            FROM option_items i WHERE i.group_id = g.id AND i.store_id = g.store_id AND i.archived_at IS NULL AND i.is_available), '[]')) ORDER BY pg.position)
+        FROM product_option_groups pg JOIN option_groups g ON g.id = pg.group_id AND g.store_id = pg.store_id AND g.archived_at IS NULL
+        WHERE pg.product_id = p.id AND pg.store_id = p.store_id), '[]') AS groups
+    FROM products p
+    WHERE p.store_id = ${s.id} AND p.archived_at IS NULL AND p.category_id = ANY(${cats.map(c => c.id)}::uuid[])
+    ORDER BY p.position, p.created_at`;
+
+  const categories: PublicCategory[] = cats.map(c => ({
+    id: c.id, name: c.name, description: c.description, kind: c.kind, maxFlavors: c.pizza_max_flavors,
+    products: products.filter(p => p.category_id === c.id).map(p => ({
+      id: p.id, name: p.name, description: p.description, priceCents: p.price_cents, available: p.is_available, featured: p.is_featured,
+      imageUrl: mediaUrl(p.image, 'small'), imageLargeUrl: mediaUrl(p.image, 'large'),
+      sizes: p.sizes.map(z => ({ name: z.name, priceCents: z.price_cents })),
+      groups: p.groups.filter(g => g.items.length > 0).map(g => ({ name: g.name, min: g.min, max: g.max, items: g.items.map(i => ({ name: i.name, priceCents: i.price_cents })) })),
+    })),
+  })).filter(c => c.products.length > 0);
+
+  const address = s.street ? [s.street, s.number, s.district].filter(Boolean).join(', ') : null;
+  return {
+    name: s.name, slug: s.slug, segment: s.segment, description: s.description, whatsapp: s.whatsapp, instagram: s.instagram,
+    address, city: s.city, state: s.state, primaryColor: s.primary_color, secondaryColor: s.secondary_color,
+    logoUrl: mediaUrl(s.logo, 'large'), coverUrl: mediaUrl(s.cover, 'small'), coverLargeUrl: mediaUrl(s.cover, 'large'),
+    timezone: s.timezone, weekly, status,
+    delivery: s.accepts_delivery, pickup: s.accepts_pickup, pickupEta: s.pickup_eta_minutes,
+    payments: { cash: s.pay_cash, card: s.pay_card, pix: s.pay_pix }, areas,
+    pizzaRule: s.pizza_price_rule, categories, preview: s.preview,
+  };
+}

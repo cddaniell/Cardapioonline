@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0] — 2026-12-10 — Etapa 2: vitrine, horários e entrega
+
+### Adicionado
+- Migration 0007: fuso, logo, capa, pausa, entrega/retirada e formas de pagamento em `stores`; `special_days` e `delivery_areas` com RLS forçado e FKs compostas; logo e capa com FK composta para `media_files`.
+- `/dashboard/configuracoes` em três abas: Dados (com logo e capa), Horários (turnos, madrugada, 24 h, fuso, datas especiais, pausa) e Entrega (bairros com taxa, mínimo e tempo; retirada; pagamento).
+- Situação da loja e pausa de pedidos na visão geral; primeiros passos com produtos, horários e bairros.
+- Vitrine `/loja/[slug]` completa: capa, logo, situação aberta/fechada/pausada no fuso da loja, busca sem acento, categorias fixas, destaques, esgotado, detalhe com tamanhos e adicionais, bairros, horários, pagamento, cores com contraste garantido, imagem ao compartilhar e botão do WhatsApp.
+- `src/lib/hours.ts` (regra de horário, pura e testada), `src/lib/color.ts`, `src/lib/text.ts`.
+- Testes: horário (fuso, madrugada, turnos colados, encavalado, datas especiais, pausa), cores, busca, WhatsApp; integração da vitrine e do isolamento; E2E `tests/e2e/vitrine.ts` em tela de celular.
+
+### Alterado
+- Endereço público das fotos passa a ser `/midia/<id-da-foto>-g.webp` (sem o id do estabelecimento). No R2, fotos novas usam a pasta `m/`.
+- Campos de hora em lista de 15 em 15 minutos, sempre no formato 24 h.
+
 ## [0.4.0] — 2026-12-10 — Etapa 1: cadastro do cardápio
 
 ### Adicionado

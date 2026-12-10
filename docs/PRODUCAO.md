@@ -72,7 +72,7 @@ Quando houver várias lojas, ligue o Cloudflare R2 (10 GB grátis, sem custo de 
    - `S3_BUCKET` = `cardapio-fotos`
    - `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY` = os dados do token
    - `S3_PUBLIC_URL` = o endereço público do passo 2
-5. As fotos novas passam a ir para o R2, em pasta por estabelecimento (`t/<id>/...`). As antigas continuam sendo servidas pelo banco.
+5. As fotos novas passam a ir para o R2 (pasta `m/`). A ligação de cada foto com a loja fica no banco (`media_files`). As antigas continuam sendo servidas pelo banco.
 
 ## 4. Monitoramento de erros
 
