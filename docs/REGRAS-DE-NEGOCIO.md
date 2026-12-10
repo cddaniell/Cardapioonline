@@ -47,7 +47,19 @@
 - Vitrine mostra só o que é público: categorias visíveis, produtos não arquivados (esgotado aparece marcado), opções disponíveis, bairros ativos. Nada de ids internos.
 - Cores da loja: o texto se ajusta (branco ou escuro) e a cor usada como texto é escurecida até contraste 4,5:1.
 
-## Pedidos (fase 2 — herdadas do protótipo)
+## Pedidos online (Etapa 3)
+- O cliente não cria conta: informa nome e WhatsApp. Os dados para a próxima compra ficam só no aparelho dele.
+- Loja fechada ou pausada não recebe pedido (o cliente pode montar o carrinho e enviar quando abrir). Loja sem horário cadastrado recebe.
+- Produto: tamanho obrigatório quando houver; adicionais respeitam mínimo e máximo de cada grupo; até 50 unidades por item e 50 itens por pedido.
+- Pizza: até N sabores (da categoria) no mesmo tamanho; preço pelo mais caro ou pela média, conforme a loja.
+- Entrega exige bairro atendido, rua e número; aplica a taxa e o pedido mínimo do bairro. Retirada não tem taxa.
+- Dinheiro: troco opcional, precisa ser maior que o total.
+- O pedido grava **cópia** de nome e preço de produtos e adicionais e do nome do bairro.
+- Canal `online` (pagará a taxa da plataforma na Etapa 5); `balcao` e `mesa` não pagam.
+- Limite: 8 pedidos por IP e 5 por telefone a cada 10 minutos, por loja.
+- Acompanhamento por link assinado; quem não tem o link não vê o pedido.
+
+## Pedidos (regras gerais)
 - Preço, adicionais, taxa e total sempre recalculados no servidor; divergência → pedir revisão do carrinho.
 - Chave de idempotência por envio: repetir o mesmo envio devolve o mesmo pedido; mesma chave com outros dados → conflito.
 - Transições válidas: Novo → Confirmado/Cancelado; Confirmado → Em preparo; Em preparo → Pronto; Pronto → Saiu para entrega (delivery) ou Disponível para retirada; → Concluído. Cancelamento exige motivo.

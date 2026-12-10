@@ -1,0 +1,184 @@
+'use client';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Bike, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import type { PublicStore } from '@/server/storefront/service';
+import { formatCents, parseMoney } from '@/lib/money';
+import { priceCart, priceSelection } from '@/lib/cart';
+import { placeOrderAction } from '../actions';
+import { loadCustomer, saveCustomer, useCart } from '../cart';
+
+/**
+ * Finalizar pedido sem criar conta. Uma coluna, campos grandes, o total sempre visível.
+ * O valor mostrado aqui é uma prévia: o servidor recalcula tudo antes de gravar.
+ */
+type Status = { kind: 'aberta' | 'fechada' | 'pausada'; title: string; detail: string } | null;
+const input = 'mt-1 block h-14 w-full rounded-xl border-0 px-4 text-[17px] ring-1 ring-stone-300 focus:ring-2 focus:ring-[var(--loja-destaque)]';
+const radio = 'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-4 ring-1 ring-stone-300 has-[:checked]:ring-2 has-[:checked]:ring-[var(--loja-destaque)] has-[:checked]:bg-stone-50';
+
+export function Checkout({ store, colors, status }: { store: PublicStore; colors: { primary: string; onPrimary: string; accent: string }; status: Status }) {
+  const router = useRouter();
+  const cart = useCart(store.slug);
+  const [key, setKey] = useState('');
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const errRef = useRef<HTMLParagraphElement>(null);
+  const [f, setF] = useState({
+    name: '', phone: '', fulfillment: (store.delivery ? 'entrega' : 'retirada') as 'entrega' | 'retirada', areaId: '', street: '', streetNumber: '', complement: '', reference: '',
+    payment: (store.payments.pix ? 'pix' : store.payments.cash ? 'dinheiro' : 'cartao') as 'dinheiro' | 'cartao' | 'pix', needChange: false, changeFor: '', notes: '',
+  });
+  useEffect(() => { setKey(crypto.randomUUID()); const c = loadCustomer(); setF(v => ({ ...v, ...Object.fromEntries(Object.entries(c).filter(([k, x]) => typeof x === 'string' && (k !== 'areaId' || store.areas.some(a => a.id === x)))) })); }, [store.areas]);
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(x => ({ ...x, [k]: v }));
+
+  const totals = useMemo(() => priceCart(store, cart.lines, f.fulfillment, f.areaId || null), [store, cart.lines, f.fulfillment, f.areaId]);
+  const subtotal = cart.lines.reduce((n, l) => { const r = priceSelection(store, l); return n + (r.ok ? r.value.lineCents : 0); }, 0);
+  const area = store.areas.find(a => a.id === f.areaId);
+  const fee = f.fulfillment === 'entrega' ? area?.feeCents ?? 0 : 0;
+  const total = subtotal + fee;
+  const canOrder = !status || status.kind === 'aberta';
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null); setFields({});
+    if (!totals.ok) { setError(totals.error); return; }
+    start(async () => {
+      const r = await placeOrderAction(store.slug, {
+        idempotencyKey: key, expectedTotalCents: totals.value.totalCents,
+        items: cart.lines.map(({ key: _k, ...sel }) => ({ ...sel, notes: sel.notes ?? '' })),
+        name: f.name, phone: f.phone.replace(/\D/g, ''), fulfillment: f.fulfillment, areaId: f.fulfillment === 'entrega' ? f.areaId || null : null,
+        street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference,
+        payment: f.payment, changeFor: f.payment === 'dinheiro' && f.needChange ? f.changeFor : '', notes: f.notes,
+      });
+      if (r.ok) {
+        saveCustomer({ name: f.name, phone: f.phone, areaId: f.areaId, street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference });
+        cart.clear();
+        router.push(`/pedido/${r.token}?novo=1`);
+        return;
+      }
+      setError(r.error); setFields(r.fields ?? {});
+      if (r.refresh) router.refresh();
+      requestAnimationFrame(() => errRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    });
+  }
+
+  const style = { '--loja-destaque': colors.accent } as React.CSSProperties;
+  const err = (k: string) => fields[k] ? <p className="mt-1 font-medium text-red-700">{fields[k]}</p> : null;
+
+  if (cart.ready && cart.lines.length === 0) {
+    return (
+      <main style={style} className="mx-auto min-h-dvh max-w-xl bg-stone-50 px-4 py-10 text-center text-[17px]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/img/ilustracoes/carrinho-vazio.webp" alt="" className="mx-auto w-48" />
+        <h1 className="mt-4 text-2xl font-bold">Seu carrinho está vazio</h1>
+        <p className="mt-2 text-stone-600">Escolha os produtos no cardápio de {store.name}.</p>
+        <Link href={`/loja/${store.slug}`} style={{ background: colors.primary, color: colors.onPrimary }} className="mt-6 inline-flex h-14 items-center justify-center rounded-2xl px-8 text-lg font-semibold">Ver o cardápio</Link>
+      </main>
+    );
+  }
+
+  return (
+    <div style={style} className="min-h-dvh bg-stone-50 text-[17px] text-stone-900">
+      <header className="sticky top-0 z-10 border-b border-stone-200 bg-white">
+        <div className="mx-auto flex h-16 max-w-xl items-center gap-2 px-2">
+          <Link href={`/loja/${store.slug}`} aria-label="Voltar ao cardápio" className="grid size-12 place-items-center rounded-full"><ArrowLeft className="size-6" aria-hidden /></Link>
+          <div className="min-w-0"><h1 className="text-xl font-bold">Finalizar pedido</h1><p className="truncate text-sm text-stone-600">{store.name}</p></div>
+        </div>
+      </header>
+      <form onSubmit={submit} className="mx-auto max-w-xl space-y-6 px-4 pb-40 pt-4" noValidate>
+        {!canOrder && status && <p className="rounded-2xl bg-amber-100 px-4 py-3 font-medium text-amber-950">{status.title}. {status.detail}. Você pode deixar o carrinho pronto e enviar quando a loja abrir.</p>}
+
+        <section aria-labelledby="h-itens" className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+          <h2 id="h-itens" className="flex items-center gap-2 text-lg font-bold"><ShoppingBag className="size-5" aria-hidden />Seu pedido</h2>
+          <ul className="mt-2 divide-y divide-stone-200">
+            {cart.lines.map(l => {
+              const r = priceSelection(store, l);
+              return (
+                <li key={l.key} className="py-3" data-testid="item-carrinho">
+                  {r.ok ? (
+                    <>
+                      <div className="flex justify-between gap-3"><p className="font-semibold">{r.value.name}{r.value.sizeName ? ` (${r.value.sizeName})` : ''}</p><p className="shrink-0 font-semibold">{formatCents(r.value.lineCents)}</p></div>
+                      {r.value.options.length > 0 && <p className="text-[15px] text-stone-600">+ {r.value.options.map(o => o.optionName).join(', ')}</p>}
+                      {r.value.notes && <p className="text-[15px] text-stone-600">Obs.: {r.value.notes}</p>}
+                    </>
+                  ) : <p className="font-medium text-red-700">{r.error} Remova este item.</p>}
+                  <div className="mt-2 flex items-center justify-between">
+                    <div className="flex items-center rounded-xl ring-1 ring-stone-300">
+                      <button type="button" onClick={() => cart.setQty(l.key, l.quantity - 1)} aria-label="Diminuir" className="grid size-12 place-items-center"><Minus className="size-5" aria-hidden /></button>
+                      <span className="w-8 text-center font-bold">{l.quantity}</span>
+                      <button type="button" onClick={() => cart.setQty(l.key, Math.min(50, l.quantity + 1))} aria-label="Aumentar" className="grid size-12 place-items-center"><Plus className="size-5" aria-hidden /></button>
+                    </div>
+                    <button type="button" onClick={() => cart.remove(l.key)} className="flex h-12 items-center gap-1 rounded-xl px-3 text-red-700"><Trash2 className="size-5" aria-hidden />Remover</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <Link href={`/loja/${store.slug}`} className="mt-2 flex h-12 items-center justify-center rounded-xl font-medium ring-1 ring-stone-300">+ Adicionar mais itens</Link>
+        </section>
+
+        <section aria-labelledby="h-voce" className="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+          <h2 id="h-voce" className="text-lg font-bold">Seus dados</h2>
+          <label className="block font-medium">Seu nome<input className={input} value={f.name} onChange={e => set('name', e.target.value)} autoComplete="name" maxLength={80} />{err('name')}</label>
+          <label className="block font-medium">Seu WhatsApp (com DDD)<input className={input} value={f.phone} onChange={e => set('phone', e.target.value)} inputMode="tel" autoComplete="tel" placeholder="(11) 98888-7777" />{err('phone')}</label>
+        </section>
+
+        <section aria-labelledby="h-receber" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+          <h2 id="h-receber" className="text-lg font-bold">Como quer receber?</h2>
+          {store.delivery && store.areas.length > 0 && <label className={radio}><input type="radio" name="fulfillment" checked={f.fulfillment === 'entrega'} onChange={() => set('fulfillment', 'entrega')} className="size-6 accent-[var(--loja-destaque)]" /><Bike className="size-5" aria-hidden />Entrega</label>}
+          {store.pickup && <label className={radio}><input type="radio" name="fulfillment" checked={f.fulfillment === 'retirada'} onChange={() => set('fulfillment', 'retirada')} className="size-6 accent-[var(--loja-destaque)]" /><ShoppingBag className="size-5" aria-hidden />Retirar na loja ({store.pickupEta} min)</label>}
+          {f.fulfillment === 'entrega' && (
+            <div className="space-y-4 pt-2">
+              <label className="block font-medium">Bairro
+                <select className={input} value={f.areaId} onChange={e => set('areaId', e.target.value)}>
+                  <option value="">Escolha o bairro</option>
+                  {store.areas.map(a => <option key={a.id} value={a.id}>{a.name} – {a.feeCents ? formatCents(a.feeCents) : 'grátis'} · {a.etaMinutes} min</option>)}
+                </select>{err('areaId')}
+              </label>
+              {area && area.minOrderCents > 0 && <p className="text-[15px] text-stone-600">Pedido mínimo para {area.name}: {formatCents(area.minOrderCents)}.</p>}
+              <label className="block font-medium">Rua<input className={input} value={f.street} onChange={e => set('street', e.target.value)} autoComplete="address-line1" maxLength={160} />{err('street')}</label>
+              <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
+                <label className="block font-medium">Número<input className={input} value={f.streetNumber} onChange={e => set('streetNumber', e.target.value)} maxLength={20} />{err('streetNumber')}</label>
+                <label className="block font-medium">Complemento<input className={input} value={f.complement} onChange={e => set('complement', e.target.value)} placeholder="Apto, bloco" maxLength={80} /></label>
+              </div>
+              <label className="block font-medium">Ponto de referência<input className={input} value={f.reference} onChange={e => set('reference', e.target.value)} placeholder="Ex.: perto da padaria" maxLength={120} /></label>
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="h-pagar" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+          <h2 id="h-pagar" className="text-lg font-bold">Como vai pagar?</h2>
+          <p className="text-[15px] text-stone-600">O pagamento é feito na {f.fulfillment === 'entrega' ? 'entrega' : 'retirada'}.</p>
+          {store.payments.pix && <label className={radio}><input type="radio" name="payment" checked={f.payment === 'pix'} onChange={() => set('payment', 'pix')} className="size-6 accent-[var(--loja-destaque)]" />Pix</label>}
+          {store.payments.cash && <label className={radio}><input type="radio" name="payment" checked={f.payment === 'dinheiro'} onChange={() => set('payment', 'dinheiro')} className="size-6 accent-[var(--loja-destaque)]" />Dinheiro</label>}
+          {store.payments.card && <label className={radio}><input type="radio" name="payment" checked={f.payment === 'cartao'} onChange={() => set('payment', 'cartao')} className="size-6 accent-[var(--loja-destaque)]" />Cartão (maquininha)</label>}
+          {f.payment === 'dinheiro' && (
+            <div className="space-y-3 pt-1">
+              <label className="flex min-h-12 items-center gap-3"><input type="checkbox" checked={f.needChange} onChange={e => set('needChange', e.target.checked)} className="size-6 accent-[var(--loja-destaque)]" />Vou precisar de troco</label>
+              {f.needChange && <label className="block font-medium">Troco para quanto?<input className={input} value={f.changeFor} onChange={e => set('changeFor', e.target.value)} inputMode="decimal" placeholder="Ex.: 100,00" />{err('changeFor')}
+                {(() => { const c = parseMoney(f.changeFor); return c && c >= total ? <span className="mt-1 block font-normal text-stone-600">Troco: {formatCents(c - total)}</span> : null; })()}</label>}
+            </div>
+          )}
+          <label className="block pt-2 font-medium">Observações do pedido (opcional)<textarea value={f.notes} onChange={e => set('notes', e.target.value)} maxLength={280} rows={2} className="mt-1 block w-full rounded-xl border-0 px-4 py-3 ring-1 ring-stone-300" /></label>
+        </section>
+
+        <section aria-label="Resumo" className="space-y-1 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+          <p className="flex justify-between"><span>Produtos</span><span>{formatCents(subtotal)}</span></p>
+          {f.fulfillment === 'entrega' && <p className="flex justify-between"><span>Entrega{area ? ` (${area.name})` : ''}</span><span>{area ? (fee ? formatCents(fee) : 'grátis') : '—'}</span></p>}
+          <p className="flex justify-between pt-1 text-xl font-bold"><span>Total</span><span data-testid="total">{formatCents(total)}</span></p>
+        </section>
+      </form>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur">
+        <div className="mx-auto max-w-xl space-y-2">
+          {error && <p ref={errRef} role="alert" className="rounded-xl bg-red-50 px-4 py-2 font-medium text-red-800">{error}</p>}
+          <button type="button" onClick={e => submit(e as unknown as React.FormEvent)} disabled={pending || !key || !canOrder}
+            style={{ background: colors.primary, color: colors.onPrimary }} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-semibold disabled:opacity-60">
+            {pending ? 'Enviando…' : `Enviar pedido · ${formatCents(total)}`}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

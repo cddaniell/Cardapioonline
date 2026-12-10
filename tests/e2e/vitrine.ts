@@ -158,9 +158,10 @@ try {
   const dlg = c.getByRole('dialog');
   ok(await seen(dlg.getByText('Coberturas')), 'detalhe do produto mostra os adicionais');
   ok(await seen(dlg.getByText('+ R$ 3,00')), 'preço do adicional');
-  ok(await dlg.getByRole('link', { name: 'Pedir este pelo WhatsApp' }).getAttribute('href').then(h => !!h?.startsWith('https://wa.me/5511977776666?text=')), 'botão do WhatsApp com o número da loja');
+  ok(await dlg.getByRole('button', { name: /^Adicionar/ }).isVisible(), 'botão de adicionar ao carrinho');
   await shot(c, 'cliente-produto');
   await dlg.getByRole('button', { name: 'Voltar ao cardápio' }).click();
+  ok(await c.getByRole('link', { name: 'Falar com a loja no WhatsApp' }).getAttribute('href').then(h => !!h?.startsWith('https://wa.me/5511977776666?text=')), 'botão do WhatsApp com o número da loja');
   await c.getByText(/Bairros atendidos e taxas/).click();
   ok(await seen(c.getByText('R$ 8,50 · 60 min · mínimo R$ 30,00')), 'bairros com taxa, tempo e mínimo');
   ok(await seen(c.getByText('Dinheiro · Pix')), 'formas de pagamento (sem cartão)');

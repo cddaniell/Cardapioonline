@@ -1,0 +1,97 @@
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
+import { Check, MessageCircle } from 'lucide-react';
+import { withPlatform } from '@/server/db';
+import { loadTrackedOrder } from '@/server/orders/checkout';
+import { verifyTrackingToken } from '@/server/orders/token';
+import { formatCents } from '@/lib/money';
+import { orderMessage } from '@/lib/order-message';
+import { ORDER_STATUS, PAYMENT_LABEL, trackingSteps, type OrderStatus } from '@/lib/order-status';
+import { whatsappLink } from '@/lib/text';
+import { formatTime } from '@/lib/hours';
+import { textOn } from '@/lib/color';
+import { AutoRefresh } from './refresh';
+
+export const metadata: Metadata = { title: 'Acompanhar pedido', robots: { index: false, follow: false } };
+
+/** Acompanhamento do pedido pelo cliente. Só abre com o link assinado; não mostra o telefone completo. */
+export default async function TrackPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ novo?: string }> }) {
+  const { token } = await params;
+  const orderId = verifyTrackingToken(token);
+  if (!orderId) notFound();
+  const o = await withPlatform(tx => loadTrackedOrder(tx, orderId));
+  if (!o) notFound();
+  const isNew = (await searchParams).novo === '1';
+  const h = await headers();
+  const origin = process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`;
+  const trackUrl = `${origin}/pedido/${token}`;
+  const message = orderMessage({ ...o, storeName: o.store.name, trackUrl });
+  const wa = o.store.whatsapp ? whatsappLink(o.store.whatsapp, message) : null;
+  const steps = trackingSteps(o.fulfillment);
+  const current = steps.indexOf(o.status === 'pronto' ? 'em_preparo' : o.status as OrderStatus);
+  const final = o.status === 'concluido' || o.status === 'cancelado';
+  const btn = { background: o.store.primaryColor, color: textOn(o.store.primaryColor) };
+
+  return (
+    <main className="mx-auto min-h-dvh max-w-xl space-y-5 bg-stone-50 px-4 py-6 text-[17px] text-stone-900">
+      <AutoRefresh active={!final} />
+      {isNew ? (
+        <section className="rounded-2xl bg-white p-5 text-center ring-1 ring-stone-200">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/img/ilustracoes/pedido-enviado.webp" alt="" className="mx-auto w-40" />
+          <h1 className="mt-3 text-2xl font-bold">Pedido #{o.number} recebido!</h1>
+          <p className="mt-2 text-stone-700">Agora toque no botão abaixo para mandar o pedido para <strong>{o.store.name}</strong> pelo WhatsApp.</p>
+          {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={btn} className="mt-4 flex h-16 items-center justify-center gap-2 rounded-2xl text-lg font-bold"><MessageCircle className="size-7" aria-hidden />Enviar pedido no WhatsApp</a>}
+          <p className="mt-3 text-sm text-stone-600">Guarde esta página: ela mostra o andamento do seu pedido.</p>
+        </section>
+      ) : (
+        <h1 className="text-2xl font-bold">Pedido #{o.number} · {o.store.name}</h1>
+      )}
+
+      <section aria-labelledby="h-andamento" className="rounded-2xl bg-white p-5 ring-1 ring-stone-200">
+        <h2 id="h-andamento" className="text-lg font-bold">Andamento</h2>
+        {o.status === 'cancelado' ? (
+          <p className="mt-2 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-800" data-testid="situacao-pedido">Pedido cancelado.{o.cancelReason ? ` Motivo: ${o.cancelReason}` : ''}</p>
+        ) : (
+          <ol className="mt-3 space-y-3" data-testid="situacao-pedido">
+            {steps.map((st, i) => {
+              const done = i <= current;
+              return (
+                <li key={st} className="flex items-center gap-3" aria-current={i === current ? 'step' : undefined}>
+                  <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full ${done ? 'bg-emerald-600 text-white' : 'ring-2 ring-stone-300'}`}>{done ? <Check className="size-5" /> : i + 1}</span>
+                  <span className={i === current ? 'text-lg font-bold' : done ? '' : 'text-stone-500'}>{ORDER_STATUS[st]}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {!final && o.etaMinutes && <p className="mt-4 text-stone-600">Feito às {formatTime(o.createdAt, o.store.timezone)}. Tempo estimado: {o.etaMinutes} minutos.</p>}
+        {!final && <p className="mt-1 text-sm text-stone-500">Esta página se atualiza sozinha.</p>}
+      </section>
+
+      <section aria-labelledby="h-resumo" className="rounded-2xl bg-white p-5 ring-1 ring-stone-200">
+        <h2 id="h-resumo" className="text-lg font-bold">Resumo</h2>
+        <ul className="mt-2 divide-y divide-stone-200">
+          {o.items.map((i, k) => (
+            <li key={k} className="py-2">
+              <p className="flex justify-between gap-3"><span>{i.quantity}x {i.name}{i.sizeName ? ` (${i.sizeName})` : ''}</span><span className="shrink-0">{formatCents(i.lineTotalCents)}</span></p>
+              {i.options.length > 0 && <p className="text-[15px] text-stone-600">+ {i.options.map(x => x.optionName).join(', ')}</p>}
+              {i.notes && <p className="text-[15px] text-stone-600">Obs.: {i.notes}</p>}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 space-y-1 border-t border-stone-200 pt-2">
+          <p className="flex justify-between"><span>Produtos</span><span>{formatCents(o.subtotalCents)}</span></p>
+          {o.fulfillment === 'entrega' && <p className="flex justify-between"><span>Entrega ({o.areaName})</span><span>{o.deliveryFeeCents ? formatCents(o.deliveryFeeCents) : 'grátis'}</span></p>}
+          <p className="flex justify-between text-xl font-bold"><span>Total</span><span>{formatCents(o.totalCents)}</span></p>
+        </div>
+        <p className="mt-3 text-stone-700">Pagamento: {PAYMENT_LABEL[o.paymentMethod]}{o.paymentMethod === 'dinheiro' && o.changeForCents ? ` (troco para ${formatCents(o.changeForCents)})` : ''}, na {o.fulfillment === 'entrega' ? 'entrega' : 'retirada'}.</p>
+        <p className="text-stone-700">{o.fulfillment === 'entrega' ? `Entrega em ${o.street}, ${o.streetNumber}${o.complement ? ` – ${o.complement}` : ''} – ${o.areaName}.` : 'Retirada na loja.'}</p>
+      </section>
+
+      {wa && !isNew && <a href={wa} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-white text-lg font-semibold ring-1 ring-stone-300"><MessageCircle className="size-6" aria-hidden />Falar com a loja no WhatsApp</a>}
+      <a href={`/loja/${o.store.slug}`} className="block text-center font-medium underline">Voltar ao cardápio</a>
+    </main>
+  );
+}

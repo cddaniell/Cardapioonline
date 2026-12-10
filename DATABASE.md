@@ -91,6 +91,21 @@ erDiagram
 - `delivery_areas`: bairro, `fee_cents`, `min_order_cents`, `eta_minutes`, `is_active`, `archived_at` (bairro removido é arquivado); nome único entre os ativos da loja.
 - As duas tabelas novas têm `tenant_id`, `store_id`, FK composta, índice e RLS `ENABLE` + `FORCE`.
 
+### Pedidos (migration 0008)
+
+```mermaid
+erDiagram
+  stores ||--o{ orders : "número sequencial (order_seq)"
+  orders ||--o{ order_items : "cópia de nome e preço"
+  order_items ||--o{ order_item_options : "cópia"
+  orders ||--o{ order_status_history : ""
+  delivery_areas ||--o{ orders : "bairro (cópia do nome)"
+```
+
+- `orders`: `number` único por loja; `channel` (`online` | `balcao` | `mesa`); `status`; `fulfillment` (`entrega` | `retirada`); dados do cliente e endereço; `payment_method` e `change_for_cents`; `subtotal_cents + delivery_fee_cents = total_cents` (CHECK); `idempotency_key` única por loja + `request_hash`.
+- `order_items.line_total_cents = unit_price_cents * quantity` (CHECK); `unit_price_cents` já inclui os adicionais.
+- Todas com `tenant_id`, `store_id`, FK composta, índice e RLS `ENABLE` + `FORCE`.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

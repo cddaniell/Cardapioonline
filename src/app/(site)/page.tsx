@@ -21,7 +21,7 @@ const FEATURES = [
 
 const FAQ = [
   ['Preciso instalar algum aplicativo?', 'Não. O cardápio abre no navegador do celular, e o painel funciona no computador, tablet ou celular.'],
-  ['Os pedidos chegam no meu WhatsApp?', AVAILABLE.pedidos ? 'Sim. O cliente finaliza no cardápio e é levado ao WhatsApp da sua loja com a mensagem do pedido pronta para enviar. O pedido também fica registrado no painel.' : 'Em breve. O cliente vai finalizar no cardápio e ser levado ao WhatsApp da sua loja com a mensagem do pedido pronta. Hoje o cliente já vê o cardápio completo e chama a loja no WhatsApp com um toque.'],
+  ['Os pedidos chegam no meu WhatsApp?', AVAILABLE.pedidos ? 'Sim. O cliente monta o carrinho, finaliza sem criar conta e é levado ao WhatsApp da sua loja com a mensagem do pedido pronta. O pedido fica registrado com número e link de acompanhamento; o painel de pedidos com aviso sonoro é a próxima etapa.' : 'Em breve. O cliente vai finalizar no cardápio e ser levado ao WhatsApp da sua loja com a mensagem do pedido pronta. Hoje o cliente já vê o cardápio completo e chama a loja no WhatsApp com um toque.'],
   ['Quanto custa?', 'Não há mensalidade nem taxa de adesão. A plataforma cobra um percentual sobre os pedidos feitos pelo sistema. Sem pedidos, você não paga nada.'],
   ['Todos os recursos estão incluídos?', 'Sim. Tudo o que for lançado fica disponível para todos os estabelecimentos, sem mensalidade. Os itens marcados como "Em breve" ainda estão em construção.'],
   ['Pedido de balcão ou de mesa paga taxa?', 'Não. A taxa vale só para pedidos concluídos feitos pelo cardápio online.'],

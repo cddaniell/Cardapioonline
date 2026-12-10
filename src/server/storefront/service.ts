@@ -10,8 +10,8 @@ import { storeState, type SpecialDay, type StoreState, type WeeklyShift } from '
 export interface PublicProduct {
   id: string; name: string; description: string; priceCents: number; available: boolean; featured: boolean;
   imageUrl: string | null; imageLargeUrl: string | null;
-  sizes: { name: string; priceCents: number }[];
-  groups: { name: string; min: number; max: number; items: { name: string; priceCents: number }[] }[];
+  sizes: { id: string; name: string; priceCents: number }[];
+  groups: { id: string; name: string; min: number; max: number; items: { id: string; name: string; priceCents: number }[] }[];
 }
 export interface PublicCategory { id: string; name: string; description: string; kind: 'normal' | 'pizza'; maxFlavors: number; products: PublicProduct[] }
 export interface PublicStore {
@@ -20,7 +20,7 @@ export interface PublicStore {
   logoUrl: string | null; coverUrl: string | null; coverLargeUrl: string | null;
   timezone: string; weekly: WeeklyShift[]; status: StoreState | null;
   delivery: boolean; pickup: boolean; pickupEta: number; payments: { cash: boolean; card: boolean; pix: boolean };
-  areas: { name: string; feeCents: number; minOrderCents: number; etaMinutes: number }[];
+  areas: { id: string; name: string; feeCents: number; minOrderCents: number; etaMinutes: number }[];
   pizzaRule: 'maior' | 'media'; categories: PublicCategory[]; preview: boolean;
 }
 
@@ -54,8 +54,20 @@ export async function findStorefront(tx: Tx, slug: string, memberUserId?: string
 }
 
 export async function loadStorefront(tx: Tx, slug: string, memberUserId?: string | null, now = new Date()): Promise<PublicStore | null> {
+  return (await loadStorefrontWithIds(tx, slug, memberUserId, now))?.store ?? null;
+}
+
+/**
+ * Igual à vitrine, mais os ids internos da loja (só para uso no servidor, ex.: gravar o pedido).
+ * `lock` trava a linha da loja (numeração dos pedidos).
+ */
+export async function loadStorefrontWithIds(tx: Tx, slug: string, memberUserId?: string | null, now = new Date()) {
   const s = await findStorefront(tx, slug, memberUserId);
   if (!s) return null;
+  return { storeId: s.id, tenantId: (await tx`SELECT tenant_id FROM stores WHERE id = ${s.id}`)[0].tenant_id as string, store: await build(tx, s, now) };
+}
+
+async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Promise<PublicStore> {
 
   const weekly = (await tx<{ weekday: number; opens_at: string; closes_at: string }[]>`
     SELECT weekday, opens_at::text, closes_at::text FROM business_hours WHERE store_id = ${s.id} ORDER BY weekday, position, opens_at`)
@@ -68,20 +80,20 @@ export async function loadStorefront(tx: Tx, slug: string, memberUserId?: string
   const state = storeState(now, s.timezone, weekly, specials, { paused: s.orders_paused, until: s.paused_until });
   const status = hasHours || state.state === 'pausada' ? state : null;
 
-  const areas = (await tx<{ name: string; fee_cents: number; min_order_cents: number; eta_minutes: number }[]>`
-    SELECT name, fee_cents, min_order_cents, eta_minutes FROM delivery_areas
+  const areas = (await tx<{ id: string; name: string; fee_cents: number; min_order_cents: number; eta_minutes: number }[]>`
+    SELECT id, name, fee_cents, min_order_cents, eta_minutes FROM delivery_areas
     WHERE store_id = ${s.id} AND archived_at IS NULL AND is_active ORDER BY position, name`)
-    .map(a => ({ name: a.name, feeCents: a.fee_cents, minOrderCents: a.min_order_cents, etaMinutes: a.eta_minutes }));
+    .map(a => ({ id: a.id, name: a.name, feeCents: a.fee_cents, minOrderCents: a.min_order_cents, etaMinutes: a.eta_minutes }));
 
   const cats = await tx<{ id: string; name: string; description: string; kind: 'normal' | 'pizza'; pizza_max_flavors: number }[]>`
     SELECT id, name, description, kind, pizza_max_flavors FROM menu_categories
     WHERE store_id = ${s.id} AND archived_at IS NULL AND is_visible ORDER BY position, created_at`;
-  const products = await tx<{ id: string; category_id: string; name: string; description: string; price_cents: number; is_available: boolean; is_featured: boolean; image: MediaRef | null; sizes: { name: string; price_cents: number }[]; groups: { name: string; min: number; max: number; items: { name: string; price_cents: number }[] }[] }[]>`
+  const products = await tx<{ id: string; category_id: string; name: string; description: string; price_cents: number; is_available: boolean; is_featured: boolean; image: MediaRef | null; sizes: { id: string; name: string; price_cents: number }[]; groups: { id: string; name: string; min: number; max: number; items: { id: string; name: string; price_cents: number }[] }[] }[]>`
     SELECT p.id, p.category_id, p.name, p.description, p.price_cents, p.is_available, p.is_featured,
       (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = p.image_id AND m.store_id = p.store_id) AS image,
-      coalesce((SELECT json_agg(json_build_object('name', z.name, 'price_cents', z.price_cents) ORDER BY z.position) FROM product_sizes z WHERE z.product_id = p.id AND z.store_id = p.store_id), '[]') AS sizes,
-      coalesce((SELECT json_agg(json_build_object('name', g.name, 'min', g.min_choices, 'max', g.max_choices,
-          'items', coalesce((SELECT json_agg(json_build_object('name', i.name, 'price_cents', i.price_cents) ORDER BY i.position)
+      coalesce((SELECT json_agg(json_build_object('id', z.id, 'name', z.name, 'price_cents', z.price_cents) ORDER BY z.position) FROM product_sizes z WHERE z.product_id = p.id AND z.store_id = p.store_id), '[]') AS sizes,
+      coalesce((SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'min', g.min_choices, 'max', g.max_choices,
+          'items', coalesce((SELECT json_agg(json_build_object('id', i.id, 'name', i.name, 'price_cents', i.price_cents) ORDER BY i.position)
             FROM option_items i WHERE i.group_id = g.id AND i.store_id = g.store_id AND i.archived_at IS NULL AND i.is_available), '[]')) ORDER BY pg.position)
         FROM product_option_groups pg JOIN option_groups g ON g.id = pg.group_id AND g.store_id = pg.store_id AND g.archived_at IS NULL
         WHERE pg.product_id = p.id AND pg.store_id = p.store_id), '[]') AS groups
@@ -94,8 +106,9 @@ export async function loadStorefront(tx: Tx, slug: string, memberUserId?: string
     products: products.filter(p => p.category_id === c.id).map(p => ({
       id: p.id, name: p.name, description: p.description, priceCents: p.price_cents, available: p.is_available, featured: p.is_featured,
       imageUrl: mediaUrl(p.image, 'small'), imageLargeUrl: mediaUrl(p.image, 'large'),
-      sizes: p.sizes.map(z => ({ name: z.name, priceCents: z.price_cents })),
-      groups: p.groups.filter(g => g.items.length > 0).map(g => ({ name: g.name, min: g.min, max: g.max, items: g.items.map(i => ({ name: i.name, priceCents: i.price_cents })) })),
+      sizes: p.sizes.map(z => ({ id: z.id, name: z.name, priceCents: z.price_cents })),
+      // Grupo opcional sem nenhuma opção disponível some; obrigatório continua (e trava a compra até a loja corrigir).
+      groups: p.groups.filter(g => g.items.length > 0 || g.min > 0).map(g => ({ id: g.id, name: g.name, min: g.min, max: g.max, items: g.items.map(i => ({ id: i.id, name: i.name, priceCents: i.price_cents })) })),
     })),
   })).filter(c => c.products.length > 0);
 

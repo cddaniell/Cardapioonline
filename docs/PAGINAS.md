@@ -15,7 +15,8 @@
 | `/dashboard/clientes`, `/marketing`, `/entregas`, `/mesas` | Estabelecimento | por permissão | Fase 5 |
 | `/dashboard/integracoes` | Estabelecimento | `integracoes.gerenciar` | Fase 6 |
 | `/loja/[slug]` | Cardápio público | Público (só publicadas) / prévia para a equipe | Etapa 2 (vitrine completa) |
-| `/loja/[slug]/checkout`, `/acompanhar/[token]` | Cardápio público | Público | Fase 2 |
+| `/loja/[slug]/finalizar` | Cardápio público | Público (loja publicada) | Etapa 3 |
+| `/pedido/[token]` | Cardápio público | Quem tem o link assinado; não indexado | Etapa 3 |
 | `/admin/mfa` | Superadmin | papel de plataforma | Fase 1 |
 | `/admin`, `/admin/estabelecimentos`, `/admin/auditoria` | Superadmin | papel de plataforma + MFA | Fase 1 |
 | `/admin/comissoes` | Superadmin | + MFA (edição só superadmin) | Fase 1 |

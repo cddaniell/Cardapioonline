@@ -268,14 +268,5 @@ export async function setPizzaRule(tx: Tx, storeId: string, a: Actor, rule: 'mai
   await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'cardapio.regra_pizza', targetType: 'store', targetId: storeId, metadata: { regra: rule }, ip: a.ip });
 }
 
-/**
- * Preço da pizza com vários sabores no mesmo tamanho: o mais caro ou a média.
- * A média é arredondada para cima no centavo (a loja nunca recebe menos que a média).
- * Usado pelo checkout (Etapa 3) para recalcular no servidor.
- */
-export function pizzaPrice(flavorPrices: number[], rule: 'maior' | 'media'): number {
-  if (flavorPrices.length === 0) throw new Error('Pizza sem sabor.');
-  if (rule === 'maior') return Math.max(...flavorPrices);
-  const sum = flavorPrices.reduce((s, p) => s + p, 0);
-  return Math.ceil(sum / flavorPrices.length);
-}
+/** Preço da pizza com vários sabores: regra única em src/lib/cart.ts (usada no celular e no servidor). */
+export { pizzaPrice } from '@/lib/cart';
