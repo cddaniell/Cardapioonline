@@ -17,6 +17,8 @@ export interface SessionUser {
   mfaEnabled: boolean;
   mfaVerified: boolean;
   activeTenantId: string | null;
+  /** Modo suporte: superadmin agindo no painel de um estabelecimento (até `until`). */
+  support: { tenantId: string; until: Date; reason: string } | null;
 }
 
 export async function registerUser(tx: Tx, input: { fullName: string; email: string; phone: string; whatsapp: string; password: string }) {
@@ -50,7 +52,7 @@ export async function createSession(tx: Tx, userId: string, userAgent?: string |
 
 export async function findSession(tx: Tx, token: string): Promise<SessionUser | null> {
   const [s] = await tx`
-    SELECT s.id, s.mfa_verified, s.active_tenant_id, s.last_seen_at, u.id AS user_id, u.full_name, u.email,
+    SELECT s.id, s.mfa_verified, s.active_tenant_id, s.last_seen_at, s.support_tenant_id, s.support_until, s.support_reason, u.id AS user_id, u.full_name, u.email,
            u.email_verified_at, u.platform_role, u.mfa_enabled_at
     FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ${hashToken(token)} AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'ativo'`;
@@ -59,6 +61,7 @@ export async function findSession(tx: Tx, token: string): Promise<SessionUser | 
   return {
     sessionId: s.id, userId: s.user_id, fullName: s.full_name, email: s.email, emailVerified: !!s.email_verified_at,
     platformRole: s.platform_role, mfaEnabled: !!s.mfa_enabled_at, mfaVerified: s.mfa_verified, activeTenantId: s.active_tenant_id,
+    support: s.support_tenant_id && new Date(s.support_until) > new Date() ? { tenantId: s.support_tenant_id, until: new Date(s.support_until), reason: s.support_reason } : null,
   };
 }
 

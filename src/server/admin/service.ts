@@ -23,8 +23,12 @@ export async function platformMetrics(tx: Tx) {
 
 export function listTenants(tx: Tx, search?: string) {
   const q = search?.trim() ? `%${search.trim()}%` : null;
-  return tx<{ id: string; name: string; status: string; created_at: Date; owner_email: string; profile_id: string | null; profile_name: string | null; sub_status: string | null; stores: { id: string; slug: string; demo: boolean }[] }[]>`
+  return tx<{ id: string; name: string; status: string; created_at: Date; owner_email: string; profile_id: string | null; profile_name: string | null; sub_status: string | null; vendas_mes: string; pedidos_mes: number; stores: { id: string; slug: string; demo: boolean }[] }[]>`
     SELECT t.id, t.name, t.status, t.created_at, u.email AS owner_email, s.commission_profile_id AS profile_id, cp.name AS profile_name, s.status AS sub_status,
+           (SELECT coalesce(sum(o.total_cents), 0)::bigint FROM orders o WHERE o.tenant_id = t.id AND o.is_test = false AND o.status NOT IN ('cancelado', 'aguardando_pagamento')
+              AND o.created_at >= date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo') AS vendas_mes,
+           (SELECT count(*)::int FROM orders o WHERE o.tenant_id = t.id AND o.is_test = false AND o.status NOT IN ('cancelado', 'aguardando_pagamento')
+              AND o.created_at >= date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo') AS pedidos_mes,
            coalesce(json_agg(json_build_object('id', st.id, 'slug', st.slug, 'demo', st.is_demo) ORDER BY st.created_at) FILTER (WHERE st.id IS NOT NULL), '[]') AS stores
     FROM tenants t
     JOIN users u ON u.id = t.created_by

@@ -31,6 +31,9 @@
 | `/imprimir/cartaz` (`?tamanho=a5`) | Estabelecimento | `loja.visualizar`; fora do layout do painel | Etapa 7 |
 | `/loja/[slug]/privacidade` | Cardápio público | Público (loja publicada, não demonstração); não indexado | Etapa 7 |
 | `/admin/ativacao` | Superadmin e suporte | + MFA | Etapa 7 |
+| `/admin/estabelecimentos/[id]` (`?aba=resumo|cardapio|pedidos|clientes|faturas|historico`) | Superadmin e suporte | + MFA; entrar no painel, taxa, suspensão e demonstração: só superadmin | Admin |
+| `/admin/pedidos`, `/admin/clientes` | Superadmin e suporte | + MFA; abrir registra `admin.viu_*` na auditoria | Admin |
+| `/admin/financeiro`, `/admin/configuracoes` | Superadmin e suporte | + MFA; salvar configurações: só superadmin | Admin |
 | `/dashboard/pagamentos` (Pix online) | Estabelecimento | `integracoes.gerenciar` | Etapa 6 |
 | `/api/pagamentos/asaas/[hookId]` | Aviso do Asaas (webhook) | Token próprio da loja no cabeçalho `asaas-access-token` (comparado pelo hash); até 100 KB; cada aviso processado uma vez | Etapa 6 |
 | `/admin/suporte`, `/configuracoes` | Superadmin | + MFA | Fase 2 |

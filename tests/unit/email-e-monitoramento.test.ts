@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emailDeliveryActive, mayLogLinks, redactLinks, resendConfigured } from '@/server/mailer';
+import { emailConfirmationRequired, emailDeliveryActive, mayLogLinks, redactLinks, resendConfigured } from '@/server/mailer';
 import { normalizeRoute, scrub } from '@/server/monitoring';
 
 describe('e-mail: quando enviar, quando logar e quando exigir confirmação', () => {
@@ -24,6 +24,14 @@ describe('e-mail: quando enviar, quando logar e quando exigir confirmação', ()
     expect(emailDeliveryActive({ MAIL_DRIVER: 'resend', APP_URL: 'https://site.com.br' })).toBe(false);    // Resend sem chave: não trava
     expect(emailDeliveryActive({ MAIL_DRIVER: 'resend', RESEND_API_KEY: 'x', MAIL_FROM: 'a@b.com' })).toBe(true);
     expect(emailDeliveryActive({ MAIL_DRIVER: 'console', MAIL_LOG_LINKS: '1', APP_URL: 'http://localhost:3100' })).toBe(true); // CI
+  });
+
+  it('confirmação de e-mail fica desligada até o dono ligar (EMAIL_CONFIRMATION_REQUIRED=1)', () => {
+    const resend = { MAIL_DRIVER: 'resend', RESEND_API_KEY: 'x', MAIL_FROM: 'a@b.com' };
+    expect(emailConfirmationRequired(resend)).toBe(false);
+    expect(emailConfirmationRequired({ ...resend, EMAIL_CONFIRMATION_REQUIRED: '0' })).toBe(false);
+    expect(emailConfirmationRequired({ ...resend, EMAIL_CONFIRMATION_REQUIRED: '1' })).toBe(true);
+    expect(emailConfirmationRequired({ MAIL_DRIVER: 'console', APP_URL: 'https://site.com.br', EMAIL_CONFIRMATION_REQUIRED: '1' })).toBe(false); // sem envio, nunca trava
   });
 
   it('redactLinks remove URLs', () => {

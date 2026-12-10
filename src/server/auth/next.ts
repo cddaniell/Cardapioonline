@@ -4,7 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { withPlatform } from '../db';
 import { findSession, SESSION_DAYS, type SessionUser } from './service';
-import { listMemberships, loadTenantAccess, type TenantAccess } from '../authz/access';
+import { listMemberships, loadSupportAccess, loadTenantAccess, type TenantAccess } from '../authz/access';
 
 const isProd = process.env.NODE_ENV === 'production';
 /** Prefixo __Host- exige HTTPS, path=/ e nenhum domínio: o cookie não vaza para subdomínios. */
@@ -47,6 +47,11 @@ export interface TenantContext { user: SessionUser; access: TenantAccess; member
 export const requireTenant = cache(async (): Promise<TenantContext> => {
   const user = await requireUser();
   const result = await withPlatform(async tx => {
+    // Modo suporte: só superadmin com MFA nesta sessão e dentro do prazo.
+    if (user.support && user.platformRole === 'superadmin' && user.mfaVerified) {
+      const access = await loadSupportAccess(tx, user.support.tenantId, user.support);
+      if (access) return { memberships: [{ tenant_id: access.tenantId, tenant_name: access.tenantName, role_name: access.roleName, status: access.tenantStatus }], access };
+    }
     const memberships = await listMemberships(tx, user.userId);
     const tenantId = memberships.some(m => m.tenant_id === user.activeTenantId) ? user.activeTenantId : memberships[0]?.tenant_id;
     if (!tenantId) return { memberships, access: null };

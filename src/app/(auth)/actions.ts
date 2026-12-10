@@ -6,7 +6,7 @@ import { runAction, type ActionState } from '@/server/action';
 import { AppError } from '@/server/errors';
 import { rateLimit } from '@/server/ratelimit';
 import { audit } from '@/server/audit';
-import { sendMail, appUrl, emailDeliveryActive } from '@/server/mailer';
+import { sendMail, appUrl, emailConfirmationRequired, emailDeliveryActive } from '@/server/mailer';
 import { recordError } from '@/server/monitoring';
 import { checkCredentials, consumeToken, createSession, issueToken, registerUser, resetPassword, revokeSession } from '@/server/auth/service';
 import { clearSessionCookie, clientIp, currentUser, setSessionCookie } from '@/server/auth/next';
@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 /** Envia o link de confirmação. Não lança: devolve o resultado para a tela explicar o que houve. */
 async function sendVerification(userId: string, email: string): Promise<'enviado' | 'desligado' | 'falhou'> {
-  if (!emailDeliveryActive()) return 'desligado';
+  if (!emailConfirmationRequired()) return 'desligado';
   try {
     const token = await withPlatform(tx => issueToken(tx, userId, 'verificar_email', 60 * 24));
     await sendMail({ to: email, subject: 'Confirme seu e-mail', text: `Olá! Para confirmar seu e-mail, abra o link abaixo:\n${appUrl()}/verificar-email/${token}\n\nO link vale por 24 horas. Se você não criou uma conta, ignore esta mensagem.` });
@@ -127,7 +127,7 @@ export async function verifyEmail(token: string): Promise<boolean> {
 export async function resendVerificationAction(): Promise<ActionState> {
   const user = await currentUser();
   if (!user || user.emailVerified) return { message: 'Seu e-mail já está confirmado.' };
-  if (!emailDeliveryActive()) return { message: 'O envio de e-mails ainda não está ativo. Por enquanto, a confirmação não é necessária.' };
+  if (!emailConfirmationRequired()) return { message: 'A confirmação de e-mail não é necessária por enquanto.' };
   try {
     await withPlatform(tx => rateLimit(tx, `verificacao:${user.userId}`, 3, 3600));
   } catch (e) {
