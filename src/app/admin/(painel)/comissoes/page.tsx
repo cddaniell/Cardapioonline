@@ -30,7 +30,7 @@ export default async function CommissionsPage() {
       <div className="space-y-4">
         {profiles.map(p => (
           <Card key={p.id} className={p.isActive ? '' : 'opacity-60'}>
-            <div className="grid gap-6 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               <div className="md:col-span-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-semibold">{p.name}</h2>

@@ -18,7 +18,7 @@ export default async function BillingPage() {
   return (
     <>
       <PageHeader title="Taxas e cobrança" description="A plataforma cobra um percentual sobre os pedidos. Não há mensalidade." />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-semibold">Sua taxa</h2>

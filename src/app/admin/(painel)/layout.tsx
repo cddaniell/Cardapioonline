@@ -9,6 +9,7 @@ const ITEMS: NavItem[] = [
   { href: '/admin/estabelecimentos', label: 'Estabelecimentos', icon: 'Store', state: 'ativo' },
   { href: '/admin/auditoria', label: 'Auditoria', icon: 'ScrollText', state: 'ativo' },
   { href: '/admin/comissoes', label: 'Taxas (comissões)', icon: 'Percent', state: 'ativo' },
+  { href: '/admin/erros', label: 'Erros do sistema', icon: 'TriangleAlert', state: 'ativo' },
   { href: '/admin/faturas', label: 'Faturas de taxas', icon: 'Receipt', state: 'fase', phase: 2 },
   { href: '/admin/suporte', label: 'Suporte', icon: 'LifeBuoy', state: 'fase', phase: 2 },
   { href: '/admin/financeiro', label: 'Financeiro', icon: 'Wallet', state: 'fase', phase: 4 },

@@ -2,6 +2,7 @@ import 'server-only';
 import { ZodError } from 'zod';
 import { AppError } from './errors';
 import { fieldErrors, type FieldErrors } from '@/lib/validation';
+import { recordError } from './monitoring';
 
 export type ActionState = { ok?: boolean; message?: string; error?: string; fields?: FieldErrors; values?: Record<string, string> } | undefined;
 
@@ -14,7 +15,7 @@ export async function runAction(form: FormData, fn: () => Promise<ActionState | 
     if (err instanceof ZodError) return { fields: fieldErrors(err), values, error: 'Revise os campos destacados.' };
     if (err instanceof AppError) return { error: err.message, values };
     if (isNextControlFlow(err)) throw err;
-    console.error('[action]', err instanceof Error ? err.name + ': ' + err.message : err);
+    await recordError(err, { source: 'acao' });
     return { error: 'Não foi possível concluir. Tente de novo em instantes.', values };
   }
 }

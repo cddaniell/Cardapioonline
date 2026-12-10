@@ -136,3 +136,18 @@ describe('auditoria e limites', () => {
     await expect(withPlatform(tx => rateLimit(tx, 'teste:ip', 3, 60))).rejects.toThrow(/Muitas tentativas/);
   });
 });
+
+describe('monitoramento de erros', () => {
+  it('agrupa erros iguais, limpa dados pessoais e só a plataforma lê', async () => {
+    const { recordError, recentErrors } = await import('@/server/monitoring');
+    await recordError(new Error('falha ao avisar joao@exemplo.test'), { source: 'acao', route: '/dashboard' });
+    await recordError(new Error('falha ao avisar joao@exemplo.test'), { source: 'acao', route: '/dashboard' });
+    const rows = await recentErrors();
+    const row = rows.find(r => r.route === '/dashboard');
+    expect(row?.occurrences).toBe(2);
+    expect(row?.message).toBe('falha ao avisar [email]');
+    const { tenantId } = await newOwnerWithStore('monitor');
+    expect(await withTenant(tenantId, tx => tx`SELECT * FROM app_errors`)).toHaveLength(0);
+    await expect(withTenant(tenantId, tx => tx`INSERT INTO app_errors (fingerprint, source, kind, message) VALUES ('x', 'acao', 'E', 'm')`)).rejects.toThrow();
+  });
+});

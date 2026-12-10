@@ -4,17 +4,20 @@ import { Logo } from '@/components/logo';
 import { requireUser } from '@/server/auth/next';
 import { getBrand } from '@/server/settings';
 import { StoreForm } from './form';
+import { VerifyEmailBanner } from '@/app/dashboard/verify-banner';
 
 export const metadata: Metadata = { title: 'Cadastre seu estabelecimento' };
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
   const user = await requireUser();
+  const mailFailed = (await searchParams).email === 'falhou' && !user.emailVerified;
   const brand = await getBrand();
   const host = (await headers()).get('host') ?? 'seusite.com.br';
   return (
-    <main className="grid min-h-dvh place-items-center px-4 py-10">
+    <main className="grid min-h-dvh grid-cols-1 place-items-center px-4 py-10">
       <div className="w-full max-w-lg">
         <div className="mb-8 flex justify-center"><Logo name={brand.nome} /></div>
+        {mailFailed && <div role="alert" className="mb-4 overflow-hidden rounded-xl"><VerifyEmailBanner failed /></div>}
         <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 dark:border-stone-800 dark:bg-stone-900">
           <p className="text-sm text-stone-500">Etapa 2 de 2</p>
           <h1 className="mt-1 text-xl font-semibold">Olá, {user.fullName.split(' ')[0]}. Vamos criar seu estabelecimento.</h1>

@@ -29,7 +29,7 @@ export function SignupForm() {
       <FormMessage state={state} />
       <Field label="Nome completo" name="fullName" autoComplete="name" required state={state} />
       <Field label="E-mail" name="email" type="email" autoComplete="email" required state={state} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Telefone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(11) 99999-0000" required state={state} />
         <Field label="WhatsApp" name="whatsapp" type="tel" inputMode="tel" placeholder="(11) 99999-0000" required state={state} />
       </div>

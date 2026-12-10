@@ -11,15 +11,35 @@ Arquitetura, design system, banco com migrations, autenticação, multi-tenancy 
 - [x] Funcionário sem permissão é bloqueado no servidor — cenário 13.
 - [x] Taxas em atraso além da carência bloqueiam os recursos no servidor — cenário 12.
 - [x] Cálculo de taxa coberto por testes (fixo, faixas atravessando a fronteira, mínimo, máximo, teto, arredondamento).
-- [x] Publicação exige e-mail confirmado; loja não publicada ou suspensa não aparece ao público.
+- [x] Publicação exige e-mail confirmado (quando o envio de e-mail está ativo); loja não publicada ou suspensa não aparece ao público.
 - [x] Superadmin só acessa com MFA; suspensão fica na auditoria — cenário 11 (parcial).
 - [x] Senha redefinida encerra as sessões anteriores.
 
-## Fase 2 — MVP comercial
+## Fase 2 — Pronto para vender (em andamento, por etapas)
 
-Onboarding completo (endereço, horários, entrega, pagamentos, logotipo/capa), categorias, produtos, fotos (upload + compressão), complementos, módulo de pizza, cardápio público completo com busca e carrinho, checkout com validação no servidor, número do pedido por loja, mensagem para o WhatsApp da loja (wa.me), acompanhamento por link, central de pedidos (Kanban + tabela, tempo real por tenant, som), **taxa congelada em cada pedido concluído (`order_platform_fees`), extrato e fatura mensal de taxas**, cobrança da fatura (Asaas ou Mercado Pago, Pix/boleto) com webhooks idempotentes, acesso assistido de suporte, central de suporte básica.
+Objetivo: uma loja real vende pelo sistema de ponta a ponta. Cada etapa é um branch e um pull request próprio. O site marca como "Em breve" o que ainda não funciona (`src/lib/availability.ts`) e tira o selo quando a etapa é entregue.
 
-**Critérios**: cenários 4, 5, 6, 7, 14, 15; preço sempre recalculado no servidor; pedido com cópia de nome e preço; status só muda por transições válidas.
+Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV e mesas não pagam taxa**; **sem teto mensal**; provedor de Pix a definir (Asaas ou Mercado Pago); domínio e remetente de e-mail a definir; pedido parado gera aviso para a loja e alerta no admin, sem cobrança automática.
+
+- **Etapa 0 — Corrigir o que impede o lançamento** ✅ (aguardando aprovação)
+  - [x] E-mail pelo Resend preparado; sem envio ativo, a confirmação de e-mail não é exigida (ninguém fica travado).
+  - [x] Nenhum link secreto no log de produção (`MAIL_LOG_LINKS` só em localhost/CI).
+  - [x] Falha no envio mostra mensagem clara e botão de reenviar.
+  - [x] Monitoramento de erros próprio, sem dados pessoais (`/admin/erros`).
+  - [x] `docs/PRODUCAO.md`: ligar o e-mail, migrar para banco com backup e testar a restauração.
+  - [x] Site com "Em breve" no que ainda não funciona; preços conforme as decisões do dono.
+  - [ ] Depende do dono: conta e domínio no Resend; banco pago no Render.
+- **Etapa 1 — Cadastro do cardápio**: categorias, produtos, tamanhos, adicionais, pizza (meio a meio e bordas), fotos em storage S3 (Cloudflare R2) por tenant, duplicar produto, esgotado a um toque, arquivar em vez de apagar, auditoria de preço.
+- **Etapa 2 — Vitrine, horários e entrega**: vitrine completa e acessível, horários com vários turnos, madrugada, datas especiais e fuso por loja, pausa de pedidos, entrega e retirada com taxa por bairro, pedido mínimo e prazo.
+- **Etapa 3 — Carrinho, checkout e WhatsApp**: pedido sem conta, validação e recálculo no servidor, idempotência, número sequencial por loja, canal do pedido, WhatsApp com mensagem pronta, acompanhamento por link, limite contra pedidos falsos.
+- **Etapa 4 — Painel de pedidos**: etapas com transições válidas, som, atualização periódica, proteção contra edição simultânea, impressão 58/80 mm, resumo do dia, alerta de pedido parado.
+- **Etapa 5 — Taxa e fatura**: `order_platform_fees` congelada na conclusão (uma por pedido), trava por loja, extrato e fatura mensal idempotente, crédito de estorno, alertas de fuga de taxa no admin. Sem cobrança real.
+- **Etapa 6 — Pix online**: só depois da escolha do provedor; split da taxa, webhook validado e idempotente, devolução. Ambiente de teste.
+- **Etapa 7 — Primeiras lojas**: primeiros passos no painel, pedido de teste, loja de demonstração, cartaz com QR Code, pedidos de LGPD, indicadores de ativação no admin.
+
+**Critérios**: cenários 4, 5, 6, 7, 14, 15; preço sempre recalculado no servidor; pedido com cópia de nome e preço; status só muda por transições válidas; fluxo completo no navegador em tela de celular.
+
+Fora de escopo até haver de 5 a 10 lojas vendendo: estoque, ficha técnica, compras, financeiro completo, fidelidade, cashback, aplicativo, totem, IA, API oficial do WhatsApp e PDV completo.
 
 ## Fase 3 — Gestão operacional
 
@@ -35,7 +55,7 @@ Fluxo de caixa, contas a pagar e a receber, conciliação, DRE gerencial (caixa 
 
 ## Fase 5 — Expansão comercial
 
-CRM, segmentação, cupons, fidelidade, cashback, zonas de entrega (bairro, CEP, raio), entregadores com tela própria, mesas e comandas com QR Code, pagamento online do pedido com split da taxa da plataforma, domínio próprio.
+CRM, segmentação, cupons, fidelidade, cashback, zonas de entrega por CEP ou raio (por bairro entra na Etapa 2), entregadores com tela própria, mesas e comandas com QR Code, domínio próprio. (Pix online com split entra na Etapa 6.)
 
 ## Fase 6 — Automações e escala
 

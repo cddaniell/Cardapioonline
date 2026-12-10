@@ -8,6 +8,7 @@ import { AppError } from '@/server/errors';
 import { requirePermission } from '@/server/authz/access';
 import { clientIp, requireTenant, requireUser } from '@/server/auth/next';
 import { phoneSchema } from '@/lib/validation';
+import { emailDeliveryActive } from '@/server/mailer';
 
 /** Troca o estabelecimento ativo. Só aceita tenants em que o usuário tem vínculo ativo. */
 export async function switchTenantAction(form: FormData) {
@@ -62,7 +63,8 @@ export async function setPublishedAction(_: ActionState, form: FormData): Promis
   return runAction(form, async () => {
     requirePermission(access, 'loja.publicar');
     const { storeId, publish } = z.object({ storeId: z.uuid(), publish: z.enum(['1', '0']) }).parse(Object.fromEntries(form));
-    if (publish === '1' && !user.emailVerified) throw new AppError('proibido', 'Confirme seu e-mail antes de publicar o cardápio.');
+    // Confirmação só é exigida quando o envio de e-mail está ligado (ver docs/REGRAS-DE-NEGOCIO.md).
+    if (publish === '1' && !user.emailVerified && emailDeliveryActive()) throw new AppError('proibido', 'Confirme seu e-mail antes de publicar o cardápio.');
     if (publish === '1' && access.entitlements.restricted) throw new AppError('recurso_indisponivel', 'Regularize as taxas em atraso para publicar.');
     await withTenant(access.tenantId, async tx => {
       const r = await tx`UPDATE stores SET is_published = ${publish === '1'} WHERE id = ${storeId} AND deleted_at IS NULL`;

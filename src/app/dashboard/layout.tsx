@@ -7,6 +7,7 @@ import { getBrand } from '@/server/settings';
 import { CURRENT_PHASE, MODULES } from '@/lib/modules';
 import { switchTenantAction } from './actions';
 import { VerifyEmailBanner } from './verify-banner';
+import { emailDeliveryActive } from '@/server/mailer';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, access, memberships } = await requireTenant();
@@ -44,7 +45,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {access.entitlements.restricted && (
           <div role="alert" className="bg-amber-500 px-6 py-2 text-sm text-stone-950">Há taxas da plataforma em atraso. Os recursos estão bloqueados até a regularização.</div>
         )}
-        {!user.emailVerified && <VerifyEmailBanner />}
+        {!user.emailVerified && emailDeliveryActive() && <VerifyEmailBanner />}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
       </div>
     </div>

@@ -1,32 +1,41 @@
 import type { Metadata } from 'next';
 import { Badge } from '@/components/ui/card';
-import { CURRENT_PHASE } from '@/lib/modules';
+import { AVAILABLE } from '@/lib/availability';
+import { Soon } from '@/components/soon';
 
 export const metadata: Metadata = { title: 'Funcionalidades' };
 
-/** Transparência: mostra o que já funciona e o que está em desenvolvimento, por fase do ROADMAP.md. */
-const GROUPS: { title: string; phase: number; items: string[] }[] = [
-  { title: 'Fundação', phase: 1, items: ['Cadastro e login seguros', 'Recuperação de senha e confirmação de e-mail', 'Cadastro do estabelecimento com endereço exclusivo', 'Link, QR Code e compartilhamento no WhatsApp', 'Funções e permissões por funcionário', 'Cobrança por percentual dos pedidos, com perfis de taxa', 'Painel do superadministrador com verificação em duas etapas', 'Registro de auditoria'] },
-  { title: 'Cardápio e pedidos', phase: 2, items: ['Produtos, categorias, fotos e complementos', 'Pizzas com meio a meio e bordas', 'Carrinho e checkout', 'Pedido enviado ao WhatsApp da loja', 'Central de pedidos em tempo real', 'Acompanhamento do pedido por link', 'Extrato de taxas por pedido e fatura mensal'] },
-  { title: 'Operação', phase: 3, items: ['PDV para balcão, telefone e mesas', 'Tela da cozinha (KDS) por estação', 'Impressão de comandas', 'Estoque, ficha técnica, compras e fornecedores', 'Abertura e fechamento de caixa', 'Convite de funcionários'] },
-  { title: 'Financeiro', phase: 4, items: ['Fluxo de caixa', 'Contas a pagar e a receber', 'Demonstrativo de resultado gerencial', 'Relatórios e exportação'] },
-  { title: 'Expansão', phase: 5, items: ['CRM e segmentação de clientes', 'Cupons, fidelidade e cashback', 'Entrega por bairro, CEP ou distância', 'Entregadores', 'Mesas e comandas com QR Code', 'Pagamento online', 'Domínio próprio'] },
-  { title: 'Automação', phase: 6, items: ['WhatsApp Business API oficial', 'Assistente com inteligência artificial', 'Integrações externas'] },
+type Item = { label: string; ready: boolean };
+const ok = (label: string): Item => ({ label, ready: true });
+const when = (ready: boolean) => (label: string): Item => ({ label, ready });
+
+/** Transparência: cada item mostra se já funciona. Os valores vêm de src/lib/availability.ts. */
+const GROUPS: { title: string; later?: boolean; items: Item[] }[] = [
+  { title: 'Conta e loja', items: [ok('Cadastro e login seguros'), ok('Recuperação de senha e confirmação de e-mail'), ok('Cadastro do estabelecimento com endereço exclusivo'), ok('Link, QR Code e compartilhamento no WhatsApp'), ok('Funções e permissões por funcionário'), ok('Taxa por percentual dos pedidos, sem mensalidade')] },
+  { title: 'Cardápio', items: ['Categorias e produtos com foto', 'Tamanhos e adicionais (ex.: ponto da carne, extras)', 'Pizza meio a meio e bordas', 'Botão de esgotado a um toque', 'Horários de funcionamento e pausa de pedidos', 'Entrega e retirada, com taxa por bairro'].map(when(AVAILABLE.cardapio)) },
+  { title: 'Pedidos', items: [...['Carrinho e pedido sem criar conta', 'Pedido enviado ao WhatsApp da loja', 'Acompanhamento do pedido por link'].map(when(AVAILABLE.pedidos)), ...['Painel de pedidos com aviso sonoro', 'Impressão do pedido (58 e 80 mm)', 'Vendas do dia e produtos mais vendidos'].map(when(AVAILABLE.painelPedidos))] },
+  { title: 'Taxa e pagamento', items: [...['Extrato de taxas por pedido e fatura mensal'].map(when(AVAILABLE.faturaTaxas)), ...['Pix online com divisão automática da taxa'].map(when(AVAILABLE.pixOnline))] },
+  { title: 'Gestão (mais adiante)', later: true, items: ['PDV para balcão, telefone e mesas', 'Tela da cozinha', 'Estoque, ficha técnica e compras', 'Caixa e financeiro', 'Cupons e fidelidade'].map(when(false)) },
 ];
 
 export default function FeaturesPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-16">
       <h1 className="text-4xl font-bold tracking-tight">Funcionalidades</h1>
-      <p className="mt-3 text-stone-600 dark:text-stone-400">A plataforma é entregue em fases. Abaixo, o que já está disponível e o que está em desenvolvimento.</p>
+      <p className="mt-3 text-stone-600 dark:text-stone-400">O que já funciona e o que está chegando. Itens marcados como <Soon /> ainda não estão disponíveis.</p>
       <div className="mt-10 space-y-8">
-        {GROUPS.map(g => (
-          <section key={g.title}>
-            <div className="flex items-center gap-3"><h2 className="text-xl font-semibold">{g.title}</h2>
-              {g.phase <= CURRENT_PHASE ? <Badge tone="success">Disponível</Badge> : <Badge>Em desenvolvimento · fase {g.phase}</Badge>}</div>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2">{g.items.map(i => <li key={i} className="rounded-lg border border-stone-200 px-3 py-2 text-sm dark:border-stone-800">{i}</li>)}</ul>
-          </section>
-        ))}
+        {GROUPS.map(g => {
+          const all = g.items.every(i => i.ready);
+          return (
+            <section key={g.title}>
+              <div className="flex items-center gap-3"><h2 className="text-xl font-semibold">{g.title}</h2>
+                {all ? <Badge tone="success">Disponível</Badge> : g.later ? <Badge>Depois das primeiras lojas</Badge> : null}</div>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">{g.items.map(i => (
+                <li key={i.label} className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm dark:border-stone-800">{i.label}{!i.ready && <Soon />}</li>
+              ))}</ul>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

@@ -12,7 +12,7 @@ const sizes = { sm: 'h-9 px-3 text-sm', md: 'h-11 px-4 text-sm', lg: 'h-12 px-6 
 export type ButtonProps = { variant?: keyof typeof variants; size?: keyof typeof sizes };
 
 export function buttonClass({ variant = 'primary', size = 'md' }: ButtonProps = {}, extra?: string) {
-  return cn('inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-50', variants[variant], sizes[size], extra);
+  return cn('inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-50', variants[variant], sizes[size], extra);
 }
 
 export function Button({ variant, size, className, ...props }: ButtonProps & React.ButtonHTMLAttributes<HTMLButtonElement>) {
