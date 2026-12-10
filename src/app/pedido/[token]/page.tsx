@@ -12,6 +12,8 @@ import { whatsappLink } from '@/lib/text';
 import { formatTime } from '@/lib/hours';
 import { textOn } from '@/lib/color';
 import { AutoRefresh } from './refresh';
+import { PixBox } from './pix';
+import { orderPix, PIX_STATUS, syncPayment } from '@/server/payments/pix';
 
 export const metadata: Metadata = { title: 'Acompanhar pedido', robots: { index: false, follow: false } };
 
@@ -20,8 +22,15 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
   const { token } = await params;
   const orderId = verifyTrackingToken(token);
   if (!orderId) notFound();
-  const o = await withPlatform(tx => loadTrackedOrder(tx, orderId));
+  let [o, pix] = await withPlatform(async tx => [await loadTrackedOrder(tx, orderId), await orderPix(tx, orderId)] as const);
   if (!o) notFound();
+  // Pix vencido: encerra agora (cancela o pedido e apaga a cobrança) em vez de esperar o painel da loja.
+  if (o.status === 'aguardando_pagamento' && pix?.status === 'pendente' && pix.expiresAt < new Date()) {
+    await syncPayment(orderId);
+    [o, pix] = await withPlatform(async tx => [await loadTrackedOrder(tx, orderId), await orderPix(tx, orderId)] as const);
+    if (!o) notFound();
+  }
+  const waiting = o.status === 'aguardando_pagamento';
   const isNew = (await searchParams).novo === '1';
   const trackUrl = `${await publicOrigin()}/pedido/${token}`;
   const message = orderMessage({ ...o, storeName: o.store.name, trackUrl });
@@ -33,13 +42,20 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
 
   return (
     <main className="mx-auto min-h-dvh max-w-xl space-y-5 bg-stone-50 px-4 py-6 text-[17px] text-stone-900">
-      <AutoRefresh active={!final} />
-      {isNew ? (
+      <AutoRefresh active={!final && !waiting} />
+      {waiting ? (
+        <>
+          <h1 className="text-2xl font-bold">Pedido #{o.number} · {o.store.name}</h1>
+          {pix && (pix.status === 'pendente' || pix.status === 'criando')
+            ? <PixBox token={token} image={pix.image} payload={pix.payload} expiresAt={pix.expiresAt.toISOString()} amount={formatCents(pix.amountCents)} />
+            : <p className="rounded-xl bg-amber-50 px-4 py-3 font-medium text-amber-900">Gerando o Pix… atualize a página em alguns segundos.</p>}
+        </>
+      ) : isNew || (pix?.status === 'pago' && o.status === 'novo') ? (
         <section className="rounded-2xl bg-white p-5 text-center ring-1 ring-stone-200">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/img/ilustracoes/pedido-enviado.webp" alt="" className="mx-auto w-40" />
-          <h1 className="mt-3 text-2xl font-bold">Pedido #{o.number} recebido!</h1>
-          <p className="mt-2 text-stone-700">Agora toque no botão abaixo para mandar o pedido para <strong>{o.store.name}</strong> pelo WhatsApp.</p>
+          <h1 className="mt-3 text-2xl font-bold">{pix?.status === 'pago' ? `Pix pago! Pedido #${o.number} enviado` : `Pedido #${o.number} recebido!`}</h1>
+          <p className="mt-2 text-stone-700">{pix?.status === 'pago' ? <>O pedido já chegou em <strong>{o.store.name}</strong>. Se quiser, avise também pelo WhatsApp.</> : <>Agora toque no botão abaixo para mandar o pedido para <strong>{o.store.name}</strong> pelo WhatsApp.</>}</p>
           {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={btn} className="mt-4 flex h-16 items-center justify-center gap-2 rounded-2xl text-lg font-bold"><MessageCircle className="size-7" aria-hidden />Enviar pedido no WhatsApp</a>}
           <p className="mt-3 text-sm text-stone-600">Guarde esta página: ela mostra o andamento do seu pedido.</p>
         </section>
@@ -49,7 +65,9 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
 
       <section aria-labelledby="h-andamento" className="rounded-2xl bg-white p-5 ring-1 ring-stone-200">
         <h2 id="h-andamento" className="text-lg font-bold">Andamento</h2>
-        {o.status === 'cancelado' ? (
+        {waiting ? (
+          <p className="mt-2 rounded-xl bg-amber-50 px-4 py-3 font-medium text-amber-900" data-testid="situacao-pedido">Aguardando o pagamento do Pix.</p>
+        ) : o.status === 'cancelado' ? (
           <p className="mt-2 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-800" data-testid="situacao-pedido">Pedido cancelado.{o.cancelReason ? ` Motivo: ${o.cancelReason}` : ''}</p>
         ) : (
           <ol className="mt-3 space-y-3" data-testid="situacao-pedido">
@@ -84,7 +102,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
           {o.fulfillment === 'entrega' && <p className="flex justify-between"><span>Entrega ({o.areaName})</span><span>{o.deliveryFeeCents ? formatCents(o.deliveryFeeCents) : 'grátis'}</span></p>}
           <p className="flex justify-between text-xl font-bold"><span>Total</span><span>{formatCents(o.totalCents)}</span></p>
         </div>
-        <p className="mt-3 text-stone-700">Pagamento: {PAYMENT_LABEL[o.paymentMethod]}{o.paymentMethod === 'dinheiro' && o.changeForCents ? ` (troco para ${formatCents(o.changeForCents)})` : ''}, na {o.fulfillment === 'entrega' ? 'entrega' : 'retirada'}.</p>
+        {pix ? <p className="mt-3 text-stone-700" data-testid="pix-situacao">Pagamento: Pix pelo celular · {PIX_STATUS[pix.status]}{pix.status === 'estornado' ? ' (o valor volta para a sua conta pelo banco)' : ''}.</p> : <p className="mt-3 text-stone-700">Pagamento: {PAYMENT_LABEL[o.paymentMethod]}{o.paymentMethod === 'dinheiro' && o.changeForCents ? ` (troco para ${formatCents(o.changeForCents)})` : ''}, na {o.fulfillment === 'entrega' ? 'entrega' : 'retirada'}.</p>}
         <p className="text-stone-700">{o.fulfillment === 'entrega' ? `Entrega em ${o.street}, ${o.streetNumber}${o.complement ? ` – ${o.complement}` : ''} – ${o.areaName}.` : 'Retirada na loja.'}</p>
       </section>
 

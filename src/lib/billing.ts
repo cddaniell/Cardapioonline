@@ -36,6 +36,17 @@ export function invoiceMath(feesCents: number, creditsCents: number) {
   return { totalCents: Math.max(0, diff), carryOutCents: Math.max(0, -diff) };
 }
 
+/**
+ * Valores de uma fatura a partir das taxas do período. A taxa já retida no Pix online conta como
+ * valor já pago (entra como crédito), junto com estornos e a sobra da fatura anterior.
+ */
+export function invoiceTotals(fees: { feeCents: number; retainedCents: number }[], creditsCents: number, carryInCents: number) {
+  const feesCents = fees.reduce((s, f) => s + f.feeCents, 0);
+  const retainedCents = fees.reduce((s, f) => s + f.retainedCents, 0);
+  const allCredits = creditsCents + carryInCents + retainedCents;
+  return { feesCents, creditsCents: allCredits, ...invoiceMath(feesCents, allCredits) };
+}
+
 /** Data de vencimento "AAAA-MM-DD": DUE_DAYS dias depois do fechamento. */
 export function dueDate(closedAt: Date) {
   return localDate(new Date(closedAt.getTime() + DUE_DAYS * 86_400_000), PLATFORM_TZ);

@@ -89,7 +89,7 @@ describe('taxa por pedido', () => {
     expect((await feeOf(s, c)).fee_cents).toBe('400');
     expect((await feeOf(s, a)).fee_cents).toBe('200');
     const lines = await withTenant(s.tenantId, tx => fees.monthFees(tx, s.tenantId, month));
-    expect(fees.summarize(lines)).toEqual({ orders: 2, baseCents: 8000, feesCents: 600, creditsCents: 0 });
+    expect(fees.summarize(lines)).toEqual({ orders: 2, baseCents: 8000, feesCents: 600, creditsCents: 0, retainedCents: 0 });
   });
 
   it('cortesia registra o pedido com taxa zero', async () => {

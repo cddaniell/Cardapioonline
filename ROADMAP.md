@@ -73,7 +73,7 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
   - [x] Alertas de possível fuga de taxa: pedidos abertos há mais de 24 h e cancelamento alto (≥ 30% com 5+ pedidos em 30 dias). Só avisam.
   - [x] RLS: a loja lê; só a plataforma grava faturas e créditos; ninguém altera o valor de uma taxa gravada.
   - [x] Testes: cálculo, congelamento, cortesia, corrida com faixas, fechamento repetido, estorno com sobra de crédito, RLS, isolamento e E2E.
-- **Etapa 6 — Pix online** (provedor escolhido: Asaas; aguarda a chave do ambiente de teste nas variáveis do servidor): split da taxa, webhook validado e idempotente, devolução. Ambiente de teste.
+- **Etapa 6 — Pix online (Asaas)** ✅ — cada loja conecta a própria conta Asaas; QR code e copia e cola no celular; split da taxa para a plataforma; aviso (webhook) com token por loja, conferido na API e processado uma vez; Pix vencido em 30 min cancela o pedido; cancelar pedido pago devolve o Pix; taxa retida abate da fatura. Fica desligado até o dono colocar `ASAAS_PLATFORM_WALLET_ID` no Render (ver `docs/PRODUCAO.md`, seção 5).
 - **Etapa 7 — Primeiras lojas** ✅
   - [x] Migration 0010: `orders.is_test`, `stores.is_demo`, `privacy_requests` (RLS forçado).
   - [x] Primeiros passos com porcentagem (logo, produtos, horários, bairros, publicar, pedido de teste) e link do cartaz.

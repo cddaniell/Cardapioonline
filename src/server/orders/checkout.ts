@@ -6,6 +6,8 @@ import { loadStorefrontWithIds } from '../storefront/service';
 import { priceCart } from '@/lib/cart';
 import type { CheckoutInput } from '@/lib/order-validation';
 import { trackingToken } from './token';
+import { estimateFee } from '../billing/fees';
+import { PIX_MINUTES } from '@/lib/cpf';
 
 /**
  * Grava um pedido online feito pela vitrine. Roda em escopo de plataforma (cliente sem conta),
@@ -20,10 +22,11 @@ import { trackingToken } from './token';
  * - Número sequencial por loja, com a linha da loja travada.
  * - Limite de envios por IP e por telefone contra pedidos falsos.
  */
-export interface PlaceResult { orderId: string; number: number; token: string; created: boolean }
+export interface PlaceResult { orderId: string; number: number; token: string; created: boolean; pixOnline: boolean; pixStatus: string | null }
 
 export function requestHash(d: CheckoutInput) {
-  const { idempotencyKey: _k, ...rest } = d;
+  // O CPF não entra nem no resumo do envio: ele só passa para o Asaas.
+  const { idempotencyKey: _k, cpf: _c, ...rest } = d;
   return createHash('sha256').update(JSON.stringify(rest)).digest('hex');
 }
 
@@ -37,11 +40,12 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   await tx`SELECT 1 FROM stores WHERE id = ${storeId} FOR UPDATE`;
 
   const hash = requestHash(d);
-  const [dup] = await tx<{ id: string; number: number; request_hash: string }[]>`
-    SELECT id, number, request_hash FROM orders WHERE store_id = ${storeId} AND idempotency_key = ${d.idempotencyKey}`;
+  const [dup] = await tx<{ id: string; number: number; request_hash: string; pix_status: string | null }[]>`
+    SELECT o.id, o.number, o.request_hash, p.status AS pix_status FROM orders o LEFT JOIN order_payments p ON p.order_id = o.id
+    WHERE o.store_id = ${storeId} AND o.idempotency_key = ${d.idempotencyKey}`;
   if (dup) {
     if (dup.request_hash !== hash) throw new AppError('conflito', 'Este envio já foi usado para outro pedido. Atualize a página e tente de novo.');
-    return { orderId: dup.id, number: dup.number, token: trackingToken(dup.id), created: false };
+    return { orderId: dup.id, number: dup.number, token: trackingToken(dup.id), created: false, pixOnline: !!dup.pix_status, pixStatus: dup.pix_status };
   }
 
   if (ctx.ip) await rateLimit(tx, `pedido:ip:${ctx.ip}`, 8, 600);
@@ -53,6 +57,7 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   if (d.fulfillment === 'retirada' && !store.pickup) throw new AppError('invalido', 'Esta loja não tem retirada. Escolha entrega.');
   const payOk = { dinheiro: store.payments.cash, cartao: store.payments.card, pix: store.payments.pix }[d.payment];
   if (!payOk) throw new AppError('invalido', 'Esta forma de pagamento não é aceita pela loja.');
+  if (d.pixOnline && !store.pixOnline) throw new AppError('conflito', 'O Pix online desta loja não está disponível agora. Escolha pagar na entrega ou retirada.');
 
   const priced = priceCart(store, d.items, d.fulfillment, d.areaId ?? null);
   if (!priced.ok) throw new AppError('conflito', priced.error);
@@ -67,11 +72,11 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   const [o] = await tx`
     INSERT INTO orders (tenant_id, store_id, number, channel, fulfillment, customer_name, customer_phone, delivery_area_id, area_name,
       street, street_number, complement, reference, payment_method, change_for_cents, notes, subtotal_cents, delivery_fee_cents, total_cents,
-      eta_minutes, idempotency_key, request_hash)
+      eta_minutes, idempotency_key, request_hash, status)
     VALUES (${tenantId}, ${storeId}, ${number}, 'online', ${d.fulfillment}, ${d.name}, ${d.phone}, ${delivery ? t.area!.id : null}, ${delivery ? t.area!.name : null},
       ${delivery ? d.street : null}, ${delivery ? d.streetNumber : null}, ${delivery ? d.complement : null}, ${delivery ? d.reference : null},
       ${d.payment}, ${d.payment === 'dinheiro' ? d.changeFor : null}, ${d.notes}, ${t.subtotalCents}, ${t.deliveryFeeCents}, ${t.totalCents},
-      ${delivery ? t.area!.etaMinutes : store.pickupEta}, ${d.idempotencyKey}, ${hash})
+      ${delivery ? t.area!.etaMinutes : store.pickupEta}, ${d.idempotencyKey}, ${hash}, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'})
     RETURNING id`;
   for (const [i, l] of t.lines.entries()) {
     const [it] = await tx`
@@ -82,8 +87,14 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
       await tx`INSERT INTO order_item_options (tenant_id, store_id, order_item_id, group_name, option_name, price_cents, position)
         VALUES (${tenantId}, ${storeId}, ${it.id}, ${op.groupName}, ${op.optionName}, ${op.priceCents}, ${k + 1})`;
   }
-  await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status) VALUES (${tenantId}, ${storeId}, ${o.id}, NULL, 'novo')`;
-  return { orderId: o.id, number, token: trackingToken(o.id), created: true };
+  await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status) VALUES (${tenantId}, ${storeId}, ${o.id}, NULL, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'})`;
+  if (d.pixOnline) {
+    // A taxa prevista vai por split para a plataforma; a cobrança no Asaas é criada depois do commit (startCharge).
+    const fee = await estimateFee(tx, { tenantId, subtotalCents: t.subtotalCents, totalCents: t.totalCents, timezone: store.timezone, now });
+    await tx`INSERT INTO order_payments (tenant_id, store_id, order_id, amount_cents, split_fee_cents, expires_at)
+      VALUES (${tenantId}, ${storeId}, ${o.id}, ${t.totalCents}, ${fee}, ${new Date(now.getTime() + PIX_MINUTES * 60_000)})`;
+  }
+  return { orderId: o.id, number, token: trackingToken(o.id), created: true, pixOnline: d.pixOnline, pixStatus: d.pixOnline ? 'criando' : null };
 }
 
 export interface TrackedOrder {
@@ -91,6 +102,8 @@ export interface TrackedOrder {
   customerName: string; customerPhone: string; areaName: string | null; street: string | null; streetNumber: string | null; complement: string | null; reference: string | null;
   paymentMethod: 'dinheiro' | 'cartao' | 'pix'; changeForCents: number | null; notes: string; cancelReason: string | null;
   subtotalCents: number; deliveryFeeCents: number; totalCents: number; isTest: boolean;
+  /** Pago pelo Pix online: não cobrar de novo na entrega/retirada. */
+  pixPaid: boolean;
   store: { name: string; slug: string; whatsapp: string | null; primaryColor: string; timezone: string };
   items: { name: string; sizeName: string | null; quantity: number; lineTotalCents: number; notes: string; options: { optionName: string; priceCents: number }[] }[];
   history: { status: string; at: Date }[];
@@ -99,7 +112,7 @@ export interface TrackedOrder {
 /** Pedido para a página de acompanhamento (id já conferido pela assinatura do link). */
 export async function loadTrackedOrder(tx: Tx, orderId: string): Promise<TrackedOrder | null> {
   const [o] = await tx`
-    SELECT o.*, s.name AS s_name, s.slug AS s_slug, s.whatsapp AS s_whatsapp, s.primary_color AS s_color, s.timezone AS s_tz
+    SELECT o.*, (SELECT p.status = 'pago' FROM order_payments p WHERE p.order_id = o.id AND p.store_id = o.store_id) IS TRUE AS pix_paid, s.name AS s_name, s.slug AS s_slug, s.whatsapp AS s_whatsapp, s.primary_color AS s_color, s.timezone AS s_tz
     FROM orders o JOIN stores s ON s.id = o.store_id WHERE o.id = ${orderId}`;
   if (!o) return null;
   const items = await tx`
@@ -111,7 +124,7 @@ export async function loadTrackedOrder(tx: Tx, orderId: string): Promise<Tracked
   return {
     number: o.number, status: o.status, fulfillment: o.fulfillment, createdAt: o.created_at, etaMinutes: o.eta_minutes,
     customerName: o.customer_name, customerPhone: o.customer_phone, areaName: o.area_name, street: o.street, streetNumber: o.street_number,
-    complement: o.complement, reference: o.reference, paymentMethod: o.payment_method, changeForCents: o.change_for_cents, notes: o.notes, cancelReason: o.cancel_reason,
+    complement: o.complement, reference: o.reference, paymentMethod: o.payment_method, pixPaid: o.pix_paid, changeForCents: o.change_for_cents, notes: o.notes, cancelReason: o.cancel_reason,
     subtotalCents: o.subtotal_cents, deliveryFeeCents: o.delivery_fee_cents, totalCents: o.total_cents, isTest: o.is_test,
     store: { name: o.s_name, slug: o.s_slug, whatsapp: o.s_whatsapp, primaryColor: o.s_color, timezone: o.s_tz },
     items: items.map(i => ({ name: i.name, sizeName: i.size_name, quantity: i.quantity, lineTotalCents: i.line_total_cents, notes: i.notes, options: i.options })),

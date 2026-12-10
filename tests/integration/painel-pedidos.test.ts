@@ -101,9 +101,9 @@ describe('painel de pedidos', () => {
     const s = await shop('painel-parado');
     const { orderId, number } = await place(s);
     const now = new Date();
-    expect(await withTenant(s.tenantId, tx => admin.pulse(tx, s.storeId, now))).toEqual({ novos: 1, parados: 0, ultimo: number });
+    expect(await withTenant(s.tenantId, tx => admin.pulse(tx, s.storeId, now))).toEqual({ novos: 1, parados: 0, ultimo: number, chegadas: 1 });
     const later = new Date(now.getTime() + 11 * 60_000);
-    expect(await withTenant(s.tenantId, tx => admin.pulse(tx, s.storeId, later))).toEqual({ novos: 1, parados: 1, ultimo: number });
+    expect(await withTenant(s.tenantId, tx => admin.pulse(tx, s.storeId, later))).toEqual({ novos: 1, parados: 1, ultimo: number, chegadas: 1 });
     await move(s, orderId, 'novo', 'confirmado');
     expect(await withTenant(s.tenantId, tx => admin.pulse(tx, s.storeId, later))).toMatchObject({ novos: 0, parados: 0 });
   });
@@ -118,7 +118,7 @@ describe('painel de pedidos', () => {
     await expect(withTenant(b.tenantId, tx => admin.changeStatus(tx, a.storeId, b.who, orderId, 'novo', 'confirmado'))).rejects.toThrow('não encontrado');
     await expect(withTenant(b.tenantId, tx => admin.cancelOrder(tx, b.storeId, b.who, orderId, 'novo', 'golpe'))).rejects.toThrow('não encontrado');
     expect(await withTenant(b.tenantId, tx => admin.listOrders(tx, a.storeId, 'abertos', TZ, new Date()))).toEqual([]);
-    expect(await withTenant(b.tenantId, tx => admin.pulse(tx, a.storeId, new Date()))).toEqual({ novos: 0, parados: 0, ultimo: 0 });
+    expect(await withTenant(b.tenantId, tx => admin.pulse(tx, a.storeId, new Date()))).toEqual({ novos: 0, parados: 0, ultimo: 0, chegadas: 0 });
     expect((await withTenant(a.tenantId, tx => admin.loadStoreOrder(tx, a.storeId, orderId)))!.status).toBe('novo');
   });
 

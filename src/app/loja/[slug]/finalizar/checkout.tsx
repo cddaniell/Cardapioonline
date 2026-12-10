@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Bike, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bike, Minus, Plus, QrCode, ShoppingBag, Trash2 } from 'lucide-react';
+import { PIX_MINUTES } from '@/lib/cpf';
 import type { PublicStore } from '@/server/storefront/service';
 import { formatCents, parseMoney } from '@/lib/money';
 import { priceCart, priceSelection } from '@/lib/cart';
@@ -27,7 +28,7 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
   const errRef = useRef<HTMLParagraphElement>(null);
   const [f, setF] = useState({
     name: '', phone: '', fulfillment: (store.delivery ? 'entrega' : 'retirada') as 'entrega' | 'retirada', areaId: '', street: '', streetNumber: '', complement: '', reference: '',
-    payment: (store.payments.pix ? 'pix' : store.payments.cash ? 'dinheiro' : 'cartao') as 'dinheiro' | 'cartao' | 'pix', needChange: false, changeFor: '', notes: '',
+    payment: (store.payments.pix ? 'pix' : store.payments.cash ? 'dinheiro' : 'cartao') as 'dinheiro' | 'cartao' | 'pix', needChange: false, changeFor: '', notes: '', pixNow: false, cpf: '',
   });
   useEffect(() => { setKey(crypto.randomUUID()); const c = loadCustomer(); setF(v => ({ ...v, ...Object.fromEntries(Object.entries(c).filter(([k, x]) => typeof x === 'string' && (k !== 'areaId' || store.areas.some(a => a.id === x)))) })); }, [store.areas]);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(x => ({ ...x, [k]: v }));
@@ -38,6 +39,7 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
   const fee = f.fulfillment === 'entrega' ? area?.feeCents ?? 0 : 0;
   const total = subtotal + fee;
   const canOrder = !status || status.kind === 'aberta';
+  const payNow = store.pixOnline && f.payment === 'pix' && f.pixNow;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -50,6 +52,7 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
         name: f.name, phone: f.phone.replace(/\D/g, ''), fulfillment: f.fulfillment, areaId: f.fulfillment === 'entrega' ? f.areaId || null : null,
         street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference,
         payment: f.payment, changeFor: f.payment === 'dinheiro' && f.needChange ? f.changeFor : '', notes: f.notes,
+        pixOnline: payNow, cpf: payNow ? f.cpf.replace(/\D/g, '') : '',
       });
       if (r.ok) {
         saveCustomer({ name: f.name, phone: f.phone, areaId: f.areaId, street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference });
@@ -149,8 +152,13 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
 
         <section aria-labelledby="h-pagar" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
           <h2 id="h-pagar" className="text-lg font-bold">Como vai pagar?</h2>
-          <p className="text-[15px] text-stone-600">O pagamento é feito na {f.fulfillment === 'entrega' ? 'entrega' : 'retirada'}.</p>
-          {store.payments.pix && <label className={radio}><input type="radio" name="payment" checked={f.payment === 'pix'} onChange={() => set('payment', 'pix')} className="size-6 accent-[var(--loja-destaque)]" />Pix</label>}
+          <p className="text-[15px] text-stone-600">{store.pixOnline ? 'Pague agora pelo Pix ou na ' : 'O pagamento é feito na '}{f.fulfillment === 'entrega' ? 'entrega' : 'retirada'}.</p>
+          {store.pixOnline && <label className={radio}><input type="radio" name="payment" data-testid="pix-agora" checked={payNow} onChange={() => setF(x => ({ ...x, payment: 'pix', pixNow: true }))} className="size-6 accent-[var(--loja-destaque)]" /><QrCode className="size-5" aria-hidden />Pix agora pelo celular</label>}
+          {payNow && (
+            <label className="block font-medium">CPF de quem vai pagar<input className={input} value={f.cpf} onChange={e => set('cpf', e.target.value)} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" maxLength={14} />{err('cpf')}
+              <span className="mt-1 block text-[15px] font-normal text-stone-600">O banco pede o CPF para gerar o Pix. Ele vai só para o banco, não fica guardado na loja. Você tem {PIX_MINUTES} minutos para pagar.</span></label>
+          )}
+          {store.payments.pix && <label className={radio}><input type="radio" name="payment" checked={f.payment === 'pix' && !payNow} onChange={() => setF(x => ({ ...x, payment: 'pix', pixNow: false }))} className="size-6 accent-[var(--loja-destaque)]" />{store.pixOnline ? `Pix na ${f.fulfillment === 'entrega' ? 'entrega' : 'retirada'}` : 'Pix'}</label>}
           {store.payments.cash && <label className={radio}><input type="radio" name="payment" checked={f.payment === 'dinheiro'} onChange={() => set('payment', 'dinheiro')} className="size-6 accent-[var(--loja-destaque)]" />Dinheiro</label>}
           {store.payments.card && <label className={radio}><input type="radio" name="payment" checked={f.payment === 'cartao'} onChange={() => set('payment', 'cartao')} className="size-6 accent-[var(--loja-destaque)]" />Cartão (maquininha)</label>}
           {f.payment === 'dinheiro' && (
@@ -175,7 +183,7 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
           {error && <p ref={errRef} role="alert" className="rounded-xl bg-red-50 px-4 py-2 font-medium text-red-800">{error}</p>}
           <button type="button" onClick={e => submit(e as unknown as React.FormEvent)} disabled={pending || !key || !canOrder}
             style={{ background: colors.primary, color: colors.onPrimary }} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-semibold disabled:opacity-60">
-            {pending ? 'Enviando…' : `Enviar pedido · ${formatCents(total)}`}
+            {pending ? (payNow ? 'Gerando o Pix…' : 'Enviando…') : `${payNow ? 'Pagar com Pix' : 'Enviar pedido'} · ${formatCents(total)}`}
           </button>
         </div>
       </div>

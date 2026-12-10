@@ -17,6 +17,7 @@ export function FeeTable({ lines, action }: { lines: FeeLine[]; action?: (l: Fee
   const note = (l: FeeLine) => (
     <>
       {l.exemptReason ? EXEMPT_LABEL[l.exemptReason] : l.mode === 'fixo' && l.rateBps != null ? pct(l.rateBps) : 'por faixa'}
+      {l.retainedCents > 0 && <span className="block font-medium text-emerald-700 dark:text-emerald-400" data-testid="taxa-retida">Já paga no Pix: {formatCents(l.retainedCents)} (abatida da fatura)</span>}
       {l.credit && <span className="block font-medium text-emerald-700 dark:text-emerald-400">Estornado: {formatCents(l.credit.amountCents)} ({l.credit.reason})</span>}
     </>
   );

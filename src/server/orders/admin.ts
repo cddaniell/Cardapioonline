@@ -20,6 +20,7 @@ export interface OrderRow {
   areaName: string | null; paymentMethod: 'dinheiro' | 'cartao' | 'pix'; totalCents: number; createdAt: Date; itemCount: number;
   /** Pedido de teste feito pela própria loja: não conta em vendas nem gera taxa. */
   isTest: boolean;
+  pixPaid: boolean;
 }
 
 /** Início e fim do dia de hoje no fuso da loja. */
@@ -35,15 +36,15 @@ export function dayBounds(now: Date, tz: string) {
 export async function listOrders(tx: Tx, storeId: string, view: 'abertos' | 'finalizados', tz: string, now: Date): Promise<OrderRow[]> {
   const { start, end } = dayBounds(now, tz);
   const rows = view === 'abertos'
-    ? await tx`SELECT o.*, (SELECT coalesce(sum(quantity), 0)::int FROM order_items i WHERE i.order_id = o.id AND i.store_id = o.store_id) AS item_count
-        FROM orders o WHERE o.store_id = ${storeId} AND o.status NOT IN ('concluido', 'cancelado')
+    ? await tx`SELECT o.*, (SELECT p.status = 'pago' FROM order_payments p WHERE p.order_id = o.id AND p.store_id = o.store_id) IS TRUE AS pix_paid, (SELECT coalesce(sum(quantity), 0)::int FROM order_items i WHERE i.order_id = o.id AND i.store_id = o.store_id) AS item_count
+        FROM orders o WHERE o.store_id = ${storeId} AND o.status NOT IN ('concluido', 'cancelado', 'aguardando_pagamento')
         ORDER BY (o.status = 'novo') DESC, o.created_at LIMIT 200`
-    : await tx`SELECT o.*, (SELECT coalesce(sum(quantity), 0)::int FROM order_items i WHERE i.order_id = o.id AND i.store_id = o.store_id) AS item_count
+    : await tx`SELECT o.*, (SELECT p.status = 'pago' FROM order_payments p WHERE p.order_id = o.id AND p.store_id = o.store_id) IS TRUE AS pix_paid, (SELECT coalesce(sum(quantity), 0)::int FROM order_items i WHERE i.order_id = o.id AND i.store_id = o.store_id) AS item_count
         FROM orders o WHERE o.store_id = ${storeId} AND o.status IN ('concluido', 'cancelado') AND o.created_at >= ${start} AND o.created_at < ${end}
         ORDER BY o.created_at DESC LIMIT 200`;
   return rows.map(o => ({
     id: o.id, number: o.number, status: o.status, fulfillment: o.fulfillment, customerName: o.customer_name, areaName: o.area_name,
-    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test,
+    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test, pixPaid: o.pix_paid,
   }));
 }
 
@@ -109,23 +110,35 @@ export async function daySummary(tx: Tx, storeId: string, tz: string, now: Date)
     SELECT count(*) FILTER (WHERE status <> 'cancelado')::int AS orders,
            coalesce(sum(total_cents) FILTER (WHERE status <> 'cancelado'), 0)::int AS total,
            count(*) FILTER (WHERE status = 'cancelado')::int AS canceled
-    FROM orders WHERE store_id = ${storeId} AND NOT is_test AND created_at >= ${start} AND created_at < ${end}`;
+    FROM orders WHERE store_id = ${storeId} AND NOT is_test AND status <> 'aguardando_pagamento' AND created_at >= ${start} AND created_at < ${end}`;
   const top = await tx<{ name: string; qty: number }[]>`
     SELECT i.name, sum(i.quantity)::int AS qty FROM order_items i JOIN orders o ON o.id = i.order_id AND o.store_id = i.store_id
-    WHERE o.store_id = ${storeId} AND NOT o.is_test AND o.status <> 'cancelado' AND o.created_at >= ${start} AND o.created_at < ${end}
+    WHERE o.store_id = ${storeId} AND NOT o.is_test AND o.status NOT IN ('cancelado', 'aguardando_pagamento') AND o.created_at >= ${start} AND o.created_at < ${end}
     GROUP BY i.name ORDER BY qty DESC, i.name LIMIT 5`;
   return { orders: r.orders as number, totalCents: r.total as number, averageCents: r.orders ? Math.round(r.total / r.orders) : 0, canceled: r.canceled as number, top };
 }
 
-/** Números para o aviso de pedido novo (consultado a cada poucos segundos pelo painel). */
+/**
+ * Números para o aviso de pedido novo (consultado a cada poucos segundos pelo painel).
+ * `chegadas` só cresce: conta cada vez que um pedido entra em "Recebido" — inclusive o Pix online,
+ * que entra quando o pagamento é confirmado (Etapa 6). `ultimo` é o número do pedido que chegou por último.
+ * "Parado" conta da criação do pedido; no Pix online, do pagamento.
+ */
 export async function pulse(tx: Tx, storeId: string, now: Date) {
   const staleBefore = new Date(now.getTime() - STALE_MINUTES * 60_000);
   const [r] = await tx`
-    SELECT count(*) FILTER (WHERE status = 'novo')::int AS novos,
-           count(*) FILTER (WHERE status = 'novo' AND created_at <= ${staleBefore})::int AS parados,
-           coalesce(max(number), 0)::int AS ultimo
-    FROM orders WHERE store_id = ${storeId}`;
-  return { novos: r.novos as number, parados: r.parados as number, ultimo: r.ultimo as number };
+    SELECT count(*)::int AS novos,
+           count(*) FILTER (WHERE coalesce(p.paid_at, o.created_at) <= ${staleBefore})::int AS parados
+    FROM orders o
+    -- Pix online: o tempo de espera conta a partir do pagamento (antes disso a loja nem via o pedido).
+    LEFT JOIN order_payments p ON p.order_id = o.id AND p.store_id = o.store_id
+    WHERE o.store_id = ${storeId} AND o.status = 'novo'`;
+  const [c] = await tx`
+    SELECT count(*)::int AS chegadas,
+           coalesce((SELECT o.number FROM order_status_history h JOIN orders o ON o.id = h.order_id AND o.store_id = h.store_id
+                     WHERE h.store_id = ${storeId} AND h.to_status = 'novo' ORDER BY h.created_at DESC, h.id DESC LIMIT 1), 0)::int AS ultimo
+    FROM order_status_history WHERE store_id = ${storeId} AND to_status = 'novo'`;
+  return { novos: r.novos as number, parados: r.parados as number, ultimo: c.ultimo as number, chegadas: c.chegadas as number };
 }
 
 /** Loja do tenant com o que o painel de pedidos precisa. */

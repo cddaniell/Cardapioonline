@@ -89,7 +89,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       <span className="inline-flex items-center gap-1">{o.fulfillment === 'entrega' ? <><Bike className="size-4" aria-hidden />Entrega · {o.areaName}</> : <><ShoppingBag className="size-4" aria-hidden />Retirada</>}</span>
                     </div>
                     <p className="text-sm text-stone-600 dark:text-stone-400">
-                      {o.itemCount} {o.itemCount === 1 ? 'item' : 'itens'} · <strong className="text-stone-900 dark:text-stone-100">{formatCents(o.totalCents)}</strong> · {PAYMENT_LABEL[o.paymentMethod]}
+                      {o.itemCount} {o.itemCount === 1 ? 'item' : 'itens'} · <strong className="text-stone-900 dark:text-stone-100">{formatCents(o.totalCents)}</strong> · {o.pixPaid ? <strong className="text-emerald-700 dark:text-emerald-300">Pix pago</strong> : PAYMENT_LABEL[o.paymentMethod]}
                     </p>
                     <p className={cn('text-sm', stale ? 'font-semibold text-amber-800 dark:text-amber-300' : 'text-stone-500')}>
                       Feito às {formatTime(o.createdAt, store.timezone)} ({orders.waitingLabel(o.createdAt, now)}){stale && ` · esperando há mais de ${STALE_MINUTES} min`}

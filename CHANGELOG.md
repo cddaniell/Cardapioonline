@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.10.0] — 2026-12-10 — Etapa 6: Pix online (Asaas)
+
+### Adicionado
+- Migration 0011: situação `aguardando_pagamento`, `store_payment_accounts`, `order_payments`, `payment_events` (RLS forçado, FK composta) e `order_platform_fees.retained_cents`.
+- `/dashboard/pagamentos` (Pix online): conectar a conta Asaas da loja, ligar/desligar, trocar a chave e desconectar.
+- Finalizar pedido: "Pix agora pelo celular" com CPF; acompanhamento com QR code, copia e cola, prazo de 30 min e "Já paguei" (atualiza sozinho a cada 5 s).
+- Aviso do Asaas em `/api/pagamentos/asaas/[hookId]` (token por loja, conferência na API, sem processamento duplo).
+- Painel: "Pix pago" na lista, no detalhe, na comanda e na mensagem do WhatsApp; "Devolver Pix ao cliente"; extrato mostra a taxa já retida no Pix.
+- Pix vencido cancela o pedido e apaga a cobrança; cancelar pedido pago devolve o Pix; taxa retida vira crédito na fatura.
+- `src/server/payments/asaas.ts`, `src/server/payments/pix.ts`, `src/lib/cpf.ts`, `invoiceTotals` em `src/lib/billing.ts`.
+- Testes: unitários (CPF, fatura com taxa retida), integração `tests/integration/pix.test.ts` e E2E `tests/e2e/pix.ts`, com um Asaas falso local (`tests/support/fake-asaas.ts`).
+
+### Alterado
+- O aviso de pedido novo conta as chegadas em "Recebido" (o Pix online entra quando é pago); "pedido parado" conta do pagamento no Pix online.
+- `runAction` não devolve ao navegador campos com `key`, `token` ou `secret` no nome.
+
 ## [0.9.0] — 2026-12-10 — Etapa 7: primeiras lojas
 
 ### Adicionado

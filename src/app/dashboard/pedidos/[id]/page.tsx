@@ -15,7 +15,8 @@ import { formatCents } from '@/lib/money';
 import { formatTime } from '@/lib/hours';
 import { isFinal, isStale, nextStatuses, ORDER_STATUS, PAYMENT_LABEL, STALE_MINUTES, statusMessage, statusTone } from '@/lib/order-status';
 import { formatPhone, whatsappLink } from '@/lib/text';
-import { CancelForm, NotifyCustomer, StatusButton } from '../ui';
+import { CancelForm, NotifyCustomer, RefundPixForm, StatusButton } from '../ui';
+import { orderPix, PIX_STATUS } from '@/server/payments/pix';
 
 export const metadata: Metadata = { title: 'Pedido' };
 export const dynamic = 'force-dynamic';
@@ -27,9 +28,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   }
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
-  const { store, o } = await withTenant(access.tenantId, async tx => {
+  const { store, o, pix } = await withTenant(access.tenantId, async tx => {
     const store = await orders.storeForOrders(tx);
-    return { store, o: await orders.loadStoreOrder(tx, store.id, id.data) };
+    const o = await orders.loadStoreOrder(tx, store.id, id.data);
+    return { store, o, pix: o ? await orderPix(tx, o.id) : null };
   });
   if (!o) notFound();
 
@@ -108,6 +110,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 <Printer className="size-5" aria-hidden />Imprimir pedido
               </a>
             )}
+            {o.status === 'aguardando_pagamento' && <p className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900 dark:bg-amber-950 dark:text-amber-200" data-testid="aguardando-pix">O cliente ainda não pagou o Pix. O pedido entra na fila (e toca o alarme) assim que o pagamento cair. Se não pagar em 30 minutos, é cancelado sozinho.</p>}
+            {o.status === 'cancelado' && pix?.status === 'pago' && can(access, 'pedidos.cancelar') && (
+              <div className="space-y-2 rounded-lg bg-red-50 p-3 dark:bg-red-950">
+                <p className="text-sm font-medium text-red-900 dark:text-red-200">Este pedido foi pago por Pix e o dinheiro ainda não voltou para o cliente.</p>
+                <RefundPixForm id={o.id} />
+              </div>
+            )}
             {canCancel && <CancelForm id={o.id} seen={o.status} />}
           </Card>
 
@@ -121,7 +130,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               ) : <p className="flex gap-2"><ShoppingBag className="size-5" aria-hidden /><strong>Retirada na loja</strong></p>}
             </div>
             <div className="border-t border-stone-200 pt-2 dark:border-stone-800">
-              <p><strong>Pagamento:</strong> {PAYMENT_LABEL[o.paymentMethod]} na {o.fulfillment === 'entrega' ? 'entrega' : 'retirada'}</p>
+              {pix ? (
+                <p data-testid="pix-status"><strong>Pagamento:</strong> Pix online · <Badge tone={pix.status === 'pago' ? 'success' : pix.status === 'pendente' || pix.status === 'criando' ? 'warning' : 'neutral'}>{PIX_STATUS[pix.status]}</Badge>
+                  {pix.paidAt && <span className="block text-sm text-stone-600 dark:text-stone-400">Pago às {formatTime(pix.paidAt, tz)}. Não cobre de novo na {o.fulfillment === 'entrega' ? 'entrega' : 'retirada'}.</span>}
+                  {pix.splitFeeCents > 0 && pix.status === 'pago' && <span className="block text-sm text-stone-600 dark:text-stone-400">Taxa da plataforma ({formatCents(pix.splitFeeCents)}) já separada no Pix e abatida da fatura.</span>}
+                </p>
+              ) : <p><strong>Pagamento:</strong> {PAYMENT_LABEL[o.paymentMethod]} na {o.fulfillment === 'entrega' ? 'entrega' : 'retirada'}</p>}
               {o.paymentMethod === 'dinheiro' && (change !== null && change > 0
                 ? <p className="font-semibold text-amber-800 dark:text-amber-300">Levar troco de {formatCents(change)} (cliente paga com {formatCents(o.changeForCents!)})</p>
                 : <p>Sem troco.</p>)}
