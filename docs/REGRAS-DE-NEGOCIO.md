@@ -18,10 +18,14 @@
 - Só **pedidos concluídos** feitos pelo **cardápio online** (canal `online`) geram taxa. Pedidos de balcão (`pdv`) e de mesas (`mesa`) **não pagam taxa**.
 - **Sem teto mensal** no perfil padrão (decisão atual; o teto continua disponível por perfil).
 - Pedido parado sem conclusão: a loja é avisada e o caso aparece no admin. **Não há cobrança automática** de pedido parado.
-- Só **pedidos concluídos** geram taxa. Cancelados e reembolsados não pagam; cancelamento após a fatura gera crédito na fatura seguinte.
+- Só **pedidos concluídos** geram taxa. Cancelados não pagam. Pedido concluído não pode ser cancelado no painel; se a taxa precisar ser devolvida (pedido de teste, engano), o superadministrador **estorna** com motivo e o valor vira crédito na fatura seguinte.
 - A taxa é **congelada no pedido** (perfil, percentual e valor) no momento da conclusão: mudar o perfil depois não altera pedidos antigos.
 - **Isenções**: `cortesia` não paga; `teste` não paga até `trial_ends_at`.
-- **Cobrança**: fatura mensal com extrato pedido a pedido (Etapa 5). Pedidos pagos por Pix online poderão ter a taxa retida por split no provedor (Etapa 6; Asaas ou Mercado Pago, a definir); pedido com taxa retida não entra de novo na fatura.
+- **Mês da taxa**: o mês da conclusão no fuso da loja. Faixas e teto somam só pedidos com taxa (não os isentos).
+- **Fatura**: uma por estabelecimento e mês, fechada pelo superadministrador a partir do dia 2 do mês seguinte (fuso de São Paulo), em ordem de meses. Fechar de novo não duplica. Vencimento: 7 dias após o fechamento. Valor = taxas − créditos; crédito maior que as taxas sobra para a próxima fatura (fatura "Sem valor a pagar").
+- **Pagamento**: por enquanto registrado manualmente no admin (sem cobrança real). Fatura vencida aparece como "Vencida" no admin e na loja, mas **não** muda a situação da assinatura automaticamente.
+- **Alertas de fuga de taxa** (só avisam): pedidos online abertos há mais de 24 h; 30% ou mais de cancelamentos com pelo menos 5 pedidos em 30 dias.
+- **Cobrança**: fatura mensal com extrato pedido a pedido (Etapa 5, entregue). Pedidos pagos por Pix online poderão ter a taxa retida por split no provedor (Etapa 6; Asaas ou Mercado Pago, a definir); pedido com taxa retida não entra de novo na fatura.
 - **Atraso**: `inadimplente` → **7 dias de carência** após o vencimento; depois, restrito: recursos bloqueados no servidor e publicação impedida; só "Taxas e cobrança" segue acessível.
 - Toda criação/alteração de perfil e atribuição a um estabelecimento fica na auditoria.
 

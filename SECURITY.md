@@ -12,6 +12,7 @@
 | Rate limiting | Cadastro, login (por e-mail e por IP), recuperação de senha, MFA, criação de loja e pedido online (por IP e por telefone) |
 | Pedido online | Preço, adicionais, taxa e total recalculados no servidor; total divergente não grava; chave de envio contra duplicidade; loja travada na numeração; link de acompanhamento assinado com HMAC (`APP_ENCRYPTION_KEY`), sem expor telefone |
 | Painel de pedidos | Loja vem da sessão; cada ação confere permissão própria (ver, avançar, cancelar); pedido travado na mudança e situação conferida (sem sobrescrever o que outra pessoa fez); pedido de outra loja responde 404 no detalhe e na impressão; consulta de aviso só devolve números |
+| Taxas e faturas | Taxa calculada no servidor na conclusão e congelada por trigger (nem a plataforma altera o valor); RLS: loja só lê faturas e créditos e não altera taxas; fechar mês, pagar e estornar só superadmin com MFA, com auditoria; fatura única por mês (sem duplicar) |
 | CSRF | Server Actions do Next.js validam a origem da requisição; cookies SameSite=Lax |
 | XSS | React escapa a saída; os únicos `dangerouslySetInnerHTML` são o SVG do QR Code gerado no servidor e o script fixo de tema |
 | SQL Injection | Todas as consultas parametrizadas (`postgres.js` com template tags) |

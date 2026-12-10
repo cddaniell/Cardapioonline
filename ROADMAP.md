@@ -64,7 +64,15 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
   - [x] Pedido parado (sem confirmar há 10 min): faixa em todo o painel, destaque na lista e som a cada minuto. Nada é cobrado.
   - [x] Permissões: ver, mudar situação e cancelar são separadas (atendente não cancela; cozinha só vê).
   - [x] Testes: transições, corrida, cancelamento, resumo, pedido parado, papéis, isolamento entre lojas e E2E em tela de celular.
-- **Etapa 5 — Taxa e fatura**: `order_platform_fees` congelada na conclusão (uma por pedido), trava por loja, extrato e fatura mensal idempotente, crédito de estorno, alertas de fuga de taxa no admin. Sem cobrança real.
+- **Etapa 5 — Taxa e fatura** ✅ (sem cobrança real)
+  - [x] Migration 0009: `order_platform_fees` (uma por pedido, valores congelados por trigger), `platform_invoices` (uma por estabelecimento e mês), `platform_fee_credits` (estorno).
+  - [x] Taxa gravada na conclusão do pedido online, com cópia do perfil; cortesia e teste registram taxa zero com o motivo; balcão, mesa e cancelado não geram taxa.
+  - [x] Trava por estabelecimento: pedidos concluídos ao mesmo tempo usam o acumulado certo nas faixas e no teto.
+  - [x] Loja: extrato do mês pedido a pedido, faturas, crédito pendente.
+  - [x] Admin: fechar mês (idempotente, só depois do dia 2 do mês seguinte, em ordem), registrar pagamento manual, estornar taxa com motivo, extrato por estabelecimento.
+  - [x] Alertas de possível fuga de taxa: pedidos abertos há mais de 24 h e cancelamento alto (≥ 30% com 5+ pedidos em 30 dias). Só avisam.
+  - [x] RLS: a loja lê; só a plataforma grava faturas e créditos; ninguém altera o valor de uma taxa gravada.
+  - [x] Testes: cálculo, congelamento, cortesia, corrida com faixas, fechamento repetido, estorno com sobra de crédito, RLS, isolamento e E2E.
 - **Etapa 6 — Pix online**: só depois da escolha do provedor; split da taxa, webhook validado e idempotente, devolução. Ambiente de teste.
 - **Etapa 7 — Primeiras lojas**: primeiros passos no painel, pedido de teste, loja de demonstração, cartaz com QR Code, pedidos de LGPD, indicadores de ativação no admin.
 

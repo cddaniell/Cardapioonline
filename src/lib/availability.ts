@@ -12,7 +12,7 @@ export const AVAILABLE = {
   /** Etapa 4: painel de pedidos com som, etapas, impressão e resumo do dia. */
   painelPedidos: true,
   /** Etapa 5: taxa congelada por pedido, extrato e fatura mensal. */
-  faturaTaxas: false,
+  faturaTaxas: true,
   /** Etapa 6: Pix online com split da taxa. */
   pixOnline: false,
   /** Depois das primeiras lojas vendendo: PDV, cozinha, estoque, financeiro. */

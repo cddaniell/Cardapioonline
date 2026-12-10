@@ -2,6 +2,7 @@ import type { Tx } from '../db';
 import { AppError } from '../errors';
 import { audit } from '../audit';
 import { loadTrackedOrder } from './checkout';
+import { freezeOrderFee } from '../billing/fees';
 import { localDate, zonedToUtc } from '@/lib/hours';
 import { isFinal, nextStatuses, STALE_MINUTES, type OrderStatus } from '@/lib/order-status';
 
@@ -62,8 +63,9 @@ export async function loadStoreOrder(tx: Tx, storeId: string, id: string) {
 
 /** Trava o pedido e confere se ele ainda está na situação que a pessoa viu na tela. */
 async function lockOrder(tx: Tx, storeId: string, id: string, seen: OrderStatus) {
-  const [o] = await tx<{ id: string; number: number; status: OrderStatus; fulfillment: 'entrega' | 'retirada' }[]>`
-    SELECT id, number, status, fulfillment FROM orders WHERE id = ${id} AND store_id = ${storeId} FOR UPDATE`;
+  const [o] = await tx<{ id: string; number: number; status: OrderStatus; fulfillment: 'entrega' | 'retirada'; channel: string; subtotal_cents: number; total_cents: number; timezone: string }[]>`
+    SELECT o.id, o.number, o.status, o.fulfillment, o.channel, o.subtotal_cents, o.total_cents, s.timezone
+    FROM orders o JOIN stores s ON s.id = o.store_id WHERE o.id = ${id} AND o.store_id = ${storeId} FOR UPDATE OF o`;
   if (!o) throw notFound();
   if (o.status !== seen) throw changed();
   return o;
@@ -76,6 +78,11 @@ export async function changeStatus(tx: Tx, storeId: string, a: Actor, id: string
   await tx`UPDATE orders SET status = ${to} WHERE id = ${id} AND store_id = ${storeId}`;
   await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, actor_user_id)
     VALUES (${a.tenantId}, ${storeId}, ${id}, ${o.status}, ${to}, ${a.userId})`;
+  // Pedido online concluído: a taxa da plataforma é calculada agora e fica congelada (Etapa 5).
+  if (to === 'concluido') {
+    await freezeOrderFee(tx, { tenantId: a.tenantId, storeId, orderId: id, orderNumber: o.number, channel: o.channel,
+      subtotalCents: o.subtotal_cents, totalCents: o.total_cents, timezone: o.timezone, now: new Date() });
+  }
   await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'pedido.status_alterado', targetType: 'order', targetId: id, metadata: { numero: o.number, de: o.status, para: to }, ip: a.ip });
   return { number: o.number, status: to };
 }
