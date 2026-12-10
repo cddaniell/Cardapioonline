@@ -3,7 +3,9 @@
  * Ao entregar uma etapa, troque o valor para `true` (e atualize ROADMAP.md e CHANGELOG.md).
  */
 export const AVAILABLE = {
-  /** Etapa 1–2: categorias, produtos, fotos, adicionais, pizza, vitrine completa, horários e entrega por bairro. */
+  /** Etapa 1 (entregue): cadastro de categorias, produtos, fotos, tamanhos, adicionais e pizza no painel. */
+  cadastroCardapio: true,
+  /** Etapa 2: vitrine completa para o cliente, horários e entrega por bairro. */
   cardapio: false,
   /** Etapa 3: carrinho, checkout sem conta, pedido gravado e enviado ao WhatsApp, acompanhamento por link. */
   pedidos: false,

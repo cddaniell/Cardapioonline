@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0] — 2026-12-10 — Etapa 1: cadastro do cardápio
+
+### Adicionado
+- Migration 0006: categorias, produtos, tamanhos, grupos de adicionais, opções, vínculo produto–grupo e fotos, com RLS forçado e FKs compostas.
+- `/dashboard/cardapio`: lista por categoria pensada para o celular, com esgotado a um toque, destacar, ordenar, duplicar, arquivar e restaurar; categorias em gaveta (criar, editar, ocultar, ordenar, arquivar).
+- Cadastro de produto com foto, preço único ou tamanhos, adicionais e destaque.
+- `/dashboard/cardapio/adicionais`: grupos reutilizáveis com mínimo, máximo e preço por opção.
+- Pizza: categoria de sabores (até 4) e regra de preço do meio a meio (mais caro ou média).
+- Upload de fotos com conferência do tipo real, limite de 8 MB, remoção de metadados e versões WebP (1200 px e 400 px); armazenamento no banco ou no Cloudflare R2 (`S3_*`); rota `/midia/...`.
+- Auditoria de alteração de preço com valor anterior e novo.
+- Testes: isolamento entre lojas em todas as tabelas do cardápio, permissões, preços, adicionais, duplicar, arquivar, ordenar, fotos; E2E `tests/e2e/cardapio.ts` em tela de celular.
+
 ## [0.3.0] — 2026-12-10 — Etapa 0: pronto para lançar
 
 ### Adicionado

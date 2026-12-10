@@ -14,7 +14,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'pedidos', label: 'Pedidos', href: '/dashboard/pedidos', icon: 'ClipboardList', permission: 'pedidos.visualizar', phase: 2 },
   { key: 'pdv', label: 'PDV', href: '/dashboard/pdv', icon: 'MonitorSmartphone', permission: 'pedidos.criar', feature: 'pdv', phase: 3 },
   { key: 'cozinha', label: 'Cozinha', href: '/dashboard/cozinha', icon: 'ChefHat', permission: 'cozinha.operar', feature: 'cozinha', phase: 3 },
-  { key: 'cardapio', label: 'Cardápio', href: '/dashboard/cardapio', icon: 'BookOpen', permission: 'cardapio.visualizar', phase: 2 },
+  { key: 'cardapio', label: 'Cardápio', href: '/dashboard/cardapio', icon: 'BookOpen', permission: 'cardapio.visualizar', phase: 1 },
   { key: 'estoque', label: 'Estoque', href: '/dashboard/estoque', icon: 'Boxes', permission: 'estoque.visualizar', feature: 'estoque', phase: 3 },
   { key: 'compras', label: 'Compras e fornecedores', href: '/dashboard/compras', icon: 'Truck', permission: 'estoque.gerenciar', feature: 'estoque', phase: 3 },
   { key: 'clientes', label: 'Clientes e CRM', href: '/dashboard/clientes', icon: 'Users', permission: 'clientes.visualizar', phase: 5 },

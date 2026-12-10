@@ -20,6 +20,9 @@
 | `/admin`, `/admin/estabelecimentos`, `/admin/auditoria` | Superadmin | papel de plataforma + MFA | Fase 1 |
 | `/admin/comissoes` | Superadmin | + MFA (edição só superadmin) | Fase 1 |
 | `/admin/erros` | Superadmin | + MFA | Etapa 0 |
+| `/dashboard/cardapio` (produtos, `?ver=arquivados`), `/dashboard/cardapio/produto/novo`, `/dashboard/cardapio/produto/[id]` | Estabelecimento | `cardapio.visualizar` para ver; `cardapio.editar` para editar; `precos.alterar` para preços | Etapa 1 |
+| `/dashboard/cardapio/adicionais`, `/novo`, `/[id]` | Estabelecimento | idem | Etapa 1 |
+| `/midia/[...key]` | Público | chave aleatória; só fotos | Etapa 1 |
 | `/admin/faturas`, `/suporte`, `/configuracoes` | Superadmin | + MFA | Fase 2 |
 | `/admin/financeiro`, `/relatorios` | Superadmin | + MFA | Fase 4 |
 | `/api/health` | Infra | Público | Fase 1 |

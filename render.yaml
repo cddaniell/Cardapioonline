@@ -35,6 +35,17 @@ services:
         sync: false
       - key: PLATFORM_CLAIM_TOKEN
         sync: false
+      # Fotos no Cloudflare R2 (opcional). Vazias = fotos guardadas no banco. Ver docs/PRODUCAO.md.
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_PUBLIC_URL
+        sync: false
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
 
