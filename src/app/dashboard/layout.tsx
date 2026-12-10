@@ -21,7 +21,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div className="flex min-h-dvh">
       <Sidebar items={items} title={<Logo name={brand.nome} href="/dashboard" />}
-        footer={<p className="text-xs text-stone-500">{access.roleName}</p>} />
+        footer={<div className="space-y-2">
+          {user.platformRole && <a href="/admin" className="flex h-9 items-center justify-center rounded-lg bg-stone-900 text-sm font-medium text-white dark:bg-white dark:text-stone-900">Admin da plataforma</a>}
+          <p className="text-xs text-stone-500">{access.roleName}</p>
+        </div>} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-stone-200 bg-white/90 pl-16 pr-4 backdrop-blur lg:pl-6 dark:border-stone-800 dark:bg-stone-900/90">
           {memberships.length > 1 ? (
