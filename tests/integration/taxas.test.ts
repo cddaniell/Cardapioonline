@@ -110,9 +110,10 @@ describe('taxa por pedido', () => {
       await withTenant(s.tenantId, tx => admin.changeStatus(tx, s.storeId, s.who, id, from, to));
     }
     await Promise.all(ids.map(id => withTenant(s.tenantId, tx => admin.changeStatus(tx, s.storeId, s.who, id, 'saiu_entrega', 'concluido'))));
-    const rows = await withTenant(s.tenantId, tx => tx`SELECT fee_cents FROM order_platform_fees WHERE tenant_id = ${s.tenantId} ORDER BY created_at`);
-    // 0→60: 6,00 | 60→120: 4,00 + 0,40 | 120→180: 1,20  = 11,60 em qualquer ordem
-    expect(rows.map(r => Number(r.fee_cents))).toEqual([600, 440, 120]);
+    const rows = await withTenant(s.tenantId, tx => tx`SELECT fee_cents FROM order_platform_fees WHERE tenant_id = ${s.tenantId}`);
+    // 0→60: 6,00 | 60→120: 4,00 + 0,40 | 120→180: 1,20 = 11,60. A ordem de conclusão varia; sem a trava,
+    // dois pedidos veriam o mesmo acumulado e pagariam 6,00 cada.
+    expect(rows.map(r => Number(r.fee_cents)).sort((x, y) => y - x)).toEqual([600, 440, 120]);
   });
 
   it('a loja não altera a taxa, não grava fatura e não vê a taxa de outra loja', async () => {
