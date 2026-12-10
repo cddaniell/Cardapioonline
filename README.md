@@ -45,7 +45,7 @@ E2E_BASE_URL=http://localhost:3000 E2E_SERVER_LOG=caminho/do/log npm run test:e2
 ```
 
 ## Deploy no Render
-`render.yaml` cria o app e um PostgreSQL no plano gratuito. No Render: **New → Blueprint** → este repositório → **Apply**. As migrations rodam a cada início. Depois, promova seu usuário a superadmin pelo **Shell** do serviço com `npm run admin:promote -- seu@email.com`.
+`render.yaml` cria o app e um PostgreSQL no plano gratuito. No Render: **New → Blueprint** → este repositório → **Apply**. As migrations rodam a cada início. Para virar superadmin: crie sua conta no site, coloque seu e-mail na variável `SUPERADMIN_EMAILS` do serviço e reinicie (no plano gratuito não há Shell; em planos pagos também dá para usar `npm run admin:promote -- seu@email.com`).
 
 O plano gratuito serve só para testes: o app hiberna e o banco gratuito do Render expira. Para produção, veja `docs/CUSTOS.md`.
 
