@@ -6,12 +6,14 @@ import { platformMetrics } from '@/server/admin/service';
 import { openErrorCount } from '@/server/monitoring';
 import { emailDeliveryActive } from '@/server/mailer';
 import Link from 'next/link';
+import { billingMetrics, feeAlerts } from '@/server/billing/fees';
+import { formatCents } from '@/lib/money';
 
 export const metadata: Metadata = { title: 'Admin' };
 
 export default async function AdminHome() {
   await requirePlatformAdmin(['superadmin', 'suporte']);
-  const [m, errors] = await Promise.all([withPlatform(platformMetrics), openErrorCount(24)]);
+  const [m, errors, b, alerts] = await Promise.all([withPlatform(platformMetrics), openErrorCount(24), withPlatform(tx => billingMetrics(tx)), withPlatform(async tx => (await feeAlerts(tx)).length)]);
   const mailOn = emailDeliveryActive();
   return (
     <>
@@ -36,9 +38,14 @@ export default async function AdminHome() {
           <Link href="/admin/erros" className="text-brand-700 underline dark:text-brand-300">Ver erros do sistema</Link>
         </div>
       </Card>
-      <Card className="mt-6 text-sm text-stone-600 dark:text-stone-400">
-        Receita de taxas, volume de pedidos e valor em atraso entram quando os pedidos e as faturas de taxas (fase 2) estiverem gravando transações reais.
-      </Card>
+      <h2 className="mb-3 mt-8 text-lg font-semibold">Taxas</h2>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Taxas do mês corrente" value={formatCents(b.monthFeesCents)} hint={`${b.monthOrders} pedidos com taxa`} />
+        <Stat label="Faturas em aberto" value={formatCents(b.openCents)} />
+        <Stat label="Faturas vencidas" value={formatCents(b.overdueCents)} hint={`${b.overdueCount} fatura(s)`} />
+        <Stat label="Alertas de taxa" value={alerts} />
+      </div>
+      <p className="mt-3 text-sm"><Link href="/admin/faturas" className="text-brand-700 underline dark:text-brand-300">Abrir faturas e alertas</Link></p>
     </>
   );
 }

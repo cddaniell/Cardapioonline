@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0] — 2026-12-10 — Etapa 5: taxa por pedido e fatura mensal
+
+### Adicionado
+- Migration 0009: `order_platform_fees`, `platform_invoices`, `platform_fee_credits` (RLS forçado; loja só lê faturas e créditos; trigger congela a taxa).
+- Taxa calculada e congelada quando o pedido online é concluído (`src/server/billing/fees.ts`), com trava por estabelecimento.
+- `/dashboard/cobranca`: extrato do mês pedido a pedido, faturas e crédito pendente (cartões no celular).
+- `/admin/faturas`: fechar mês, faturas em aberto/pagas, registrar pagamento, alertas de fuga de taxa; `/admin/faturas/[tenantId]`: extrato e estorno.
+- Visão geral do admin com taxas do mês, em aberto, vencidas e alertas.
+- `src/lib/billing.ts` (mês, conta da fatura, vencimento) e testes unitários, de integração e E2E `tests/e2e/taxas.ts`.
+
+### Alterado
+- Site: "fatura mensal com extrato" deixa de ser "Em breve".
+
 ## [0.7.0] — 2026-12-10 — Etapa 4: painel de pedidos
 
 ### Adicionado

@@ -107,6 +107,23 @@ erDiagram
 - Todas com `tenant_id`, `store_id`, FK composta, índice e RLS `ENABLE` + `FORCE`.
 - Etapa 4 (sem migration nova): o painel muda `status` com a linha travada (`FOR UPDATE`) e conferência da situação vista; cada mudança grava `order_status_history` (com `actor_user_id` e `reason` no cancelamento) e `audit_logs` (`pedido.status_alterado`, `pedido.cancelado`, sem texto livre). `orders_status_idx` (parcial, pedidos abertos) atende a lista e o aviso.
 
+### Taxas e faturas (migration 0009)
+
+```mermaid
+erDiagram
+  orders ||--o| order_platform_fees : "uma taxa por pedido (na conclusão)"
+  platform_invoices ||--o{ order_platform_fees : "fatura do mês"
+  order_platform_fees ||--o| platform_fee_credits : "estorno"
+  platform_invoices ||--o{ platform_fee_credits : "crédito descontado"
+  tenants ||--o{ platform_invoices : "uma por mês"
+```
+
+- `order_platform_fees`: `order_id` único; `month` (1º dia, fuso da loja); `base_cents`, `fee_cents`, `profile_snapshot` (cópia do perfil), `exempt_reason` (`cortesia` | `teste` | `sem_taxa`, com taxa zero). Trigger `order_platform_fees_frozen`: só `invoice_id` pode mudar, e uma vez só.
+- `platform_invoices`: única por (`tenant_id`, `month`); `total_cents − carry_out_cents = fees_cents − credits_cents` (CHECK); `status` `a_pagar` | `paga` | `zerada` coerente com valor e `paid_at` (CHECK).
+- `platform_fee_credits`: no máximo um por taxa; `invoice_id` preenchido quando o crédito é descontado.
+- RLS forçado nas três: a loja **lê** as suas; a loja só **insere** taxa (ao concluir o pedido); faturas e créditos só a plataforma grava.
+- Trava: `pg_advisory_xact_lock(hashtext('taxa:' || tenant_id))` no cálculo da taxa e no fechamento.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid
