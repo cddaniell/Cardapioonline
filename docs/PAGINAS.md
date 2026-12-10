@@ -19,6 +19,7 @@
 | `/admin/mfa` | Superadmin | papel de plataforma | Fase 1 |
 | `/admin`, `/admin/estabelecimentos`, `/admin/auditoria` | Superadmin | papel de plataforma + MFA | Fase 1 |
 | `/admin/comissoes` | Superadmin | + MFA (edição só superadmin) | Fase 1 |
+| `/admin/erros` | Superadmin | + MFA | Etapa 0 |
 | `/admin/faturas`, `/suporte`, `/configuracoes` | Superadmin | + MFA | Fase 2 |
 | `/admin/financeiro`, `/relatorios` | Superadmin | + MFA | Fase 4 |
 | `/api/health` | Infra | Público | Fase 1 |

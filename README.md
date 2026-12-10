@@ -29,7 +29,7 @@ npm run db:seed                     # opcional: loja de demonstração (dados fi
 npm run dev                         # http://localhost:3000
 ```
 
-Com `MAIL_DRIVER=console`, os links de confirmação e de redefinição de senha aparecem no terminal.
+Com `MAIL_DRIVER=console` e `MAIL_LOG_LINKS=1` (já no `.env.example`), os links de confirmação e de redefinição de senha aparecem no terminal. Em produção os links nunca vão para o log; para ligar o envio real, veja `docs/PRODUCAO.md`.
 
 ### Primeiro superadministrador
 1. Crie uma conta normal em `/cadastro`.
@@ -52,7 +52,7 @@ O plano gratuito serve só para testes: o app hiberna e o banco gratuito do Rend
 ## Integrações aguardando ativação
 | Integração | Situação | Para ativar |
 |---|---|---|
-| E-mail (Resend) | Código pronto | `MAIL_DRIVER=resend`, `RESEND_API_KEY`, `MAIL_FROM` com domínio verificado |
+| E-mail (Resend) | Código pronto; desligado até configurar | `MAIL_DRIVER=resend`, `RESEND_API_KEY`, `MAIL_FROM` com domínio verificado (ver `docs/PRODUCAO.md`) |
 | Pagamentos (Asaas / Mercado Pago) | Fase 2 | Conta no provedor e chaves de API |
 | WhatsApp Business Cloud API | Fase 6 | Conta Meta Business por estabelecimento |
 

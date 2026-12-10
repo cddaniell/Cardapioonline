@@ -1,0 +1,77 @@
+# Produção: e-mail, banco com backup e erros
+
+Guia para quem administra a plataforma no Render. Nada aqui exige mexer no código.
+
+## 1. Ligar o envio de e-mails (Resend)
+
+Enquanto o envio estiver desligado:
+- o lojista **publica a loja sem confirmar o e-mail** (ninguém fica travado);
+- a recuperação de senha mostra "ainda não está disponível";
+- nenhum link secreto é escrito no log.
+
+Quando o envio for ligado, a confirmação passa a ser exigida **só para publicar a loja**. Cadastro, criação da loja e configurações continuam livres. Lojas já publicadas continuam no ar.
+
+Passo a passo:
+1. Crie uma conta em resend.com (o plano gratuito envia até 3.000 e-mails por mês).
+2. Em **Domains**, adicione o seu domínio (ex.: `seudominio.com.br`) e copie os registros DNS que o Resend mostrar para o painel onde o domínio foi comprado (Registro.br, Hostinger etc.). Espere o status ficar **Verified**.
+   - Sem domínio próprio, o Resend só envia para o e-mail da sua própria conta. Serve para teste, não para lojistas.
+3. Em **API Keys**, crie uma chave com permissão "Sending access". **Não cole a chave no chat nem em arquivos.**
+4. No Render, abra o serviço web → **Environment** e preencha:
+   - `MAIL_DRIVER` = `resend`
+   - `RESEND_API_KEY` = a chave criada no passo 3
+   - `MAIL_FROM` = `Cardápio Online <nao-responda@seudominio.com.br>` (o domínio precisa ser o verificado)
+   - `APP_URL` = o endereço público do site (ex.: `https://seudominio.com.br` ou `https://cardapioonline-q06k.onrender.com`)
+5. Salve. O Render reinicia o serviço sozinho.
+6. Confira em **Admin → Visão geral**: "Envio de e-mails: **ativo**". Crie uma conta de teste e veja se o e-mail chega (olhe também o spam).
+
+Para desligar de novo, apague `RESEND_API_KEY` (ou volte `MAIL_DRIVER` para `console`).
+
+> `MAIL_LOG_LINKS=1` existe só para desenvolvimento e para o teste automático (CI). Ela é ignorada no Render e em qualquer endereço que não seja `localhost`.
+
+## 2. Banco de dados com backup diário
+
+O PostgreSQL **gratuito** do Render **expira** (o atual vence em 08/01/2027) e **não tem backup**. Antes de receber a primeira loja real, migre para um plano pago.
+
+### 2.1 Criar o banco novo
+1. Render → **New → PostgreSQL**. Região: a mesma do serviço web (Oregon). Versão: **16**. Plano: **Basic-256mb** ou superior (tem backup diário e recuperação para um ponto no tempo).
+2. Espere ficar **Available** e copie a **Internal Database URL**.
+
+### 2.2 Copiar os dados do banco gratuito
+No seu computador (com PostgreSQL 16 instalado) ou no **Shell** do Render:
+```bash
+# 1) Coloque o site em manutenção: suspenda o serviço web (Settings → Suspend) para ninguém gravar durante a cópia.
+# 2) Exporte do banco antigo (External Database URL do banco gratuito):
+pg_dump --format=custom --no-owner --no-privileges "URL_EXTERNA_DO_BANCO_ANTIGO" -f cardapio.dump
+# 3) Importe no banco novo (External Database URL do banco novo):
+pg_restore --no-owner --no-privileges --dbname "URL_EXTERNA_DO_BANCO_NOVO" cardapio.dump
+```
+3. No serviço web → **Environment**, troque `DATABASE_URL` pela **Internal Database URL** do banco novo e retome o serviço (Resume).
+4. Confira: login funciona, as lojas aparecem em **Admin → Estabelecimentos** e `/api/health` responde `ok`.
+5. Guarde o arquivo `cardapio.dump` em local seguro por 30 dias e então apague-o (ele tem dados pessoais).
+6. Só depois de uma semana funcionando, apague o banco gratuito.
+
+### 2.3 Testar a restauração (faça a cada 3 meses)
+Backup que nunca foi restaurado não é backup.
+1. No banco pago → **Recovery** → crie uma restauração para um horário de ontem. O Render cria um **banco novo**, sem mexer no original.
+2. Conecte nele com `psql` e confira contagens: `SELECT count(*) FROM tenants; SELECT count(*) FROM users; SELECT max(created_at) FROM audit_logs;`
+3. Anote a data do teste e o resultado. Apague o banco de teste para não pagar por ele.
+
+### 2.4 Serviço web
+O plano gratuito do serviço web "dorme" após 15 minutos sem acesso e demora até 1 minuto para acordar. Para lojas reais, use o plano **Starter** (não dorme). Ver `docs/CUSTOS.md`.
+
+## 3. Monitoramento de erros
+
+Já funciona, sem serviço externo e sem custo:
+- Todo erro do servidor (página, rota, ação ou envio de e-mail) é gravado na tabela `app_errors`.
+- Antes de gravar, o texto é limpo: e-mails, telefones, CPFs, links e tokens viram `[email]`, `[numero]`, `[cpf]`, `[url]`, `[token]`. Nome e endereço de clientes nunca entram na mensagem.
+- Erros iguais são agrupados e contados.
+- Veja em **Admin → Erros do sistema**. A visão geral mostra quantos erros houve nas últimas 24 horas.
+
+Se no futuro quiser alertas por e-mail ou celular (ex.: Sentry), dá para ligar sem mudar esta regra de privacidade.
+
+## 4. Checklist antes da primeira loja real
+- [ ] Envio de e-mail ativo (seção 1) e testado.
+- [ ] Banco pago com backup (seção 2) e restauração testada.
+- [ ] Serviço web no plano Starter.
+- [ ] `APP_URL` com o endereço definitivo.
+- [ ] Termos e política de privacidade revisados por advogado.

@@ -21,7 +21,7 @@ export function ProfileForm({ initial, onDone }: { initial?: ProfileFormValues; 
     <form action={action} className="group space-y-4" noValidate>
       {v.id && <input type="hidden" name="id" value={v.id} />}
       <FormMessage state={state} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Nome do perfil" name="name" defaultValue={v.name} state={state} required placeholder="Ex.: Padrão, Rede, Promocional" />
         <Field label="Descrição interna (opcional)" name="description" defaultValue={v.description} state={state} />
       </div>
@@ -57,7 +57,7 @@ export function ProfileForm({ initial, onDone }: { initial?: ProfileFormValues; 
           </div>
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Field label="Mínimo por pedido (R$)" name="minFee" inputMode="decimal" defaultValue={v.minFee} placeholder="opcional" state={state} />
         <Field label="Máximo por pedido (R$)" name="maxFee" inputMode="decimal" defaultValue={v.maxFee} placeholder="opcional" state={state} />
         <Field label="Teto por mês (R$)" name="monthlyCap" inputMode="decimal" defaultValue={v.monthlyCap} placeholder="opcional" state={state} />

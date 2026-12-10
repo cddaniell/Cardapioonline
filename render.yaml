@@ -21,8 +21,20 @@ services:
       # E-mails (separados por vírgula) promovidos a superadmin no início, se já tiverem conta.
       - key: SUPERADMIN_EMAILS
         sync: false
+      # E-mail pelo Resend. Enquanto RESEND_API_KEY e MAIL_FROM estiverem vazias, nada é enviado
+      # e a confirmação de e-mail NÃO é exigida para publicar (ver docs/PRODUCAO.md).
       - key: MAIL_DRIVER
-        value: console
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      # Ex.: Cardápio Online <nao-responda@seudominio.com.br> (domínio verificado no Resend)
+      - key: MAIL_FROM
+        sync: false
+      # Endereço público do site (links dos e-mails e QR Codes). Ex.: https://seudominio.com.br
+      - key: APP_URL
+        sync: false
+      - key: PLATFORM_CLAIM_TOKEN
+        sync: false
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
 

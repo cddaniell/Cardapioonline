@@ -19,6 +19,9 @@
 | Cabeçalhos | HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy |
 | Segredos | Somente em variáveis de ambiente do servidor; nenhuma chave em código cliente |
 | Logs | Sem dados pessoais desnecessários; erros inesperados viram mensagem genérica para o usuário |
+| Links de e-mail | Nunca vão para o log em produção. Só com `MAIL_LOG_LINKS=1` em `localhost` (desenvolvimento e CI); ignorado no Render |
+| Monitoramento de erros | Tabela `app_errors` (só a plataforma lê, RLS forçado); mensagens limpas de e-mail, telefone, CPF, links e tokens antes de gravar; erros agrupados; tela `/admin/erros` |
+| Confirmação de e-mail | Exigida para publicar só quando o envio está ativo (`emailDeliveryActive`), para não travar contas sem e-mail configurado |
 
 ## Pendente (com fase)
 
@@ -27,8 +30,8 @@
 - Webhooks: assinatura HMAC do provedor, idempotência por `(provider, external_id)`, rejeição de replays antigos (fase 2).
 - Acesso assistido de suporte com justificativa, prazo e aviso ao estabelecimento (fase 2).
 - Convite de funcionários e troca de senha logada (fase 3).
-- Monitoramento de erros (Sentry ou equivalente) e alertas (fase 2).
-- Backups testados com restauração periódica (antes do lançamento comercial).
+- Alertas de erro por e-mail ou celular (o registro de erros já existe; ver abaixo).
+- Backups testados com restauração periódica (antes do lançamento comercial; passo a passo em `docs/PRODUCAO.md`).
 
 ## LGPD
 

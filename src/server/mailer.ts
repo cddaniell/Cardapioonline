@@ -1,28 +1,65 @@
 /**
- * Envio de e-mail. MAIL_DRIVER=console (padrão em desenvolvimento) escreve no log do servidor.
- * MAIL_DRIVER=resend usa a API HTTP do Resend — AGUARDA ATIVAÇÃO: requer RESEND_API_KEY e MAIL_FROM.
+ * Envio de e-mail.
+ *
+ * MAIL_DRIVER=resend   envia pela API do Resend (precisa de RESEND_API_KEY e MAIL_FROM).
+ * MAIL_DRIVER=console  não envia. Escreve no log só o assunto. Destinatário e links
+ *                      (confirmação, nova senha) só aparecem com MAIL_LOG_LINKS=1 e o app
+ *                      em endereço local (localhost), para desenvolvimento e CI.
+ *                      Em produção o link nunca vai para o log.
+ *
+ * A confirmação de e-mail só é exigida quando existe uma forma real de receber o link
+ * (`emailDeliveryActive`). Enquanto o envio não estiver configurado, ninguém fica travado
+ * esperando um e-mail que não vai chegar.
  */
 export interface Mail { to: string; subject: string; text: string }
+
+export class MailNotConfiguredError extends Error {
+  constructor() { super('Envio de e-mail não configurado.'); this.name = 'MailNotConfiguredError'; }
+}
+
+type Env = Record<string, string | undefined>;
+
+export const appUrl = (env: Env = process.env) => (env.APP_URL ?? env.RENDER_EXTERNAL_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+
+const isLocalUrl = (url: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(url);
+
+/** Links só vão para o log quando pedido explicitamente E o app roda em endereço local (nunca no Render). */
+export function mayLogLinks(env: Env = process.env): boolean {
+  return env.MAIL_LOG_LINKS === '1' && !env.RENDER && isLocalUrl(appUrl(env));
+}
+
+export function resendConfigured(env: Env = process.env): boolean {
+  return env.MAIL_DRIVER === 'resend' && !!env.RESEND_API_KEY?.trim() && !!env.MAIL_FROM?.trim();
+}
+
+/** Há uma forma real de o usuário receber o link? Só então a confirmação de e-mail é exigida. */
+export function emailDeliveryActive(env: Env = process.env): boolean {
+  return resendConfigured(env) || ((env.MAIL_DRIVER ?? 'console') === 'console' && mayLogLinks(env));
+}
+
+/** Remove URLs do texto (para log). */
+export const redactLinks = (text: string) => text.replace(/https?:\/\/\S+/g, '[link oculto]');
 
 export async function sendMail(mail: Mail): Promise<void> {
   const driver = process.env.MAIL_DRIVER ?? 'console';
   if (driver === 'console') {
-    if (process.env.NODE_ENV === 'production') console.warn('[mailer] MAIL_DRIVER=console em produção: e-mails não estão sendo enviados.');
+    if (!mayLogLinks()) {
+      console.info(`[mailer] e-mail não enviado (envio não configurado): assunto="${mail.subject}"`);
+      throw new MailNotConfiguredError();
+    }
     console.info(`[mailer] para=${mail.to} assunto="${mail.subject}"\n${mail.text}`);
     return;
   }
   if (driver === 'resend') {
-    const key = process.env.RESEND_API_KEY, from = process.env.MAIL_FROM;
-    if (!key || !from) throw new Error('Resend aguardando ativação: defina RESEND_API_KEY e MAIL_FROM.');
+    if (!resendConfigured()) throw new MailNotConfiguredError();
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, text: mail.text }),
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.MAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.text }),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`Falha no envio de e-mail (HTTP ${res.status}).`);
     return;
   }
   throw new Error(`MAIL_DRIVER desconhecido: ${driver}`);
 }
-
-export const appUrl = () => (process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:3000').replace(/\/$/, '');

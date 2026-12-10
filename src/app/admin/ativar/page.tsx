@@ -14,7 +14,7 @@ export default async function ClaimPage({ searchParams }: { searchParams: Promis
   if (user.platformRole) redirect('/admin');
   const brand = await getBrand();
   return (
-    <main className="grid min-h-dvh place-items-center px-4 py-10">
+    <main className="grid min-h-dvh grid-cols-1 place-items-center px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 dark:border-stone-800 dark:bg-stone-900">
         <div className="mb-6"><Logo name={brand.nome} /></div>
         <h1 className="text-xl font-semibold">Ativar administrador da plataforma</h1>

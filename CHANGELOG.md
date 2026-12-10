@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0] — 2026-12-10 — Etapa 0: pronto para lançar
+
+### Adicionado
+- Envio de e-mail pelo Resend preparado no `render.yaml` (`MAIL_DRIVER=resend`, `RESEND_API_KEY`, `MAIL_FROM`, `APP_URL` preenchidas no painel do Render).
+- Monitoramento de erros sem dados pessoais: tabela `app_errors` (migration 0005), gancho `onRequestError`, registro nas ações e no envio de e-mail, página `/admin/erros` e contagem na visão geral do admin.
+- Status do envio de e-mail na visão geral do admin.
+- `docs/PRODUCAO.md`: ligar o e-mail, migrar para banco com backup diário e testar a restauração.
+- Ícone, imagem principal e imagem de compartilhamento (WhatsApp) da plataforma; ilustrações para as próximas etapas em `public/img/ilustracoes`.
+- Selo "Em breve" controlado por `src/lib/availability.ts`.
+
+### Alterado
+- A confirmação de e-mail só é exigida para publicar quando o envio está ativo. Com o envio desligado, a loja publica normalmente e a faixa de confirmação não aparece.
+- O modo `console` não escreve mais destinatário nem links no log, exceto com `MAIL_LOG_LINKS=1` em `localhost` (desenvolvimento e CI).
+- Falha no envio do e-mail de confirmação mostra mensagem clara e botão "Tentar enviar de novo".
+- Recuperação de senha avisa quando o envio de e-mail ainda não está disponível.
+- Página inicial, perguntas frequentes, `/precos` e `/funcionalidades` ajustadas: o que não funciona aparece como "Em breve"; PDV e mesas não pagam taxa; sem teto mensal.
+- Telas centralizadas (login, cadastro, onboarding, MFA) não estouram a largura no celular; botões não quebram linha.
+
 ## [0.2.0] — 2026-12-09 — Cobrança por percentual
 
 ### Adicionado

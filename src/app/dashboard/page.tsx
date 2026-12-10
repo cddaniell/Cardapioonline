@@ -10,6 +10,7 @@ import { can } from '@/server/authz/access';
 import { tenantBilling } from '@/server/billing/service';
 import { describeProfile } from '@/server/billing/commission';
 import { ShareTools } from './share';
+import { emailDeliveryActive } from '@/server/mailer';
 import { PublishToggle } from './publish';
 
 export const metadata: Metadata = { title: 'Visão geral' };
@@ -25,7 +26,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title={welcome ? 'Estabelecimento criado' : 'Visão geral'} description={access.tenantName} />
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {await Promise.all(stores.map(async s => {
             const url = `${origin}/loja/${s.slug}`;
@@ -64,7 +65,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
             <ol className="mt-3 space-y-2 text-sm">
               <Step done label="Conta criada" />
               <Step done label="Estabelecimento cadastrado" />
-              <Step done={user.emailVerified} label="E-mail confirmado" />
+              {(user.emailVerified || emailDeliveryActive()) && <Step done={user.emailVerified} label="E-mail confirmado" />}
               <Step done={stores.some(s => s.is_published)} label="Cardápio publicado" />
             </ol>
           </Card>

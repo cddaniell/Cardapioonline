@@ -59,6 +59,10 @@ erDiagram
 
 Percentuais em **basis points** (1 bp = 0,01%; 5% = 500). `plans` ficou só com o pacote interno `completo` (todos os recursos); os planos de mensalidade foram removidos. `subscriptions` passou a ser o registro de cobrança do estabelecimento (status e perfil de taxa).
 
+### Monitoramento de erros (migration 0005)
+
+`app_errors`: um registro por tipo de erro (`fingerprint` único = origem + rota + tipo + mensagem limpa), com `occurrences`, `first_seen`, `last_seen` e `resolved_at`. Sem `tenant_id`: é dado da plataforma, com RLS `platform_only` (o escopo de tenant não lê nem grava). Mensagens e rotas são limpas antes de gravar (`src/server/monitoring.ts`).
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

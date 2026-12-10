@@ -42,6 +42,6 @@ jobs:
       - name: Teste ponta a ponta
         run: |
           npx playwright install --with-deps chromium
-          MAIL_DRIVER=console PORT=3100 npm start > server.log 2>&1 &
+          MAIL_DRIVER=console MAIL_LOG_LINKS=1 APP_URL=http://localhost:3100 PORT=3100 npm start > server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:3100/api/health && break; sleep 1; done
           E2E_BASE_URL=http://localhost:3100 E2E_SERVER_LOG=server.log npm run test:e2e

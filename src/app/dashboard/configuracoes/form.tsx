@@ -25,7 +25,7 @@ export function StoreSettingsForm({ store }: { store: StoreRow }) {
             className="block w-full rounded-lg border-0 px-3 py-2 ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-brand-500 dark:bg-stone-900 dark:ring-stone-700" />
           {state?.fields?.description && <p className="mt-1 text-sm text-red-600">{state.fields.description}</p>}
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Field label="WhatsApp de atendimento" name="whatsapp" type="tel" defaultValue={v('whatsapp')} state={state} required />
           <Field label="Telefone comercial" name="phone" type="tel" defaultValue={v('phone')} state={state} />
           <Field label="Instagram" name="instagram" defaultValue={v('instagram')} placeholder="@minhaloja" state={state} />
@@ -33,7 +33,7 @@ export function StoreSettingsForm({ store }: { store: StoreRow }) {
       </section>
       <section className="space-y-4">
         <h2 className="font-semibold">Endereço</h2>
-        <div className="grid gap-4 sm:grid-cols-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
           <Field className="sm:col-span-2" label="CEP" name="postalCode" inputMode="numeric" defaultValue={v('postal_code')} state={state} />
           <Field className="sm:col-span-4" label="Rua" name="street" defaultValue={v('street')} state={state} />
           <Field className="sm:col-span-2" label="Número" name="number" defaultValue={v('number')} state={state} />
