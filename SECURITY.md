@@ -9,7 +9,8 @@
 | Enumeração de contas | Login gasta o mesmo tempo com e sem conta; recuperação de senha responde igual nos dois casos |
 | Tokens de e-mail | Uso único, com hash no banco, validade de 24 h (verificação) e 30 min (redefinição) |
 | MFA | TOTP (RFC 6238) obrigatório para superadmin e suporte; segredo cifrado com AES-256-GCM (`APP_ENCRYPTION_KEY`); verificação marcada por sessão |
-| Rate limiting | Cadastro, login (por e-mail e por IP), recuperação de senha, MFA e criação de loja |
+| Rate limiting | Cadastro, login (por e-mail e por IP), recuperação de senha, MFA, criação de loja e pedido online (por IP e por telefone) |
+| Pedido online | Preço, adicionais, taxa e total recalculados no servidor; total divergente não grava; chave de envio contra duplicidade; loja travada na numeração; link de acompanhamento assinado com HMAC (`APP_ENCRYPTION_KEY`), sem expor telefone |
 | CSRF | Server Actions do Next.js validam a origem da requisição; cookies SameSite=Lax |
 | XSS | React escapa a saída; os únicos `dangerouslySetInnerHTML` são o SVG do QR Code gerado no servidor e o script fixo de tema |
 | SQL Injection | Todas as consultas parametrizadas (`postgres.js` com template tags) |

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0] — 2026-12-10 — Etapa 3: carrinho, pedido e WhatsApp
+
+### Adicionado
+- Migration 0008: `orders`, `order_items`, `order_item_options`, `order_status_history` (RLS forçado, FKs compostas) e `stores.order_seq`.
+- Tela do produto com escolhas (tamanho, sabores da pizza, adicionais com mínimo e máximo, quantidade, observação) e carrinho guardado no celular.
+- `/loja/[slug]/finalizar`: pedido sem conta, entrega por bairro ou retirada, pagamento e troco.
+- `/pedido/[token]`: acompanhamento por link assinado, com botão para enviar o pedido no WhatsApp da loja.
+- `src/lib/cart.ts`: regra única de preço (celular e servidor); `src/server/orders`: gravação, idempotência, numeração e link.
+- Testes: unitários do carrinho e da mensagem; integração dos pedidos; E2E `tests/e2e/pedido.ts`.
+
+### Alterado
+- A vitrine troca "Pedir pelo WhatsApp" pelo carrinho; o WhatsApp da loja continua disponível para dúvidas.
+
 ## [0.5.0] — 2026-12-10 — Etapa 2: vitrine, horários e entrega
 
 ### Adicionado

@@ -1,0 +1,21 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { withPlatform } from '@/server/db';
+import { loadStorefront } from '@/server/storefront/service';
+import { SLUG_PATTERN } from '@/lib/slug';
+import { readableOn, textOn } from '@/lib/color';
+import { stateLabel } from '@/lib/hours';
+import { Checkout } from './checkout';
+
+export const metadata: Metadata = { title: 'Finalizar pedido', robots: { index: false } };
+
+export default async function CheckoutPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  if (!SLUG_PATTERN.test(slug)) notFound();
+  const store = await withPlatform(tx => loadStorefront(tx, slug, null));
+  if (!store) notFound();
+  const now = new Date();
+  const status = store.status ? { kind: store.status.state, ...stateLabel(store.status, now, store.timezone) } : null;
+  const colors = { primary: store.primaryColor, onPrimary: textOn(store.primaryColor), accent: readableOn(store.primaryColor) };
+  return <Checkout store={store} colors={colors} status={status} />;
+}

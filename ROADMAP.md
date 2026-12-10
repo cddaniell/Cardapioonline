@@ -44,7 +44,15 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
   - [x] Vitrine: situação aberta/fechada/pausada, busca sem acento, categorias fixas no topo, destaques, esgotado, detalhe com tamanhos e adicionais, bairros e horários, cores legíveis, imagem própria ao compartilhar, botão do WhatsApp.
   - [x] Endereço das fotos sem o id interno da loja (`/midia/<id-da-foto>-g.webp`).
   - [x] Testes: regra de horário (fuso, madrugada, encavalado), isolamento entre lojas, e teste no navegador em tela de celular.
-- **Etapa 3 — Carrinho, checkout e WhatsApp**: pedido sem conta, validação e recálculo no servidor, idempotência, número sequencial por loja, canal do pedido, WhatsApp com mensagem pronta, acompanhamento por link, limite contra pedidos falsos.
+- **Etapa 3 — Carrinho, checkout e WhatsApp** ✅
+  - [x] Carrinho no celular do cliente: tamanho, pizza com vários sabores, adicionais com mínimo e máximo, quantidade, observação; preço ao vivo.
+  - [x] Finalizar sem conta: nome, WhatsApp, entrega (bairro, endereço) ou retirada, pagamento e troco; dados guardados só no aparelho.
+  - [x] Servidor recalcula tudo com o cardápio do banco; total diferente do que o cliente viu → nada é gravado e o carrinho é atualizado.
+  - [x] Loja fechada ou pausada não recebe pedido; pagamento e entrega conferidos com a configuração da loja.
+  - [x] Número sequencial por loja, cópia de nome e preço, histórico de status, canal `online`; toque duplo não duplica (chave de envio).
+  - [x] Limite de pedidos por IP e por telefone.
+  - [x] Acompanhamento por link assinado (HMAC) que se atualiza sozinho; mensagem pronta para o WhatsApp da loja.
+  - [x] Testes: preço (adicionais, pizza, mínimo), preço adulterado, idempotência, loja fechada, isolamento e E2E em tela de celular.
 - **Etapa 4 — Painel de pedidos**: etapas com transições válidas, som, atualização periódica, proteção contra edição simultânea, impressão 58/80 mm, resumo do dia, alerta de pedido parado.
 - **Etapa 5 — Taxa e fatura**: `order_platform_fees` congelada na conclusão (uma por pedido), trava por loja, extrato e fatura mensal idempotente, crédito de estorno, alertas de fuga de taxa no admin. Sem cobrança real.
 - **Etapa 6 — Pix online**: só depois da escolha do provedor; split da taxa, webhook validado e idempotente, devolução. Ambiente de teste.

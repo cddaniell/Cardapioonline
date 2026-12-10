@@ -1,7 +1,11 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Bike, Clock, AtSign, CreditCard, MapPin, MessageCircle, Search, ShoppingBag, Store, X } from 'lucide-react';
-import type { PublicProduct, PublicStore } from '@/server/storefront/service';
+import type { PublicCategory, PublicProduct, PublicStore } from '@/server/storefront/service';
+import { priceSelection } from '@/lib/cart';
+import { ProductSheet } from './product-sheet';
+import { useCart } from './cart';
 import { formatCents } from '@/lib/money';
 import { fold, whatsappLink } from '@/lib/text';
 import { WEEKDAYS } from '@/lib/hours';
@@ -16,12 +20,19 @@ type Status = { kind: 'aberta' | 'fechada' | 'pausada'; title: string; detail: s
 const priceLabel = (p: PublicProduct) => p.sizes.length
   ? `a partir de ${formatCents(Math.min(...p.sizes.map(s => s.priceCents)))}`
   : formatCents(p.priceCents);
-const choiceLabel = (min: number, max: number) =>
-  min === 0 ? (max === 1 ? 'Opcional · escolha 1' : `Opcional · até ${max}`) : min === max ? `Obrigatório · escolha ${min}` : `Obrigatório · de ${min} a ${max}`;
 
 export function Vitrine({ store, colors, status }: { store: PublicStore; colors: Colors; status: Status }) {
   const [q, setQ] = useState('');
-  const [open, setOpen] = useState<PublicProduct | null>(null);
+  const [open, setOpen] = useState<{ product: PublicProduct; category: PublicCategory } | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const cart = useCart(store.slug);
+  const cartCount = cart.lines.reduce((n, l) => n + l.quantity, 0);
+  const cartTotal = cart.lines.reduce((n, l) => { const r = priceSelection(store, l); return n + (r.ok ? r.value.lineCents : 0); }, 0);
+  // Sem horário cadastrado (status null) a loja recebe pedidos; fechada ou pausada, não.
+  const canOrder = !store.preview && (!status || status.kind === 'aberta');
+  const closedReason = store.preview ? 'Prévia: os pedidos começam quando o cardápio for publicado.'
+    : status?.kind === 'pausada' ? 'A loja pausou os pedidos agora. Tente daqui a pouco.'
+    : status?.kind === 'fechada' ? `A loja está fechada agora. ${status.detail}.` : null;
   const dialog = useRef<HTMLDialogElement>(null);
   const style = { '--loja': colors.primary, '--loja-texto': colors.onPrimary, '--loja-destaque': colors.accent } as React.CSSProperties;
 
@@ -33,7 +44,10 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
   const minFee = store.areas.length ? Math.min(...store.areas.map(a => a.feeCents)) : null;
   const etas = store.areas.map(a => a.etaMinutes);
 
-  function show(p: PublicProduct) { setOpen(p); dialog.current?.showModal(); }
+  function show(p: PublicProduct) {
+    const category = store.categories.find(c => c.products.some(x => x.id === p.id))!;
+    setOpen({ product: p, category }); dialog.current?.showModal();
+  }
   function hide() { dialog.current?.close(); }
 
   const statusTone = status?.kind === 'aberta' ? 'bg-emerald-600 text-white' : status?.kind === 'pausada' ? 'bg-amber-400 text-stone-950' : 'bg-stone-800 text-white';
@@ -156,54 +170,32 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
         <StoreInfo store={store} />
       </main>
 
-      {store.whatsapp && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur">
-          <a href={whatsappLink(store.whatsapp, `Olá, ${store.name}! Vi o cardápio e quero fazer um pedido.`)} target="_blank" rel="noopener noreferrer"
-            style={{ background: colors.primary, color: colors.onPrimary }} className="mx-auto flex h-14 max-w-3xl items-center justify-center gap-2 rounded-2xl text-lg font-semibold">
-            <MessageCircle className="size-6" aria-hidden />Pedir pelo WhatsApp
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur">
+        {added && <p role="status" className="mx-auto mb-2 max-w-3xl rounded-xl bg-emerald-600 px-4 py-2 text-center font-medium text-white">{added}</p>}
+        {cartCount > 0 ? (
+          <Link href={`/loja/${store.slug}/finalizar`} style={{ background: colors.primary, color: colors.onPrimary }}
+            className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 rounded-2xl px-5 text-lg font-semibold">
+            <span className="flex items-center gap-2"><ShoppingBag className="size-6" aria-hidden />Ver carrinho ({cartCount})</span>
+            <span>{formatCents(cartTotal)}</span>
+          </Link>
+        ) : store.whatsapp ? (
+          <a href={whatsappLink(store.whatsapp, `Olá, ${store.name}! Tenho uma dúvida sobre o cardápio.`)} target="_blank" rel="noopener noreferrer"
+            className="mx-auto flex h-14 max-w-3xl items-center justify-center gap-2 rounded-2xl text-lg font-semibold ring-1 ring-stone-300">
+            <MessageCircle className="size-6" aria-hidden />Falar com a loja no WhatsApp
           </a>
-        </div>
-      )}
+        ) : null}
+      </div>
 
       <dialog ref={dialog} onClose={() => setOpen(null)} aria-labelledby="produto-nome"
         className="m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-3xl p-0 backdrop:bg-black/50 sm:m-auto sm:max-w-lg sm:rounded-3xl">
         {open && (
-          <div className="pb-4">
+          <div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {open.imageLargeUrl && <img src={open.imageLargeUrl} alt={open.name} className="max-h-80 w-full object-cover" />}
+            {open.product.imageLargeUrl && <img src={open.product.imageLargeUrl} alt={open.product.name} className="max-h-72 w-full object-cover" />}
             <button onClick={hide} aria-label="Fechar" className="absolute right-3 top-3 grid size-12 place-items-center rounded-full bg-white/95 text-stone-900 shadow-md"><X className="size-6" aria-hidden /></button>
-            <div className="space-y-4 px-5 pt-5">
-              <div>
-                <h2 id="produto-nome" className="pr-12 text-2xl font-bold">{open.name}</h2>
-                {open.description && <p className="mt-2 text-stone-700">{open.description}</p>}
-                {!open.sizes.length && <p className="mt-3 text-xl font-bold text-[var(--loja-destaque)]">{formatCents(open.priceCents)}</p>}
-                {!open.available && <p className="mt-3 rounded-xl bg-stone-100 px-4 py-3 font-medium">Esgotado no momento.</p>}
-              </div>
-              {open.sizes.length > 0 && (
-                <section>
-                  <h3 className="font-bold">Tamanhos</h3>
-                  <ul className="mt-2 divide-y divide-stone-200 rounded-xl ring-1 ring-stone-200">
-                    {open.sizes.map(s => <li key={s.name} className="flex justify-between px-4 py-3"><span>{s.name}</span><span className="font-semibold">{formatCents(s.priceCents)}</span></li>)}
-                  </ul>
-                </section>
-              )}
-              {open.groups.map(g => (
-                <section key={g.name}>
-                  <h3 className="font-bold">{g.name}</h3>
-                  <p className="text-sm text-stone-600">{choiceLabel(g.min, g.max)}</p>
-                  <ul className="mt-2 divide-y divide-stone-200 rounded-xl ring-1 ring-stone-200">
-                    {g.items.map(i => <li key={i.name} className="flex justify-between px-4 py-3"><span>{i.name}</span><span className="font-semibold">{i.priceCents ? `+ ${formatCents(i.priceCents)}` : 'grátis'}</span></li>)}
-                  </ul>
-                </section>
-              ))}
-              {store.whatsapp && open.available && (
-                <a href={whatsappLink(store.whatsapp, `Olá, ${store.name}! Quero pedir: ${open.name}.`)} target="_blank" rel="noopener noreferrer"
-                  style={{ background: colors.primary, color: colors.onPrimary }} className="flex h-14 items-center justify-center gap-2 rounded-2xl text-lg font-semibold">
-                  <MessageCircle className="size-6" aria-hidden />Pedir este pelo WhatsApp
-                </a>
-              )}
-              <button onClick={hide} className="h-12 w-full rounded-2xl font-medium ring-1 ring-stone-300">Voltar ao cardápio</button>
-            </div>
+            <ProductSheet key={open.product.id} store={store} product={open.product} category={open.category} colors={colors}
+              canOrder={canOrder} closedReason={closedReason} onClose={hide}
+              onAdd={sel => { cart.add(sel); hide(); setAdded(`${open.product.name} foi para o carrinho.`); setTimeout(() => setAdded(null), 2500); }} />
           </div>
         )}
       </dialog>
