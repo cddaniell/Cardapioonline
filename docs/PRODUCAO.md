@@ -59,7 +59,22 @@ Backup que nunca foi restaurado não é backup.
 ### 2.4 Serviço web
 O plano gratuito do serviço web "dorme" após 15 minutos sem acesso e demora até 1 minuto para acordar. Para lojas reais, use o plano **Starter** (não dorme). Ver `docs/CUSTOS.md`.
 
-## 3. Monitoramento de erros
+## 3. Fotos dos produtos (Cloudflare R2)
+
+Sem configuração, as fotos ficam **no próprio banco** e funcionam normalmente. Cada foto ocupa cerca de 60 KB (já reduzida e sem metadados). Isso serve para as primeiras lojas, mas o banco gratuito tem só 1 GB.
+
+Quando houver várias lojas, ligue o Cloudflare R2 (10 GB grátis, sem custo de download):
+1. Crie uma conta em cloudflare.com → **R2** → **Create bucket** (ex.: `cardapio-fotos`).
+2. No bucket → **Settings** → **Public access**: ligue um domínio próprio (ex.: `fotos.seudominio.com.br`) ou o endereço `r2.dev`.
+3. **R2 → Manage API tokens → Create token** com permissão "Object Read & Write" só neste bucket.
+4. No Render → **Environment** (nunca no chat):
+   - `S3_ENDPOINT` = `https://<ID-DA-CONTA>.r2.cloudflarestorage.com`
+   - `S3_BUCKET` = `cardapio-fotos`
+   - `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY` = os dados do token
+   - `S3_PUBLIC_URL` = o endereço público do passo 2
+5. As fotos novas passam a ir para o R2, em pasta por estabelecimento (`t/<id>/...`). As antigas continuam sendo servidas pelo banco.
+
+## 4. Monitoramento de erros
 
 Já funciona, sem serviço externo e sem custo:
 - Todo erro do servidor (página, rota, ação ou envio de e-mail) é gravado na tabela `app_errors`.
@@ -69,7 +84,7 @@ Já funciona, sem serviço externo e sem custo:
 
 Se no futuro quiser alertas por e-mail ou celular (ex.: Sentry), dá para ligar sem mudar esta regra de privacidade.
 
-## 4. Checklist antes da primeira loja real
+## 5. Checklist antes da primeira loja real
 - [ ] Envio de e-mail ativo (seção 1) e testado.
 - [ ] Banco pago com backup (seção 2) e restauração testada.
 - [ ] Serviço web no plano Starter.

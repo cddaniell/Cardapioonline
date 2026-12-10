@@ -21,7 +21,7 @@ Objetivo: uma loja real vende pelo sistema de ponta a ponta. Cada etapa é um br
 
 Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV e mesas não pagam taxa**; **sem teto mensal**; provedor de Pix a definir (Asaas ou Mercado Pago); domínio e remetente de e-mail a definir; pedido parado gera aviso para a loja e alerta no admin, sem cobrança automática.
 
-- **Etapa 0 — Corrigir o que impede o lançamento** ✅ (aguardando aprovação)
+- **Etapa 0 — Corrigir o que impede o lançamento** ✅
   - [x] E-mail pelo Resend preparado; sem envio ativo, a confirmação de e-mail não é exigida (ninguém fica travado).
   - [x] Nenhum link secreto no log de produção (`MAIL_LOG_LINKS` só em localhost/CI).
   - [x] Falha no envio mostra mensagem clara e botão de reenviar.
@@ -29,7 +29,13 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
   - [x] `docs/PRODUCAO.md`: ligar o e-mail, migrar para banco com backup e testar a restauração.
   - [x] Site com "Em breve" no que ainda não funciona; preços conforme as decisões do dono.
   - [ ] Depende do dono: conta e domínio no Resend; banco pago no Render.
-- **Etapa 1 — Cadastro do cardápio**: categorias, produtos, tamanhos, adicionais, pizza (meio a meio e bordas), fotos em storage S3 (Cloudflare R2) por tenant, duplicar produto, esgotado a um toque, arquivar em vez de apagar, auditoria de preço.
+- **Etapa 1 — Cadastro do cardápio** ✅
+  - [x] Categorias (criar, editar, ordenar, ocultar) e produtos (nome, descrição, preço, foto, categoria, ordem, destaque, esgotado a um toque).
+  - [x] Tamanhos com preço próprio; grupos de adicionais reutilizáveis com mínimo e máximo; pizza com até 4 sabores, regra maior ou média, borda como adicional.
+  - [x] Fotos: tipo real, 8 MB, sem metadados, WebP leve; banco ou Cloudflare R2, pasta por tenant.
+  - [x] Duplicar, arquivar e restaurar; alteração de preço exige `precos.alterar` e vai para a auditoria.
+  - [x] Teste no navegador em tela de celular: 10 produtos com foto e adicionais; outra loja não vê nem altera.
+  - [ ] Depende do dono (opcional): conta no Cloudflare R2.
 - **Etapa 2 — Vitrine, horários e entrega**: vitrine completa e acessível, horários com vários turnos, madrugada, datas especiais e fuso por loja, pausa de pedidos, entrega e retirada com taxa por bairro, pedido mínimo e prazo.
 - **Etapa 3 — Carrinho, checkout e WhatsApp**: pedido sem conta, validação e recálculo no servidor, idempotência, número sequencial por loja, canal do pedido, WhatsApp com mensagem pronta, acompanhamento por link, limite contra pedidos falsos.
 - **Etapa 4 — Painel de pedidos**: etapas com transições válidas, som, atualização periódica, proteção contra edição simultânea, impressão 58/80 mm, resumo do dia, alerta de pedido parado.

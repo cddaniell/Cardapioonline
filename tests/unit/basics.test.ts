@@ -85,3 +85,46 @@ describe('validação de cadastro', () => {
 it('formata centavos em reais', () => {
   expect(formatCents(7100).replace(/\s/g, ' ')).toBe('R$ 71,00');
 });
+
+describe('cardápio: dinheiro, pizza e fotos', async () => {
+  const { parseMoney, centsToInput } = await import('@/lib/money');
+  const { pizzaPrice } = await import('@/server/menu/service');
+  const { sniffImageType, processImage } = await import('@/server/media/image');
+  const sharp = (await import('sharp')).default;
+
+  it('parseMoney aceita o jeito brasileiro e recusa lixo', () => {
+    expect(parseMoney('12,50')).toBe(1250);
+    expect(parseMoney('R$ 1.234,56')).toBe(123456);
+    expect(parseMoney('12')).toBe(1200);
+    expect(parseMoney('12.5')).toBe(1250);
+    expect(parseMoney('0,1')).toBe(10);
+    expect(parseMoney('-5')).toBeNull();
+    expect(parseMoney('12,345')).toBeNull();
+    expect(parseMoney('abc')).toBeNull();
+    expect(parseMoney('')).toBeNull();
+    expect(centsToInput(2590)).toBe('25,90');
+  });
+
+  it('pizza: maior sabor ou média arredondada para cima', () => {
+    expect(pizzaPrice([4500, 5200], 'maior')).toBe(5200);
+    expect(pizzaPrice([4500, 5200], 'media')).toBe(4850);
+    expect(pizzaPrice([4500, 5201], 'media')).toBe(4851);
+    expect(pizzaPrice([1000, 1000, 1001], 'media')).toBe(1001);
+  });
+
+  it('foto: confere o tipo real, remove metadados e gera WebP leve', async () => {
+    expect(sniffImageType(new TextEncoder().encode('<svg></svg>'))).toBeNull();
+    await expect(processImage(new TextEncoder().encode('não é imagem'))).rejects.toThrow(/Formato não aceito/);
+    await expect(processImage(new Uint8Array(9 * 1024 * 1024))).rejects.toThrow(/8 MB/);
+    const jpg = await sharp({ create: { width: 2400, height: 1600, channels: 3, background: '#ff8800' } })
+      .jpeg().withMetadata({ exif: { IFD0: { Copyright: 'segredo-gps' } } }).toBuffer();
+    expect(sniffImageType(jpg)).toBe('jpeg');
+    const out = await processImage(jpg);
+    expect(out.width).toBe(1200);
+    const meta = await sharp(out.large).metadata();
+    expect(meta.format).toBe('webp');
+    expect(meta.exif).toBeUndefined();
+    expect(out.large.includes(Buffer.from('segredo-gps'))).toBe(false);
+    expect((await sharp(out.small).metadata()).width).toBe(400);
+  });
+});

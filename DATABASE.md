@@ -63,6 +63,26 @@ Percentuais em **basis points** (1 bp = 0,01%; 5% = 500). `plans` ficou só com 
 
 `app_errors`: um registro por tipo de erro (`fingerprint` único = origem + rota + tipo + mensagem limpa), com `occurrences`, `first_seen`, `last_seen` e `resolved_at`. Sem `tenant_id`: é dado da plataforma, com RLS `platform_only` (o escopo de tenant não lê nem grava). Mensagens e rotas são limpas antes de gravar (`src/server/monitoring.ts`).
 
+### Cardápio (migration 0006)
+
+```mermaid
+erDiagram
+  stores ||--o{ menu_categories : ""
+  menu_categories ||--o{ products : ""
+  products ||--o{ product_sizes : "tamanhos"
+  products ||--o{ product_option_groups : ""
+  option_groups ||--o{ product_option_groups : "reutilizável"
+  option_groups ||--o{ option_items : "opções"
+  media_files ||--o{ products : "foto"
+  media_files ||--|{ media_blobs : "bytes (driver db)"
+```
+
+- Todas com `tenant_id`, `store_id`, FK composta `(store_id, tenant_id)`, índice e RLS `ENABLE` + `FORCE`. Vínculos internos também compostos (`(category_id, tenant_id)`, `(group_id, tenant_id)`, `(image_id, tenant_id)`): uma loja não aponta para dados de outra.
+- `menu_categories.kind` = `normal` | `pizza` (+ `pizza_max_flavors`); `stores.pizza_price_rule` = `maior` | `media`.
+- `products.price_cents` vale quando não há `product_sizes`.
+- `archived_at` em categorias, produtos, grupos e opções: nada é apagado.
+- `media_files.storage` = `db` (bytes em `media_blobs`) ou `s3` (R2). Chaves `t/<tenant_id>/<uuid>-g.webp` e `-p.webp`.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

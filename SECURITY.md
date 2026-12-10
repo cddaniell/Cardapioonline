@@ -21,12 +21,12 @@
 | Logs | Sem dados pessoais desnecessários; erros inesperados viram mensagem genérica para o usuário |
 | Links de e-mail | Nunca vão para o log em produção. Só com `MAIL_LOG_LINKS=1` em `localhost` (desenvolvimento e CI); ignorado no Render |
 | Monitoramento de erros | Tabela `app_errors` (só a plataforma lê, RLS forçado); mensagens limpas de e-mail, telefone, CPF, links e tokens antes de gravar; erros agrupados; tela `/admin/erros` |
+| Upload de fotos | Tipo real conferido pela assinatura do arquivo (JPG, PNG, WebP; SVG recusado); até 8 MB e 40 megapixels; reprocessada com sharp (gira, remove EXIF/GPS, gera WebP 1200 px e 400 px); chave aleatória em pasta por tenant; servida com `nosniff` |
 | Confirmação de e-mail | Exigida para publicar só quando o envio está ativo (`emailDeliveryActive`), para não travar contas sem e-mail configurado |
 
 ## Pendente (com fase)
 
 - CSP com nonce (fase 2, junto com o cardápio completo).
-- Upload de imagens: validação de tipo real, tamanho máximo, reprocessamento e storage por tenant (fase 2).
 - Webhooks: assinatura HMAC do provedor, idempotência por `(provider, external_id)`, rejeição de replays antigos (fase 2).
 - Acesso assistido de suporte com justificativa, prazo e aviso ao estabelecimento (fase 2).
 - Convite de funcionários e troca de senha logada (fase 3).

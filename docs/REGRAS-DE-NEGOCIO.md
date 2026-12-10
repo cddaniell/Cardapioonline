@@ -25,6 +25,17 @@
 - **Atraso**: `inadimplente` → **7 dias de carência** após o vencimento; depois, restrito: recursos bloqueados no servidor e publicação impedida; só "Taxas e cobrança" segue acessível.
 - Toda criação/alteração de perfil e atribuição a um estabelecimento fica na auditoria.
 
+## Cardápio (Etapa 1)
+- Categoria normal ou **pizza**. Na pizza, cada produto é um sabor, com tamanhos de mesmo nome (ex.: Média, Grande); o cliente escolhe até N sabores (1 a 4) no mesmo tamanho.
+- Preço da pizza com vários sabores, escolhido pela loja: **sabor mais caro** (padrão) ou **média** (arredondada para cima no centavo).
+- Produto tem preço único **ou** tamanhos com preço próprio. Valores em centavos.
+- Adicionais em **grupos reutilizáveis** com mínimo e máximo de escolhas e preço por opção (0 = grátis). Ex.: "Escolha o ponto" (mín. 1, máx. 1), "Extras" (até 5), "Borda".
+- Definir ou mudar preço (produto, tamanho ou opção) exige a permissão `precos.alterar` e fica na auditoria com o valor anterior e o novo. As demais edições exigem `cardapio.editar`.
+- Esgotado/disponível a um toque na lista. Produto duplicado nasce **esgotado**, para a loja revisar antes de vender.
+- Nada é apagado: produtos, grupos e opções são **arquivados** (pedidos antigos guardam a cópia do nome e do preço). Categoria só é arquivada vazia.
+- Foto: JPG, PNG ou WebP, até 8 MB; o sistema reduz, remove metadados e guarda em pasta da loja.
+- Limites por loja: 60 categorias, 1.000 produtos ativos, 10 tamanhos por produto, 40 opções por grupo.
+
 ## Pedidos (fase 2 — herdadas do protótipo)
 - Preço, adicionais, taxa e total sempre recalculados no servidor; divergência → pedir revisão do carrinho.
 - Chave de idempotência por envio: repetir o mesmo envio devolve o mesmo pedido; mesma chave com outros dados → conflito.
