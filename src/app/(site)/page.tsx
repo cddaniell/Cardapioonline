@@ -21,7 +21,7 @@ const FEATURES = [
 
 const FAQ = [
   ['Preciso instalar algum aplicativo?', 'Não. O cardápio abre no navegador do celular, e o painel funciona no computador, tablet ou celular.'],
-  ['Os pedidos chegam no meu WhatsApp?', AVAILABLE.pedidos ? 'Sim. O cliente finaliza no cardápio e é levado ao WhatsApp da sua loja com a mensagem do pedido pronta para enviar. O pedido também fica registrado no painel.' : 'Em breve. O cliente vai finalizar no cardápio e ser levado ao WhatsApp da sua loja com a mensagem do pedido pronta. Hoje você já cria a loja, o link e o QR Code.'],
+  ['Os pedidos chegam no meu WhatsApp?', AVAILABLE.pedidos ? 'Sim. O cliente finaliza no cardápio e é levado ao WhatsApp da sua loja com a mensagem do pedido pronta para enviar. O pedido também fica registrado no painel.' : 'Em breve. O cliente vai finalizar no cardápio e ser levado ao WhatsApp da sua loja com a mensagem do pedido pronta. Hoje o cliente já vê o cardápio completo e chama a loja no WhatsApp com um toque.'],
   ['Quanto custa?', 'Não há mensalidade nem taxa de adesão. A plataforma cobra um percentual sobre os pedidos feitos pelo sistema. Sem pedidos, você não paga nada.'],
   ['Todos os recursos estão incluídos?', 'Sim. Tudo o que for lançado fica disponível para todos os estabelecimentos, sem mensalidade. Os itens marcados como "Em breve" ainda estão em construção.'],
   ['Pedido de balcão ou de mesa paga taxa?', 'Não. A taxa vale só para pedidos concluídos feitos pelo cardápio online.'],
@@ -44,7 +44,7 @@ export default async function Home() {
             {demo ? <ButtonLink href={`/loja/${demo}`} size="lg" variant="secondary">Ver loja de demonstração</ButtonLink>
               : <ButtonLink href="/funcionalidades" size="lg" variant="secondary">O que já funciona</ButtonLink>}
           </div>
-          {!AVAILABLE.pedidos && <p className="mt-4 text-sm text-stone-600 dark:text-stone-400"><Soon className="mr-1" /> O cardápio para o cliente e os pedidos pelo WhatsApp estão em construção. Hoje você já cria a loja, cadastra os produtos com fotos e adicionais e gera o link e o QR Code.</p>}
+          {!AVAILABLE.pedidos && <p className="mt-4 text-sm text-stone-600 dark:text-stone-400"><Soon className="mr-1" /> O carrinho com o pedido pronto no WhatsApp está em construção. Hoje você já cria a loja, cadastra os produtos com fotos e adicionais, define horários e bairros de entrega, e o cliente já vê o cardápio completo pelo link ou QR Code.</p>}
         </div>
         <Image src="/img/principal.webp" alt="Senhora sorrindo enquanto faz um pedido pelo celular e um entregador chega com lanche e pizza" width={2320} height={560} priority sizes="(min-width: 1152px) 1120px, 100vw" className="mt-10 aspect-[4/3] w-full rounded-3xl object-cover object-[55%_center] shadow-lg sm:aspect-auto sm:h-auto" />
       </section>

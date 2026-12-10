@@ -32,11 +32,18 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
 - **Etapa 1 — Cadastro do cardápio** ✅
   - [x] Categorias (criar, editar, ordenar, ocultar) e produtos (nome, descrição, preço, foto, categoria, ordem, destaque, esgotado a um toque).
   - [x] Tamanhos com preço próprio; grupos de adicionais reutilizáveis com mínimo e máximo; pizza com até 4 sabores, regra maior ou média, borda como adicional.
-  - [x] Fotos: tipo real, 8 MB, sem metadados, WebP leve; banco ou Cloudflare R2, pasta por tenant.
+  - [x] Fotos: tipo real, 8 MB, sem metadados, WebP leve; banco ou Cloudflare R2.
   - [x] Duplicar, arquivar e restaurar; alteração de preço exige `precos.alterar` e vai para a auditoria.
   - [x] Teste no navegador em tela de celular: 10 produtos com foto e adicionais; outra loja não vê nem altera.
   - [ ] Depende do dono (opcional): conta no Cloudflare R2.
-- **Etapa 2 — Vitrine, horários e entrega**: vitrine completa e acessível, horários com vários turnos, madrugada, datas especiais e fuso por loja, pausa de pedidos, entrega e retirada com taxa por bairro, pedido mínimo e prazo.
+- **Etapa 2 — Vitrine, horários e entrega** ✅
+  - [x] Logo e capa da loja (mesma conferência das fotos; logo quadrado, capa larga).
+  - [x] Horários com até 4 turnos por dia, turno que passa da meia-noite, 24 horas, fuso por loja (14 fusos do Brasil) e datas especiais (fechado ou horário próprio).
+  - [x] Pausar pedidos por 30 min, 1 h, 2 h ou até reabrir, com um toque (atendente também pode).
+  - [x] Entrega e retirada, bairros com taxa, pedido mínimo e tempo; formas de pagamento (dinheiro, cartão, Pix na entrega).
+  - [x] Vitrine: situação aberta/fechada/pausada, busca sem acento, categorias fixas no topo, destaques, esgotado, detalhe com tamanhos e adicionais, bairros e horários, cores legíveis, imagem própria ao compartilhar, botão do WhatsApp.
+  - [x] Endereço das fotos sem o id interno da loja (`/midia/<id-da-foto>-g.webp`).
+  - [x] Testes: regra de horário (fuso, madrugada, encavalado), isolamento entre lojas, e teste no navegador em tela de celular.
 - **Etapa 3 — Carrinho, checkout e WhatsApp**: pedido sem conta, validação e recálculo no servidor, idempotência, número sequencial por loja, canal do pedido, WhatsApp com mensagem pronta, acompanhamento por link, limite contra pedidos falsos.
 - **Etapa 4 — Painel de pedidos**: etapas com transições válidas, som, atualização periódica, proteção contra edição simultânea, impressão 58/80 mm, resumo do dia, alerta de pedido parado.
 - **Etapa 5 — Taxa e fatura**: `order_platform_fees` congelada na conclusão (uma por pedido), trava por loja, extrato e fatura mensal idempotente, crédito de estorno, alertas de fuga de taxa no admin. Sem cobrança real.

@@ -92,7 +92,7 @@ async function newProduct(page: Page, p: P) {
 await sql`DELETE FROM rate_limits`;
 const browser = await chromium.launch();
 try {
-  const phone = { ...devices['iPhone 13'] };
+  const phone = { ...devices['iPhone 13'], locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' };
   const ctxA = await browser.newContext(phone);
   const a = await ctxA.newPage();
   console.log('Loja A cadastra o cardápio pelo celular');
@@ -135,7 +135,8 @@ try {
 
   const [img] = await platform(tx => tx`SELECT m.key_small, m.key_large, m.storage FROM media_files m JOIN products p ON p.image_id = m.id WHERE p.store_id = ${store.id} LIMIT 1`);
   ok(img.key_small.startsWith(`t/${store.tenant_id}/`), 'foto em pasta do tenant');
-  const res = await a.request.get(`${BASE}/midia/${img.key_large}`);
+  const res = await a.request.get(`${BASE}/midia/${img.key_large.split('/').pop()}`);
+  ok((await a.request.get(`${BASE}/midia/${img.key_large}`)).status() === 404, 'endereço público não aceita o caminho interno (com o tenant)');
   const body = await res.body();
   ok(res.status() === 200 && res.headers()['content-type'] === 'image/webp' && body.subarray(8, 12).toString() === 'WEBP', 'foto servida como WebP');
   ok(!body.includes(Buffer.from('Exif')), 'foto sem metadados');

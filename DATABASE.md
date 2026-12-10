@@ -81,7 +81,15 @@ erDiagram
 - `menu_categories.kind` = `normal` | `pizza` (+ `pizza_max_flavors`); `stores.pizza_price_rule` = `maior` | `media`.
 - `products.price_cents` vale quando não há `product_sizes`.
 - `archived_at` em categorias, produtos, grupos e opções: nada é apagado.
-- `media_files.storage` = `db` (bytes em `media_blobs`) ou `s3` (R2). Chaves `t/<tenant_id>/<uuid>-g.webp` e `-p.webp`.
+- `media_files.storage` = `db` (bytes em `media_blobs`) ou `s3` (R2). Chaves internas `t/<tenant_id>/<uuid>-g.webp` (banco) ou `m/<uuid>-g.webp` (R2); endereço público `/midia/<uuid>-g.webp`, sem o tenant.
+
+### Vitrine, horários e entrega (migration 0007)
+
+- `stores`: `timezone` (14 fusos do Brasil), `logo_image_id` e `cover_image_id` (FK composta para `media_files`), `orders_paused` + `paused_until`, `accepts_delivery`, `accepts_pickup` (pelo menos um), `pickup_eta_minutes`, `pay_cash`, `pay_card`, `pay_pix` (pelo menos um).
+- `business_hours`: um turno por linha (+ `position`). `closes_at <= opens_at` = fecha no dia seguinte; `00:00`–`00:00` = 24 horas.
+- `special_days` (`day` único por loja): `closed` ou `opens_at`/`closes_at`; substitui o horário da semana naquele dia.
+- `delivery_areas`: bairro, `fee_cents`, `min_order_cents`, `eta_minutes`, `is_active`, `archived_at` (bairro removido é arquivado); nome único entre os ativos da loja.
+- As duas tabelas novas têm `tenant_id`, `store_id`, FK composta, índice e RLS `ENABLE` + `FORCE`.
 
 ## Modelo-alvo (fases 2 a 6)
 

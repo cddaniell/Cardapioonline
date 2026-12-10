@@ -5,8 +5,8 @@
 export const AVAILABLE = {
   /** Etapa 1 (entregue): cadastro de categorias, produtos, fotos, tamanhos, adicionais e pizza no painel. */
   cadastroCardapio: true,
-  /** Etapa 2: vitrine completa para o cliente, horários e entrega por bairro. */
-  cardapio: false,
+  /** Etapa 2 (entregue): vitrine completa para o cliente, horários e entrega por bairro. */
+  cardapio: true,
   /** Etapa 3: carrinho, checkout sem conta, pedido gravado e enviado ao WhatsApp, acompanhamento por link. */
   pedidos: false,
   /** Etapa 4: painel de pedidos com som, etapas, impressão e resumo do dia. */

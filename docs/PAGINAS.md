@@ -7,14 +7,14 @@
 | `/cadastro`, `/login`, `/recuperar-senha`, `/redefinir-senha/[token]`, `/verificar-email/[token]` | Autenticação | Público | Fase 1 |
 | `/onboarding` | Estabelecimento | Logado | Fase 1 (dados essenciais); completo na fase 2 |
 | `/dashboard` | Estabelecimento | `loja.visualizar` | Fase 1 |
-| `/dashboard/configuracoes` | Estabelecimento | `loja.configurar` | Fase 1 |
+| `/dashboard/configuracoes` (dados, logo, capa), `/horarios`, `/entrega` | Estabelecimento | `loja.configurar` (pausa: `pedidos.atualizar_status`) | Etapa 2 |
 | `/dashboard/cobranca` | Estabelecimento | `assinatura.gerenciar` | Fase 1 (taxa e exemplos); extrato e faturas na fase 2 |
 | `/dashboard/pedidos`, `/cardapio` | Estabelecimento | por permissão | Fase 2 |
 | `/dashboard/pdv`, `/cozinha`, `/estoque`, `/compras`, `/funcionarios` | Estabelecimento | permissão + plano | Fase 3 |
 | `/dashboard/financeiro`, `/relatorios` | Estabelecimento | permissão + plano | Fase 4 |
 | `/dashboard/clientes`, `/marketing`, `/entregas`, `/mesas` | Estabelecimento | por permissão | Fase 5 |
 | `/dashboard/integracoes` | Estabelecimento | `integracoes.gerenciar` | Fase 6 |
-| `/loja/[slug]` | Cardápio público | Público (só publicadas) / prévia para a equipe | Fase 1 (vitrine); cardápio completo na fase 2 |
+| `/loja/[slug]` | Cardápio público | Público (só publicadas) / prévia para a equipe | Etapa 2 (vitrine completa) |
 | `/loja/[slug]/checkout`, `/acompanhar/[token]` | Cardápio público | Público | Fase 2 |
 | `/admin/mfa` | Superadmin | papel de plataforma | Fase 1 |
 | `/admin`, `/admin/estabelecimentos`, `/admin/auditoria` | Superadmin | papel de plataforma + MFA | Fase 1 |
@@ -22,7 +22,7 @@
 | `/admin/erros` | Superadmin | + MFA | Etapa 0 |
 | `/dashboard/cardapio` (produtos, `?ver=arquivados`), `/dashboard/cardapio/produto/novo`, `/dashboard/cardapio/produto/[id]` | Estabelecimento | `cardapio.visualizar` para ver; `cardapio.editar` para editar; `precos.alterar` para preços | Etapa 1 |
 | `/dashboard/cardapio/adicionais`, `/novo`, `/[id]` | Estabelecimento | idem | Etapa 1 |
-| `/midia/[...key]` | Público | chave aleatória; só fotos | Etapa 1 |
+| `/midia/<id-da-foto>-g.webp` | Público | id aleatório; só fotos; não revela a loja | Etapa 1 (endereço novo na Etapa 2) |
 | `/admin/faturas`, `/suporte`, `/configuracoes` | Superadmin | + MFA | Fase 2 |
 | `/admin/financeiro`, `/relatorios` | Superadmin | + MFA | Fase 4 |
 | `/api/health` | Infra | Público | Fase 1 |

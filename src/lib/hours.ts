@@ -77,10 +77,13 @@ export type StoreState =
 export function storeState(now: Date, tz: string, weekly: WeeklyShift[], specials: SpecialDay[], pause: { paused: boolean; until: Date | null }): StoreState {
   const list = intervals(now, tz, weekly, specials);
   const open = list.filter(i => i.start <= now && now < i.end).sort((a, b) => b.end.getTime() - a.end.getTime())[0];
-  const nextOpen = list.find(i => i.start > now)?.start ?? null;
+  // Turnos colados (ex.: 18:00–00:00 e 00:00–02:00, ou 24 horas todo dia) contam como um só.
+  let closesAt = open?.end;
+  if (closesAt) for (const i of list) if (i.start <= closesAt && i.end > closesAt) closesAt = i.end;
+  const nextOpen = list.find(i => i.start > now && !(closesAt && i.start <= closesAt))?.start ?? null;
   const paused = pause.paused && (!pause.until || pause.until > now);
   if (paused) return { state: 'pausada', until: pause.until, nextOpen: open ? null : nextOpen };
-  if (open) return { state: 'aberta', closesAt: open.end };
+  if (open) return { state: 'aberta', closesAt: closesAt! };
   return { state: 'fechada', nextOpen };
 }
 
@@ -98,3 +101,45 @@ export function describeNextOpen(now: Date, next: Date | null, tz: string): stri
 
 export const formatTime = (d: Date, tz: string) => { const p = localParts(d, tz); return `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}`; };
 export const localDate = (d: Date, tz: string) => localParts(d, tz).date;
+
+/**
+ * Confere a grade da semana: horário válido, até 4 turnos por dia e nenhum turno encavalado
+ * (inclusive o da madrugada com o do dia seguinte, e sábado→domingo).
+ * Devolve a mensagem do problema, ou null se estiver tudo certo.
+ */
+export function weeklyProblem(shifts: WeeklyShift[]): string | null {
+  const re = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const WEEK = 7 * 1440;
+  const spans: { a: number; b: number; wd: number }[] = [];
+  for (const s of shifts) {
+    if (!Number.isInteger(s.weekday) || s.weekday < 0 || s.weekday > 6) return 'Dia da semana inválido.';
+    if (!re.test(s.opens) || !re.test(s.closes)) return `${WEEKDAYS[s.weekday]}: horário inválido. Use o formato 18:00.`;
+    const o = toMin(s.opens), c = toMin(s.closes);
+    const a = s.weekday * 1440 + o, b = s.weekday * 1440 + (c <= o ? c + 1440 : c);
+    spans.push({ a, b, wd: s.weekday });
+  }
+  for (let d = 0; d < 7; d++) if (shifts.filter(s => s.weekday === d).length > 4) return `${WEEKDAYS[d]}: no máximo 4 turnos por dia.`;
+  // Compara cada par, considerando a volta da semana (sábado de madrugada invade o domingo).
+  for (let i = 0; i < spans.length; i++) for (let j = i + 1; j < spans.length; j++) {
+    for (const shift of [-WEEK, 0, WEEK]) {
+      const x = spans[i], y = { ...spans[j], a: spans[j].a + shift, b: spans[j].b + shift };
+      if (x.a < y.b && y.a < x.b) {
+        const [p, q] = [x.wd, spans[j].wd].sort();
+        return p === q ? `${WEEKDAYS[p]}: há turnos encavalados.` : `${WEEKDAYS[p]} e ${WEEKDAYS[q]}: um turno da madrugada encosta no outro dia. Ajuste os horários.`;
+      }
+    }
+  }
+  return null;
+}
+
+/** Frase curta da situação, igual no painel e na vitrine. */
+export function stateLabel(s: StoreState, now: Date, tz: string): { title: string; detail: string } {
+  if (s.state === 'aberta') {
+    const hours = (s.closesAt.getTime() - now.getTime()) / 3_600_000;
+    if (hours > 24 * 6) return { title: 'Aberta agora', detail: 'Aberta 24 horas' };
+    const sameDay = localDate(s.closesAt, tz) === localDate(now, tz);
+    return { title: 'Aberta agora', detail: `Fecha ${sameDay ? '' : hours < 24 ? 'amanhã ' : ''}às ${formatTime(s.closesAt, tz)}`.replace('  ', ' ') };
+  }
+  if (s.state === 'pausada') return { title: 'Pedidos pausados', detail: s.until ? `Volta às ${formatTime(s.until, tz)}` : 'A loja volta a receber pedidos em breve' };
+  return { title: 'Fechada agora', detail: describeNextOpen(now, s.nextOpen, tz) };
+}

@@ -21,7 +21,7 @@
 | Logs | Sem dados pessoais desnecessários; erros inesperados viram mensagem genérica para o usuário |
 | Links de e-mail | Nunca vão para o log em produção. Só com `MAIL_LOG_LINKS=1` em `localhost` (desenvolvimento e CI); ignorado no Render |
 | Monitoramento de erros | Tabela `app_errors` (só a plataforma lê, RLS forçado); mensagens limpas de e-mail, telefone, CPF, links e tokens antes de gravar; erros agrupados; tela `/admin/erros` |
-| Upload de fotos | Tipo real conferido pela assinatura do arquivo (JPG, PNG, WebP; SVG recusado); até 8 MB e 40 megapixels; reprocessada com sharp (gira, remove EXIF/GPS, gera WebP 1200 px e 400 px); chave aleatória em pasta por tenant; servida com `nosniff` |
+| Upload de fotos | Tipo real conferido pela assinatura do arquivo (JPG, PNG, WebP; SVG recusado); até 8 MB e 40 megapixels; reprocessada com sharp (gira, remove EXIF/GPS, gera WebP 1200 px e 400 px); id aleatório; endereço público sem o tenant (`/midia/<id>-g.webp`); servida com `nosniff` |
 | Confirmação de e-mail | Exigida para publicar só quando o envio está ativo (`emailDeliveryActive`), para não travar contas sem e-mail configurado |
 
 ## Pendente (com fase)

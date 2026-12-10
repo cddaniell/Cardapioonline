@@ -1,0 +1,94 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { z, ZodError } from 'zod';
+import { withTenant } from '@/server/db';
+import { runAction, type ActionState } from '@/server/action';
+import { AppError } from '@/server/errors';
+import { requirePermission } from '@/server/authz/access';
+import { clientIp, requireTenant } from '@/server/auth/next';
+import { saveImage } from '@/server/media/storage';
+import { currentStore } from '@/server/menu/service';
+import * as ops from '@/server/stores/settings';
+import { fulfillmentSchema, hoursSchema, specialDaySchema } from '@/lib/store-validation';
+
+type Perm = 'loja.configurar' | 'pedidos.atualizar_status';
+/** Sessão → tenant → permissão → loja. Nada disso vem do navegador. */
+async function ctx(permission: Perm = 'loja.configurar') {
+  const { user, access } = await requireTenant();
+  requirePermission(access, permission);
+  const who: ops.Who = { tenantId: access.tenantId, userId: user.userId, ip: await clientIp() };
+  return who;
+}
+const inStore = <T>(who: ops.Who, fn: (tx: Parameters<Parameters<typeof withTenant>[1]>[0], storeId: string) => Promise<T>) =>
+  withTenant(who.tenantId, async tx => fn(tx, (await currentStore(tx)).id));
+const done = () => { revalidatePath('/dashboard', 'layout'); };
+/** Erros de validação das linhas (JSON) viram uma mensagem só, legível. */
+const firstIssue = (e: unknown) => { if (e instanceof ZodError) throw new AppError('invalido', e.issues[0]?.message ?? 'Revise os dados.'); throw e; };
+
+export async function storeImageAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const who = await ctx();
+    const which = z.enum(['logo', 'capa']).parse(form.get('which'));
+    const remove = form.get('remove') === '1';
+    const photo = form.get('photo');
+    const file = photo instanceof File && photo.size > 0 ? new Uint8Array(await photo.arrayBuffer()) : null;
+    if (!remove && !file) throw new AppError('invalido', 'Escolha uma imagem.');
+    await inStore(who, async (tx, storeId) => {
+      const imageId = file && !remove ? await saveImage(tx, { tenantId: who.tenantId, storeId, userId: who.userId }, file, which) : null;
+      await ops.setStoreImage(tx, storeId, who, which, imageId);
+    });
+    done();
+    return { ok: true, message: remove ? 'Imagem removida.' : which === 'logo' ? 'Logo atualizado.' : 'Capa atualizada.' };
+  });
+}
+
+export async function saveHoursAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const who = await ctx();
+    const d = (() => { try { return hoursSchema.parse(Object.fromEntries(form)); } catch (e) { return firstIssue(e); } })();
+    await inStore(who, (tx, storeId) => ops.saveWeeklyHours(tx, storeId, who, d.timezone, d.shifts));
+    done();
+    return { ok: true, message: 'Horários salvos.' };
+  });
+}
+
+export async function addSpecialDayAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const who = await ctx();
+    const d = specialDaySchema.parse(Object.fromEntries(form));
+    await inStore(who, (tx, storeId) => ops.addSpecialDay(tx, storeId, who, d));
+    done();
+    return { ok: true, message: 'Data especial salva.' };
+  });
+}
+
+export async function removeSpecialDayAction(form: FormData) {
+  const r = await runAction(form, async () => {
+    const who = await ctx();
+    const id = z.uuid().parse(form.get('id'));
+    await inStore(who, (tx, storeId) => ops.removeSpecialDay(tx, storeId, who, id));
+    done();
+  });
+  return r;
+}
+
+export async function saveFulfillmentAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const who = await ctx();
+    const d = (() => { try { return fulfillmentSchema.parse(Object.fromEntries(form)); } catch (e) { return firstIssue(e); } })();
+    await inStore(who, (tx, storeId) => ops.saveFulfillment(tx, storeId, who, d));
+    done();
+    return { ok: true, message: 'Entrega e pagamento salvos.' };
+  });
+}
+
+/** Pausar pedidos é operação do dia a dia: atendente e caixa também podem (permissão de status de pedidos). */
+export async function pauseAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const who = await ctx('pedidos.atualizar_status');
+    const v = z.enum(['30', '60', '120', 'manual', 'off']).parse(form.get('pause'));
+    await inStore(who, (tx, storeId) => ops.setPause(tx, storeId, who, v === 'off' ? { off: true } : { minutes: v === 'manual' ? null : Number(v) }));
+    done();
+    return { ok: true, message: v === 'off' ? 'Pedidos retomados.' : 'Pedidos pausados.' };
+  });
+}
