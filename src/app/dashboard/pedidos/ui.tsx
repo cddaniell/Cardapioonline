@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
 import { ACTION_LABEL, type OrderStatus } from '@/lib/order-status';
-import { cancelOrderAction, changeStatusAction, testOrderAction } from './actions';
+import { cancelOrderAction, changeStatusAction, refundPixAction, testOrderAction } from './actions';
 
 /** Botão grande que leva o pedido ao próximo passo. Se outra pessoa já mexeu, recusa e atualiza a tela. */
 export function StatusButton({ id, seen, to, size = 'lg', className }: { id: string; seen: OrderStatus; to: OrderStatus; size?: 'md' | 'lg'; className?: string }) {
@@ -61,6 +61,18 @@ export function TestOrderButton() {
   return (
     <form action={action} className="space-y-2">
       <SubmitButton variant="secondary" pendingText="Criando…">Fazer pedido de teste</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+/** Pedido cancelado com Pix pago cuja devolução automática não foi concluída: tenta de novo. */
+export function RefundPixForm({ id }: { id: string }) {
+  const [state, action] = useActionState(refundPixAction, undefined);
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="id" value={id} />
+      <SubmitButton variant="danger" pendingText="Devolvendo…">Devolver Pix ao cliente</SubmitButton>
       <FormMessage state={state} />
     </form>
   );

@@ -24,6 +24,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'entregas', label: 'Entregas', href: '/dashboard/entregas', icon: 'Bike', permission: 'entregas.gerenciar', phase: 5 },
   { key: 'mesas', label: 'Mesas e comandas', href: '/dashboard/mesas', icon: 'Armchair', permission: 'mesas.operar', phase: 5 },
   { key: 'funcionarios', label: 'Funcionários', href: '/dashboard/funcionarios', icon: 'UserCog', permission: 'funcionarios.gerenciar', phase: 3 },
+  { key: 'pagamentos', label: 'Pix online', href: '/dashboard/pagamentos', icon: 'QrCode', permission: 'integracoes.gerenciar', phase: 1 },
   { key: 'integracoes', label: 'Integrações', href: '/dashboard/integracoes', icon: 'Plug', permission: 'integracoes.gerenciar', phase: 6 },
   { key: 'configuracoes', label: 'Configurações da loja', href: '/dashboard/configuracoes', icon: 'Settings', permission: 'loja.configurar', phase: 1 },
   { key: 'privacidade', label: 'Privacidade (LGPD)', href: '/dashboard/privacidade', icon: 'ShieldCheck', permission: 'loja.configurar', phase: 1 },

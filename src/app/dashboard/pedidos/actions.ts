@@ -8,6 +8,7 @@ import { clientIp, requireTenant } from '@/server/auth/next';
 import { currentStore } from '@/server/menu/service';
 import * as orders from '@/server/orders/admin';
 import { createTestOrder } from '@/server/orders/test-order';
+import { refundPayment, settleCancelledOrder } from '@/server/payments/pix';
 import { ORDER_STATUS, type OrderStatus } from '@/lib/order-status';
 
 const statusSchema = z.enum(Object.keys(ORDER_STATUS) as [OrderStatus, ...OrderStatus[]]);
@@ -40,8 +41,12 @@ export async function cancelOrderAction(_: ActionState, form: FormData): Promise
       reason: z.string().trim().min(3, 'Escreva o motivo (o cliente vai ver).').max(200, 'Use até 200 caracteres.'),
     }).parse(Object.fromEntries(form));
     const r = await withTenant(actor.tenantId, async tx => orders.cancelOrder(tx, (await currentStore(tx)).id, actor, d.id, d.seen, d.reason));
+    // Pix online: pendente → cobrança apagada; pago → valor devolvido ao cliente.
+    let pix: string | null = null;
+    try { pix = await settleCancelledOrder(d.id); } catch { pix = 'falhou'; }
     done();
-    return { ok: true, message: `Pedido #${r.number} cancelado.` };
+    const extra = pix === 'estornado' ? ' O Pix foi devolvido ao cliente.' : pix === 'falhou' ? ' Não foi possível devolver o Pix agora: use "Devolver Pix" no pedido.' : '';
+    return { ok: true, message: `Pedido #${r.number} cancelado.${extra}` };
   });
 }
 
@@ -52,5 +57,18 @@ export async function testOrderAction(_: ActionState, form: FormData): Promise<A
     const r = await withTenant(actor.tenantId, async tx => createTestOrder(tx, (await currentStore(tx)).id, actor));
     revalidatePath('/dashboard', 'layout');
     return { ok: true, message: `Pedido de teste #${r.number} criado. Ele já está na lista abaixo.` };
+  });
+}
+
+/** Tenta de novo devolver o Pix de um pedido cancelado (quando a devolução automática falhou). */
+export async function refundPixAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const actor = await ctx('pedidos.cancelar');
+    const d = z.object({ id: z.uuid() }).parse(Object.fromEntries(form));
+    const own = await withTenant(actor.tenantId, async tx => (await tx`SELECT 1 FROM orders WHERE id = ${d.id} AND store_id = ${(await currentStore(tx)).id}`).length > 0);
+    if (!own) return { error: 'Pedido não encontrado.' };
+    await refundPayment(d.id, 'Pedido cancelado pela loja');
+    done();
+    return { ok: true, message: 'Pix devolvido ao cliente.' };
   });
 }

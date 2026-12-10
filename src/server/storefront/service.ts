@@ -1,5 +1,6 @@
 import type { Tx } from '../db';
 import { mediaUrl, type MediaRef } from '../media/storage';
+import { storeAcceptsPixOnline } from '../payments/pix';
 import { storeState, type SpecialDay, type StoreState, type WeeklyShift } from '@/lib/hours';
 
 /**
@@ -24,6 +25,8 @@ export interface PublicStore {
   pizzaRule: 'maior' | 'media'; categories: PublicCategory[]; preview: boolean;
   /** Loja de demonstração: mostra o cardápio, mas não recebe pedidos. */
   demo: boolean;
+  /** Aceita Pix online pelo Asaas (pagar agora, pelo celular). */
+  pixOnline: boolean;
 }
 
 interface StoreRow {
@@ -123,5 +126,6 @@ async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Pro
     delivery: s.accepts_delivery, pickup: s.accepts_pickup, pickupEta: s.pickup_eta_minutes,
     payments: { cash: s.pay_cash, card: s.pay_card, pix: s.pay_pix }, areas,
     pizzaRule: s.pizza_price_rule, categories, preview: s.preview, demo: s.is_demo,
+    pixOnline: !s.preview && !s.is_demo && s.pay_pix && await storeAcceptsPixOnline(tx, s.id),
   };
 }

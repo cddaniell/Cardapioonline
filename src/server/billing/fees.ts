@@ -37,10 +37,28 @@ export async function freezeOrderFee(tx: Tx, o: FreezeInput) {
     feeCents = exempt ? 0 : r.feeCents;
   }
   const p = billing.profile;
+  // Pix online pago com split: a parte da taxa já retida no Asaas sai da fatura (Etapa 6).
+  const [paid] = await tx`SELECT split_fee_cents FROM order_payments WHERE order_id = ${o.orderId} AND status = 'pago'`;
+  const retainedCents = Number(paid?.split_fee_cents ?? 0);
   const snapshot = p ? { name: p.name, mode: p.mode, base: p.base, rateBps: p.rateBps, tiers: p.tiers, minFeeCents: p.minFeeCents, maxFeeCents: p.maxFeeCents, monthlyCapCents: p.monthlyCapCents, status: billing.status } : { status: billing.status };
-  await tx`INSERT INTO order_platform_fees (tenant_id, store_id, order_id, order_number, month, order_total_cents, base_cents, fee_cents, profile_id, profile_snapshot, exempt_reason)
-    VALUES (${o.tenantId}, ${o.storeId}, ${o.orderId}, ${o.orderNumber}, ${month}, ${o.totalCents}, ${baseCents}, ${feeCents}, ${p?.id ?? null}, ${tx.json(snapshot as never)}, ${exempt})`;
-  return { feeCents, created: true };
+  await tx`INSERT INTO order_platform_fees (tenant_id, store_id, order_id, order_number, month, order_total_cents, base_cents, fee_cents, profile_id, profile_snapshot, exempt_reason, retained_cents)
+    VALUES (${o.tenantId}, ${o.storeId}, ${o.orderId}, ${o.orderNumber}, ${month}, ${o.totalCents}, ${baseCents}, ${feeCents}, ${p?.id ?? null}, ${tx.json(snapshot as never)}, ${exempt}, ${retainedCents})`;
+  return { feeCents, retainedCents, created: true };
+}
+
+/**
+ * Taxa prevista para um pedido que ainda vai ser pago (split do Pix online). Usa o acumulado do mês
+ * até agora; o valor definitivo é calculado na conclusão e a diferença acerta na fatura.
+ */
+export async function estimateFee(tx: Tx, o: { tenantId: string; subtotalCents: number; totalCents: number; timezone: string; now: Date }) {
+  const billing = await tenantBilling(tx, o.tenantId);
+  if (!billing.profile || !feeApplies(billing.status, billing.trialEndsAt, o.now)) return 0;
+  const month = monthOf(o.now, o.timezone);
+  const [mtd] = await tx`
+    SELECT coalesce(sum(base_cents), 0)::bigint AS base, coalesce(sum(fee_cents), 0)::bigint AS fee
+    FROM order_platform_fees WHERE tenant_id = ${o.tenantId} AND month = ${month} AND exempt_reason IS NULL`;
+  const r = calculateFee(billing.profile, { subtotalCents: o.subtotalCents, totalCents: o.totalCents }, { baseCents: Number(mtd.base), feeCents: Number(mtd.fee) });
+  return Math.min(r.feeCents, o.totalCents);
 }
 
 // Leitura (loja e plataforma) -------------------------------------------------------------
@@ -48,6 +66,8 @@ export async function freezeOrderFee(tx: Tx, o: FreezeInput) {
 export interface FeeLine {
   id: string; orderNumber: number; createdAt: Date; orderTotalCents: number; baseCents: number; feeCents: number;
   exemptReason: 'cortesia' | 'teste' | 'sem_taxa' | null; rateBps: number | null; mode: string | null;
+  /** Parte da taxa já retida no Pix online (split). */
+  retainedCents: number;
   credit: { amountCents: number; reason: string; at: Date } | null; invoiceId: string | null; storeName: string;
 }
 
@@ -72,7 +92,7 @@ export async function monthFees(tx: Tx, tenantId: string, month: string): Promis
     WHERE f.tenant_id = ${tenantId} AND f.month = ${month} ORDER BY f.created_at DESC, f.order_number DESC`;
   return rows.map(f => ({
     id: f.id, orderNumber: f.order_number, createdAt: f.created_at, orderTotalCents: Number(f.order_total_cents), baseCents: Number(f.base_cents),
-    feeCents: Number(f.fee_cents), exemptReason: f.exempt_reason, rateBps: f.profile_snapshot?.rateBps ?? null, mode: f.profile_snapshot?.mode ?? null,
+    feeCents: Number(f.fee_cents), retainedCents: Number(f.retained_cents), exemptReason: f.exempt_reason, rateBps: f.profile_snapshot?.rateBps ?? null, mode: f.profile_snapshot?.mode ?? null,
     credit: f.c_amount ? { amountCents: Number(f.c_amount), reason: f.c_reason, at: f.c_at } : null, invoiceId: f.invoice_id, storeName: f.store_name,
   }));
 }
@@ -85,6 +105,7 @@ export function summarize(lines: FeeLine[]) {
     baseCents: charged.reduce((s, l) => s + l.baseCents, 0),
     feesCents: lines.reduce((s, l) => s + l.feeCents, 0),
     creditsCents: lines.reduce((s, l) => s + (l.credit?.amountCents ?? 0), 0),
+    retainedCents: lines.reduce((s, l) => s + l.retainedCents, 0),
   };
 }
 
@@ -134,12 +155,14 @@ export async function closeMonth(tx: Tx, a: AdminActor, month: string, now = new
     await lockTenant(tx, tenantId);
     const [exists] = await tx`SELECT id FROM platform_invoices WHERE tenant_id = ${tenantId} AND month = ${month}`;
     if (exists) { skipped++; continue; }
-    const fees = await tx`SELECT id, base_cents, fee_cents, exempt_reason FROM order_platform_fees WHERE tenant_id = ${tenantId} AND month <= ${month} AND invoice_id IS NULL FOR UPDATE`;
+    const fees = await tx`SELECT id, base_cents, fee_cents, exempt_reason, retained_cents FROM order_platform_fees WHERE tenant_id = ${tenantId} AND month <= ${month} AND invoice_id IS NULL FOR UPDATE`;
     const credits = await tx`SELECT id, amount_cents FROM platform_fee_credits WHERE tenant_id = ${tenantId} AND invoice_id IS NULL FOR UPDATE`;
     const [last] = await tx`SELECT carry_out_cents FROM platform_invoices WHERE tenant_id = ${tenantId} ORDER BY month DESC LIMIT 1`;
     const feesCents = fees.reduce((s, f) => s + Number(f.fee_cents), 0);
     const baseCents = fees.filter(f => !f.exempt_reason).reduce((s, f) => s + Number(f.base_cents), 0);
-    const creditsCents = credits.reduce((s, c) => s + Number(c.amount_cents), 0) + Number(last?.carry_out_cents ?? 0);
+    // Taxa já retida no Pix online conta como valor já pago (desconta como crédito).
+    const retainedCents = fees.reduce((s, f) => s + Number(f.retained_cents), 0);
+    const creditsCents = credits.reduce((s, c) => s + Number(c.amount_cents), 0) + Number(last?.carry_out_cents ?? 0) + retainedCents;
     const { totalCents: total, carryOutCents } = invoiceMath(feesCents, creditsCents);
     const [inv] = await tx`
       INSERT INTO platform_invoices (tenant_id, month, orders_count, base_cents, fees_cents, credits_cents, total_cents, carry_out_cents, status, due_date, closed_by)
@@ -199,13 +222,13 @@ export async function billingMetrics(tx: Tx, now = new Date()) {
 export async function feeAlerts(tx: Tx) {
   const rows = await tx`
     SELECT t.id AS tenant_id, t.name AS tenant_name, s.slug,
-      count(*) FILTER (WHERE o.status NOT IN ('concluido', 'cancelado') AND o.created_at < now() - interval '24 hours')::int AS abertos,
+      count(*) FILTER (WHERE o.status NOT IN ('concluido', 'cancelado', 'aguardando_pagamento') AND o.created_at < now() - interval '24 hours')::int AS abertos,
       count(*) FILTER (WHERE o.created_at > now() - interval '30 days')::int AS pedidos,
       count(*) FILTER (WHERE o.status = 'cancelado' AND o.created_at > now() - interval '30 days')::int AS cancelados
     FROM orders o JOIN stores s ON s.id = o.store_id JOIN tenants t ON t.id = o.tenant_id
     WHERE o.channel = 'online' AND NOT o.is_test
     GROUP BY t.id, t.name, s.slug
-    HAVING count(*) FILTER (WHERE o.status NOT IN ('concluido', 'cancelado') AND o.created_at < now() - interval '24 hours') > 0
+    HAVING count(*) FILTER (WHERE o.status NOT IN ('concluido', 'cancelado', 'aguardando_pagamento') AND o.created_at < now() - interval '24 hours') > 0
         OR (count(*) FILTER (WHERE o.created_at > now() - interval '30 days') >= 5
             AND count(*) FILTER (WHERE o.status = 'cancelado' AND o.created_at > now() - interval '30 days') * 100
                 >= 30 * count(*) FILTER (WHERE o.created_at > now() - interval '30 days'))

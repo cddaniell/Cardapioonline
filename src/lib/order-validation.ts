@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { phoneSchema } from './validation';
 import { parseMoney } from './money';
+import { isValidCpf } from './cpf';
 import { MAX_LINES, MAX_NOTES, MAX_QTY } from './cart';
 
 /**
@@ -36,7 +37,14 @@ export const checkoutSchema = z.object({
     return c;
   }),
   notes: text(280).optional().default(''),
+  /** Pagar agora pelo Pix online (Asaas). O CPF vai só para o Asaas; não é guardado no pedido. */
+  pixOnline: z.boolean().optional().default(false),
+  cpf: z.string().optional().transform(v => (v ?? '').replace(/\D/g, '')),
 }).superRefine((d, ctx) => {
+  if (d.pixOnline) {
+    if (d.payment !== 'pix') ctx.addIssue({ code: 'custom', path: ['payment'], message: 'O pagamento agora é só por Pix.' });
+    if (!isValidCpf(d.cpf)) ctx.addIssue({ code: 'custom', path: ['cpf'], message: 'Informe um CPF válido (o banco pede para gerar o Pix).' });
+  }
   if (d.fulfillment === 'entrega') {
     if (!d.areaId) ctx.addIssue({ code: 'custom', path: ['areaId'], message: 'Escolha o bairro.' });
     if (!d.street) ctx.addIssue({ code: 'custom', path: ['street'], message: 'Informe a rua.' });

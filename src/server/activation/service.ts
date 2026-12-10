@@ -32,8 +32,8 @@ export async function activationFunnel(tx: Tx) {
     WITH base AS (
       SELECT s.id, s.is_published,
         EXISTS (SELECT 1 FROM products p WHERE p.store_id = s.id AND p.archived_at IS NULL) AS com_produto,
-        EXISTS (SELECT 1 FROM orders o WHERE o.store_id = s.id AND NOT o.is_test AND o.status <> 'cancelado') AS com_pedido,
-        EXISTS (SELECT 1 FROM orders o WHERE o.store_id = s.id AND NOT o.is_test AND o.status <> 'cancelado' AND o.created_at > now() - interval '7 days') AS vendendo
+        EXISTS (SELECT 1 FROM orders o WHERE o.store_id = s.id AND NOT o.is_test AND o.status NOT IN ('cancelado', 'aguardando_pagamento')) AS com_pedido,
+        EXISTS (SELECT 1 FROM orders o WHERE o.store_id = s.id AND NOT o.is_test AND o.status NOT IN ('cancelado', 'aguardando_pagamento') AND o.created_at > now() - interval '7 days') AS vendendo
       FROM stores s JOIN tenants t ON t.id = s.tenant_id
       WHERE s.deleted_at IS NULL AND t.deleted_at IS NULL AND NOT s.is_demo)
     SELECT count(*)::int AS cadastradas, count(*) FILTER (WHERE com_produto)::int AS com_produto,
@@ -53,12 +53,12 @@ export async function stalledStores(tx: Tx) {
   const rows = await tx`
     SELECT * FROM (
       SELECT t.id AS tenant_id, t.name AS tenant_name, s.name AS store_name, s.slug, s.whatsapp, s.created_at,
-        (SELECT max(o.created_at) FROM orders o WHERE o.store_id = s.id AND NOT o.is_test AND o.status <> 'cancelado') AS last_order,
+        (SELECT max(o.created_at) FROM orders o WHERE o.store_id = s.id AND NOT o.is_test AND o.status NOT IN ('cancelado', 'aguardando_pagamento')) AS last_order,
         CASE
           WHEN NOT EXISTS (SELECT 1 FROM products p WHERE p.store_id = s.id AND p.archived_at IS NULL) THEN 'sem_produto'
           WHEN NOT s.is_published THEN 'nao_publicada'
-          WHEN NOT EXISTS (SELECT 1 FROM orders o WHERE o.store_id = s.id AND NOT o.is_test AND o.status <> 'cancelado') THEN 'sem_pedido'
-          WHEN NOT EXISTS (SELECT 1 FROM orders o WHERE o.store_id = s.id AND NOT o.is_test AND o.status <> 'cancelado' AND o.created_at > now() - interval '7 days') THEN 'parou_de_vender'
+          WHEN NOT EXISTS (SELECT 1 FROM orders o WHERE o.store_id = s.id AND NOT o.is_test AND o.status NOT IN ('cancelado', 'aguardando_pagamento')) THEN 'sem_pedido'
+          WHEN NOT EXISTS (SELECT 1 FROM orders o WHERE o.store_id = s.id AND NOT o.is_test AND o.status NOT IN ('cancelado', 'aguardando_pagamento') AND o.created_at > now() - interval '7 days') THEN 'parou_de_vender'
         END AS step
       FROM stores s JOIN tenants t ON t.id = s.tenant_id
       WHERE s.deleted_at IS NULL AND t.deleted_at IS NULL AND t.status = 'ativo' AND NOT s.is_demo) x

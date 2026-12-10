@@ -9,7 +9,7 @@ const POLL_MS = 15_000;
 const STALE_REMINDER_MS = 60_000;
 const SOUND_KEY = 'som-pedidos';
 
-type Pulse = { novos: number; parados: number; ultimo: number };
+type Pulse = { novos: number; parados: number; ultimo: number; chegadas: number };
 
 /** Toca um "plim-plim" curto gerado no navegador (sem arquivo de áudio). */
 function ding(ctx: AudioContext) {
@@ -79,7 +79,7 @@ export function OrderAlerts() {
         const p = (await r.json()) as Pulse;
         setPulse(p);
         if (p.novos === 0) setFresh(null); // já confirmaram: a faixa some sozinha
-        if (last.current !== null && p.ultimo > last.current) {
+        if (last.current !== null && p.chegadas > last.current) {
           setFresh(p.ultimo);
           ring();
           if (pathRef.current.startsWith('/dashboard/pedidos') || pathRef.current === '/dashboard') router.refresh();
@@ -87,7 +87,7 @@ export function OrderAlerts() {
           if (last.current !== null) ring();
           lastStaleDing.current = Date.now();
         } else if (pathRef.current === '/dashboard/pedidos') router.refresh(); // atualiza o tempo de espera
-        last.current = p.ultimo;
+        last.current = p.chegadas;
       } catch { /* sem conexão: tenta de novo no próximo ciclo */ }
     }
     check();
