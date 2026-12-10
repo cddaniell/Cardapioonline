@@ -1,7 +1,7 @@
 'use client';
 import { useActionState, useState } from 'react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
-import { setTenantStatusAction } from '../actions';
+import { setStoreDemoAction, setTenantStatusAction } from '../actions';
 
 export function TenantStatusForm({ tenantId, status }: { tenantId: string; status: string }) {
   const [state, action] = useActionState(setTenantStatusAction, undefined);
@@ -22,6 +22,20 @@ export function TenantStatusForm({ tenantId, status }: { tenantId: string; statu
       <input id={`r-${tenantId}`} name="reason" required minLength={5} className="h-9 w-full rounded-lg border-0 px-2 text-sm ring-1 ring-stone-300 dark:bg-stone-900 dark:ring-stone-700" />
       <div className="flex gap-2"><SubmitButton size="sm" variant="danger">Confirmar suspensão</SubmitButton>
         <button type="button" onClick={() => setOpen(false)} className="text-sm">Cancelar</button></div>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+/** Liga/desliga a loja de demonstração (não recebe pedidos; aparece como exemplo no site). */
+export function StoreDemoForm({ storeId, slug, demo }: { storeId: string; slug: string; demo: boolean }) {
+  const [state, action] = useActionState(setStoreDemoAction, undefined);
+  return (
+    <form action={action} className="mt-1">
+      <input type="hidden" name="storeId" value={storeId} /><input type="hidden" name="demo" value={demo ? '0' : '1'} />
+      <button type="submit" className="text-xs text-brand-700 underline dark:text-brand-100" aria-label={`${demo ? 'Desmarcar' : 'Marcar'} /loja/${slug} como demonstração`}>
+        {demo ? 'Desmarcar demonstração' : 'Marcar como demonstração'}
+      </button>
       <FormMessage state={state} />
     </form>
   );

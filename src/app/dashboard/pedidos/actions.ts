@@ -7,6 +7,7 @@ import { requirePermission } from '@/server/authz/access';
 import { clientIp, requireTenant } from '@/server/auth/next';
 import { currentStore } from '@/server/menu/service';
 import * as orders from '@/server/orders/admin';
+import { createTestOrder } from '@/server/orders/test-order';
 import { ORDER_STATUS, type OrderStatus } from '@/lib/order-status';
 
 const statusSchema = z.enum(Object.keys(ORDER_STATUS) as [OrderStatus, ...OrderStatus[]]);
@@ -41,5 +42,15 @@ export async function cancelOrderAction(_: ActionState, form: FormData): Promise
     const r = await withTenant(actor.tenantId, async tx => orders.cancelOrder(tx, (await currentStore(tx)).id, actor, d.id, d.seen, d.reason));
     done();
     return { ok: true, message: `Pedido #${r.number} cancelado.` };
+  });
+}
+
+/** Pedido de teste: a loja vê o painel funcionando sem precisar de um cliente. */
+export async function testOrderAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const actor = await ctx('pedidos.atualizar_status');
+    const r = await withTenant(actor.tenantId, async tx => createTestOrder(tx, (await currentStore(tx)).id, actor));
+    revalidatePath('/dashboard', 'layout');
+    return { ok: true, message: `Pedido de teste #${r.number} criado. Ele já está na lista abaixo.` };
   });
 }

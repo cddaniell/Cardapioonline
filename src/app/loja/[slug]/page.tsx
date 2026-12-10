@@ -25,7 +25,7 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   const image = store.coverLargeUrl ?? store.logoUrl ?? '/img/compartilhar.jpg';
   return {
     title: store.name, description,
-    robots: store.preview ? { index: false } : undefined,
+    robots: store.preview || store.demo ? { index: false } : undefined,
     openGraph: { title: store.name, description, type: 'website', locale: 'pt_BR', url: `/loja/${store.slug}`, images: [{ url: image }] },
     twitter: { card: 'summary_large_image', title: store.name, description, images: [image] },
   };

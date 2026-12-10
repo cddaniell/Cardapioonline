@@ -18,6 +18,8 @@ import { PauseControl } from './configuracoes/ui';
 import { daySummary, pulse } from '@/server/orders/admin';
 import { formatCents } from '@/lib/money';
 import { STALE_MINUTES } from '@/lib/order-status';
+import { storeSetup } from '@/server/activation/service';
+import { countPendingPrivacy } from '@/server/privacy/requests';
 
 export const metadata: Metadata = { title: 'Visão geral' };
 
@@ -31,7 +33,8 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
     const setup = first ? {
       ...(await currentState(tx, first.id, now)),
       areas: (await listAreas(tx, first.id)).filter(a => a.is_active).length,
-      products: (await tx`SELECT count(*)::int AS n FROM products WHERE store_id = ${first.id} AND archived_at IS NULL`)[0].n as number,
+      checklist: await storeSetup(tx, first.id),
+      privacy: can(access, 'loja.configurar') ? await countPendingPrivacy(tx, first.id) : 0,
     } : null;
     const sales = first && can(access, 'pedidos.visualizar') && setup
       ? { ...(await daySummary(tx, first.id, setup.ops.timezone, now)), ...(await pulse(tx, first.id, now)) } : null;
@@ -101,17 +104,31 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
               {can(access, 'pedidos.atualizar_status') && <div className="mt-4"><PauseControl paused={setup.state.state === 'pausada'} label="Cozinha cheia? Pause os pedidos por um tempo." /></div>}
             </Card>
           )}
+          {setup && setup.privacy > 0 && (
+            <Card className="ring-2 ring-amber-400">
+              <h2 className="font-semibold">Pedidos de privacidade</h2>
+              <p className="mt-1 text-sm">{setup.privacy} {setup.privacy === 1 ? 'cliente pediu' : 'clientes pediram'} para ver ou apagar os dados. Responda em até 15 dias.</p>
+              <a href="/dashboard/privacidade" className="mt-2 inline-block text-sm font-medium text-brand-700 underline dark:text-brand-100">Ver solicitações</a>
+            </Card>
+          )}
           <Card>
-            <h2 className="font-semibold">Primeiros passos</h2>
-            <ol className="mt-3 space-y-2 text-sm">
-              <Step done label="Conta criada" />
-              <Step done label="Estabelecimento cadastrado" />
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-semibold">Primeiros passos</h2>
+              {setup && <span className="text-sm font-semibold tabular-nums" data-testid="progresso">{setup.checklist.percent}%</span>}
+            </div>
+            {setup && (
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800" role="progressbar" aria-label="Loja pronta para vender" aria-valuemin={0} aria-valuemax={100} aria-valuenow={setup.checklist.percent}>
+                <div className="h-full rounded-full bg-emerald-600" style={{ width: `${setup.checklist.percent}%` }} />
+              </div>
+            )}
+            <ol className="mt-3 space-y-2 text-sm" data-testid="primeiros-passos">
               {(user.emailVerified || emailDeliveryActive()) && <Step done={user.emailVerified} label="E-mail confirmado" />}
-              {setup && <Step done={setup.products > 0} label="Produtos cadastrados" href="/dashboard/cardapio" />}
-              {setup && <Step done={setup.weekly.length > 0} label="Horários cadastrados" href="/dashboard/configuracoes/horarios" />}
-              {setup && setup.ops.accepts_delivery && <Step done={setup.areas > 0} label="Bairros de entrega" href="/dashboard/configuracoes/entrega" />}
-              <Step done={stores.some(s => s.is_published)} label="Cardápio publicado" />
+              {setup?.checklist.steps.map(st => <Step key={st.key} done={st.done} label={st.label} href={st.href} />)}
             </ol>
+            <p className="mt-4 border-t border-stone-200 pt-3 text-sm dark:border-stone-800">
+              <a href="/imprimir/cartaz" target="_blank" className="font-medium text-brand-700 underline dark:text-brand-100">Imprimir cartaz com QR Code</a>
+              <span className="block text-stone-600 dark:text-stone-400">Cole no balcão, na vitrine ou nas mesas.</span>
+            </p>
           </Card>
           <Card>
             <h2 className="font-semibold">Taxa da plataforma</h2>

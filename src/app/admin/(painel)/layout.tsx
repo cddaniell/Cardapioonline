@@ -7,6 +7,7 @@ import { getBrand } from '@/server/settings';
 const ITEMS: NavItem[] = [
   { href: '/admin', label: 'Visão geral', icon: 'LayoutDashboard', state: 'ativo' },
   { href: '/admin/estabelecimentos', label: 'Estabelecimentos', icon: 'Store', state: 'ativo' },
+  { href: '/admin/ativacao', label: 'Ativação das lojas', icon: 'Rocket', state: 'ativo' },
   { href: '/admin/auditoria', label: 'Auditoria', icon: 'ScrollText', state: 'ativo' },
   { href: '/admin/comissoes', label: 'Taxas (comissões)', icon: 'Percent', state: 'ativo' },
   { href: '/admin/erros', label: 'Erros do sistema', icon: 'TriangleAlert', state: 'ativo' },

@@ -25,6 +25,7 @@
 | Links de e-mail | Nunca vão para o log em produção. Só com `MAIL_LOG_LINKS=1` em `localhost` (desenvolvimento e CI); ignorado no Render |
 | Monitoramento de erros | Tabela `app_errors` (só a plataforma lê, RLS forçado); mensagens limpas de e-mail, telefone, CPF, links e tokens antes de gravar; erros agrupados; tela `/admin/erros` |
 | Upload de fotos | Tipo real conferido pela assinatura do arquivo (JPG, PNG, WebP; SVG recusado); até 8 MB e 40 megapixels; reprocessada com sharp (gira, remove EXIF/GPS, gera WebP 1200 px e 400 px); id aleatório; endereço público sem o tenant (`/midia/<id>-g.webp`); servida com `nosniff` |
+| Pedido de teste e loja de demonstração | Pedido de teste só pelo painel (sessão + `pedidos.atualizar_status`), telefone fixo garantido por CHECK, nunca gera taxa; loja de demonstração recusa pedido no servidor, não só na tela; só o superadmin liga, com auditoria |
 | Confirmação de e-mail | Exigida para publicar só quando o envio está ativo (`emailDeliveryActive`), para não travar contas sem e-mail configurado |
 
 ## Pendente (com fase)
@@ -40,7 +41,8 @@
 
 - Minimização: o consumidor só informa o necessário para o pedido.
 - Papéis: a plataforma é controladora dos dados das contas e operadora dos dados dos consumidores de cada loja.
-- Direitos do titular (acesso, correção, exclusão/anonimização, portabilidade): fluxo de solicitação no painel do admin previsto para a fase 2; pedidos são anonimizados, não apagados, quando houver obrigação fiscal de guarda.
+- Direitos do titular (Etapa 7): o cliente pede acesso ou exclusão em `/loja/[slug]/privacidade` (limite por telefone e por IP, protocolo aleatório). A loja (controladora) atende em `/dashboard/privacidade` (permissão `loja.configurar`), depois de confirmar pelo WhatsApp. A exclusão anonimiza os pedidos (valores e itens ficam para a contabilidade) e a própria solicitação. A auditoria guarda o protocolo e a quantidade de pedidos, nunca o telefone. O admin vê só a contagem de pendentes e atrasados.
+- Correção e portabilidade: a loja corrige ou envia os dados pelo WhatsApp; não há exportação automática ainda.
 - Termos e política em `/termos` e `/privacidade` são **modelos** e precisam de revisão jurídica.
 
 ## Como reportar uma vulnerabilidade

@@ -22,6 +22,8 @@ export interface PublicStore {
   delivery: boolean; pickup: boolean; pickupEta: number; payments: { cash: boolean; card: boolean; pix: boolean };
   areas: { id: string; name: string; feeCents: number; minOrderCents: number; etaMinutes: number }[];
   pizzaRule: 'maior' | 'media'; categories: PublicCategory[]; preview: boolean;
+  /** Loja de demonstração: mostra o cardápio, mas não recebe pedidos. */
+  demo: boolean;
 }
 
 interface StoreRow {
@@ -29,13 +31,13 @@ interface StoreRow {
   street: string | null; number: string | null; district: string | null; city: string | null; state: string | null;
   primary_color: string; secondary_color: string; timezone: string; orders_paused: boolean; paused_until: Date | null;
   accepts_delivery: boolean; accepts_pickup: boolean; pickup_eta_minutes: number; pay_cash: boolean; pay_card: boolean; pay_pix: boolean;
-  pizza_price_rule: 'maior' | 'media'; logo: MediaRef | null; cover: MediaRef | null;
+  pizza_price_rule: 'maior' | 'media'; logo: MediaRef | null; cover: MediaRef | null; is_demo: boolean;
 }
 
 const storeColumns = (tx: Tx) => tx`
   s.id, s.name, s.slug, s.segment, s.description, s.whatsapp, s.instagram, s.street, s.number, s.district, s.city, s.state,
   s.primary_color, s.secondary_color, s.timezone, s.orders_paused, s.paused_until, s.accepts_delivery, s.accepts_pickup,
-  s.pickup_eta_minutes, s.pay_cash, s.pay_card, s.pay_pix, s.pizza_price_rule,
+  s.pickup_eta_minutes, s.pay_cash, s.pay_card, s.pay_pix, s.pizza_price_rule, s.is_demo,
   (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = s.logo_image_id AND m.store_id = s.id) AS logo,
   (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = s.cover_image_id AND m.store_id = s.id) AS cover`;
 
@@ -120,6 +122,6 @@ async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Pro
     timezone: s.timezone, weekly, status,
     delivery: s.accepts_delivery, pickup: s.accepts_pickup, pickupEta: s.pickup_eta_minutes,
     payments: { cash: s.pay_cash, card: s.pay_card, pix: s.pay_pix }, areas,
-    pizzaRule: s.pizza_price_rule, categories, preview: s.preview,
+    pizzaRule: s.pizza_price_rule, categories, preview: s.preview, demo: s.is_demo,
   };
 }

@@ -124,6 +124,13 @@ erDiagram
 - RLS forçado nas três: a loja **lê** as suas; a loja só **insere** taxa (ao concluir o pedido); faturas e créditos só a plataforma grava.
 - Trava: `pg_advisory_xact_lock(hashtext('taxa:' || tenant_id))` no cálculo da taxa e no fechamento.
 
+### Primeiras lojas (migration 0010)
+
+- `orders.is_test`: pedido de teste criado pelo painel. CHECK `orders_test_customer`: com `is_test`, o telefone é sempre `00000000000`. Não gera taxa (`changeStatus` não chama `freezeOrderFee`) e fica fora do resumo do dia, dos mais vendidos, dos alertas de taxa e do funil.
+- `stores.is_demo` (índice parcial): loja de demonstração, ligada pelo superadmin. Mostra o cardápio, recusa pedidos (`placeOrder`), não é indexada e fica fora do funil. Não cria dados: usa a loja que já existe.
+- `privacy_requests`: pedido do titular (`acesso` | `exclusao`) com `protocol` único (8 caracteres), nome, telefone, mensagem, `status` (`pendente` | `atendido` | `recusado`, coerente com `resolved_at` por CHECK), `orders_affected`, `resolved_by`. `tenant_id` + FK composta para `stores`, índices por loja e pendentes, RLS forçado (`tenant_isolation`).
+- Exclusão = anonimização: nos pedidos daquele telefone, nome vira `Cliente removido`, telefone `0000000000`, rua `removido`/número `-` (entrega), complemento, referência e observações (do pedido e dos itens) apagados. Valores, itens e taxa ficam. A própria solicitação também perde nome, telefone e mensagem.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

@@ -72,6 +72,14 @@
 - Resumo do dia no fuso da loja: pedidos e valor vendido não contam cancelados; ticket médio = vendido ÷ pedidos.
 - Avisar o cliente é feito pelo WhatsApp de quem está no painel, com a mensagem pronta; a página de acompanhamento já mostra a situação sozinha.
 
+## Primeiras lojas (Etapa 7)
+- **Primeiros passos**: logo, produtos, horários, bairros (se faz entrega), cardápio publicado e pedido de teste. A porcentagem conta só esses passos; e-mail confirmado aparece quando o envio de e-mail está ligado.
+- **Pedido de teste**: botão em Pedidos (quem pode avançar pedidos). Usa o primeiro produto disponível sem adicional obrigatório (tamanho mais barato), retirada, Pix, "Cliente de teste". Toca o aviso, aparece com o selo "Teste", pode ser impresso e concluído. Não gera taxa, não entra nas vendas, nos mais vendidos, nos alertas nem no funil. Até 5 por hora por loja. Usa o próximo número da loja.
+- **Loja de demonstração**: o superadmin marca uma loja existente. O cardápio aparece com aviso, não aceita pedido, não aparece no Google e vira o "Ver um cardápio de exemplo" do site. Nenhum dado é inventado.
+- **Cartaz**: A4 ou A5, com logo, nome, QR Code do cardápio, endereço e WhatsApp.
+- **Privacidade (LGPD)**: o cliente pede para ver ou apagar os dados em `/loja/[slug]/privacidade` e recebe um protocolo. A loja confirma pelo WhatsApp e responde em até 15 dias. Ver: a loja envia os dados e marca atendido. Apagar: anonimiza os pedidos finalizados daquele telefone; com pedido em andamento, só depois de concluir ou cancelar. Recusar exige motivo. Limites: 3 por telefone por dia em cada loja e 5 por IP por hora.
+- **Funil de ativação (admin)**: cadastradas → com produto → publicadas com produto → primeiro pedido real → vendendo (pedido real nos últimos 7 dias). Lojas paradas aparecem com o passo em que pararam e o WhatsApp para contato.
+
 ## Pedidos (regras gerais)
 - Preço, adicionais, taxa e total sempre recalculados no servidor; divergência → pedir revisão do carrinho.
 - Chave de idempotência por envio: repetir o mesmo envio devolve o mesmo pedido; mesma chave com outros dados → conflito.

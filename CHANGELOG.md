@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.0] — 2026-12-10 — Etapa 7: primeiras lojas
+
+### Adicionado
+- Migration 0010: `orders.is_test`, `stores.is_demo` e `privacy_requests` (RLS forçado, FK composta, índices).
+- Pedido de teste em `/dashboard/pedidos` (`src/server/orders/test-order.ts`): selo "Teste" na lista, no detalhe e na comanda; não gera taxa e não entra nas vendas, alertas e funil.
+- Primeiros passos com porcentagem na visão geral (`src/server/activation/service.ts`) e cartaz `/imprimir/cartaz` (A4/A5).
+- Loja de demonstração: superadmin liga em `/admin/estabelecimentos`; vitrine com aviso, sem pedidos e sem indexação; link "Ver um cardápio de exemplo" no site.
+- LGPD: `/loja/[slug]/privacidade` (cliente, com protocolo) e `/dashboard/privacidade` (loja atende, anonimiza ou recusa); links na vitrine e no acompanhamento.
+- `/admin/ativacao`: funil e lojas paradas; visão geral do admin com funil e pedidos de privacidade pendentes.
+- Testes: unitários (`primeiras-lojas`), integração (`primeiras-lojas`) e E2E `tests/e2e/primeiras-lojas.ts`.
+
+### Corrigido
+- Campo de motivo do cancelamento de pedido sem borda visível.
+
 ## [0.8.0] — 2026-12-10 — Etapa 5: taxa por pedido e fatura mensal
 
 ### Adicionado

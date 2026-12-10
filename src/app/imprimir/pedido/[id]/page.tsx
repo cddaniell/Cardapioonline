@@ -42,6 +42,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
       <article className="font-mono leading-snug" style={{ width: `${width - 4}mm`, fontSize: width === 58 ? '11px' : '13px' }} data-testid="comanda">
         <p className="text-center font-bold">{store.name}</p>
         <p className="text-center text-[1.6em] font-bold">PEDIDO #{o.number}</p>
+        {o.isTest && <p className="text-center font-bold">*** PEDIDO DE TESTE ***</p>}
         <p className="text-center">{d}/{m}/{y} {formatTime(o.createdAt, tz)}</p>
         <p className="text-center font-bold uppercase">{o.fulfillment === 'entrega' ? 'Entrega' : 'Retirada no balcão'}</p>
         {o.status === 'cancelado' && <p className="text-center font-bold">*** {ORDER_STATUS.cancelado.toUpperCase()} ***</p>}

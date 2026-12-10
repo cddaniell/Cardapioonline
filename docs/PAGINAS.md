@@ -27,6 +27,10 @@
 | `/dashboard/cardapio/adicionais`, `/novo`, `/[id]` | Estabelecimento | idem | Etapa 1 |
 | `/midia/<id-da-foto>-g.webp` | Público | id aleatório; só fotos; não revela a loja | Etapa 1 (endereço novo na Etapa 2) |
 | `/admin/faturas` (`?ver=pagas|todas`), `/admin/faturas/[tenantId]` (`?mes=`) | Superadmin e suporte | + MFA (fechar, pagar e estornar: só superadmin) | Etapa 5 |
+| `/dashboard/privacidade` | Estabelecimento | `loja.configurar` | Etapa 7 |
+| `/imprimir/cartaz` (`?tamanho=a5`) | Estabelecimento | `loja.visualizar`; fora do layout do painel | Etapa 7 |
+| `/loja/[slug]/privacidade` | Cardápio público | Público (loja publicada, não demonstração); não indexado | Etapa 7 |
+| `/admin/ativacao` | Superadmin e suporte | + MFA | Etapa 7 |
 | `/admin/suporte`, `/configuracoes` | Superadmin | + MFA | Fase 2 |
 | `/admin/financeiro`, `/relatorios` | Superadmin | + MFA | Fase 4 |
 | `/api/health` | Infra | Público | Fase 1 |
