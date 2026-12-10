@@ -84,9 +84,25 @@ Já funciona, sem serviço externo e sem custo:
 
 Se no futuro quiser alertas por e-mail ou celular (ex.: Sentry), dá para ligar sem mudar esta regra de privacidade.
 
-## 5. Checklist antes da primeira loja real
+## 5. Ligar o Pix online (Asaas)
+
+O Pix online fica **desligado** até você fazer isto. Nenhuma chave vai no chat: tudo vai direto nas variáveis do Render.
+
+1. Crie a conta **da plataforma** no Asaas. Para testar, use o ambiente de testes: https://sandbox.asaas.com.
+2. Pegue o **ID da carteira** (walletId) da conta da plataforma: no Asaas, em Minha conta → Integrações (ou pela API `GET /v3/wallets`). É para ela que vai a taxa de 5% de cada Pix.
+3. No Render → serviço → **Environment**, adicione:
+   - `ASAAS_PLATFORM_WALLET_ID` = o ID da carteira.
+   - `ASAAS_ENV` = `sandbox` para testar. Quando for valer dinheiro de verdade, troque para `producao` (e use o walletId da conta de produção).
+4. Salve (o Render reinicia sozinho). Em **Pix online** no painel de uma loja aparece "Conectar conta Asaas".
+5. Cada loja cria a **própria** conta Asaas, cadastra uma chave Pix lá e cola a chave de API no painel. Conta de teste conecta com `ASAAS_ENV=sandbox`; conta real com `producao`.
+6. Teste no sandbox: faça um pedido com "Pix agora pelo celular", pague pelo painel do sandbox ("Confirmar recebimento"), confira que o pedido aparece e toca; cancele um pedido pago e confira a devolução.
+
+Observação: a devolução de um Pix com split devolve também a parte da plataforma — confirme isso no sandbox antes de ligar em produção.
+
+## 6. Checklist antes da primeira loja real
 - [ ] Envio de e-mail ativo (seção 1) e testado.
 - [ ] Banco pago com backup (seção 2) e restauração testada.
 - [ ] Serviço web no plano Starter.
 - [ ] `APP_URL` com o endereço definitivo.
 - [ ] Termos e política de privacidade revisados por advogado.
+- [ ] Pix online testado no sandbox (seção 5) antes de usar `ASAAS_ENV=producao`.

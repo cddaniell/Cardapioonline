@@ -80,6 +80,17 @@
 - **Privacidade (LGPD)**: o cliente pede para ver ou apagar os dados em `/loja/[slug]/privacidade` e recebe um protocolo. A loja confirma pelo WhatsApp e responde em até 15 dias. Ver: a loja envia os dados e marca atendido. Apagar: anonimiza os pedidos finalizados daquele telefone; com pedido em andamento, só depois de concluir ou cancelar. Recusar exige motivo. Limites: 3 por telefone por dia em cada loja e 5 por IP por hora.
 - **Funil de ativação (admin)**: cadastradas → com produto → publicadas com produto → primeiro pedido real → vendendo (pedido real nos últimos 7 dias). Lojas paradas aparecem com o passo em que pararam e o WhatsApp para contato.
 
+## Pix online (Etapa 6)
+- **Quem recebe**: o dinheiro cai na conta Asaas **da loja**. A loja conecta a conta em **Pix online** (`/dashboard/pagamentos`) colando a chave de API; conferimos a chave no Asaas e cadastramos o aviso de pagamento sozinhos. A chave nunca volta para a tela.
+- **Quando aparece**: só se a plataforma ligou (`ASAAS_PLATFORM_WALLET_ID`), a loja conectou e ligou, e o Pix está ativo nas formas de pagamento. Lojas de demonstração e a pré-visualização não oferecem.
+- **Cliente**: escolhe "Pix agora pelo celular" e informa o CPF de quem paga (o banco exige; não fica gravado). Vê QR code, copia e cola, prazo e "Já paguei". "Pix na entrega/retirada" continua existindo.
+- **Pedido**: fica "Aguardando pagamento" e **não aparece nem toca** no painel até o Pix ser pago. Pago → vira "Recebido", toca o alarme e mostra "Pix pago" na lista, no detalhe, na comanda ("PAGO pelo Pix – não cobrar") e na mensagem do WhatsApp. O tempo de "pedido parado" conta do pagamento.
+- **Prazo**: 30 minutos. Sem pagamento, a cobrança é apagada no Asaas e o pedido é cancelado ("O Pix não foi pago em 30 minutos."). Se o Pix cair depois disso, é devolvido sozinho.
+- **Confirmação**: sempre consultando a cobrança no Asaas com a chave da loja. O aviso do Asaas só diz "olhe esta cobrança"; o conteúdo dele não é usado como prova.
+- **Cancelamento**: pedido cancelado com Pix pendente → cobrança apagada. Com Pix pago → o valor é devolvido ao cliente pelo Asaas. Se a devolução falhar, o detalhe do pedido mostra "Devolver Pix ao cliente" para tentar de novo.
+- **Taxa**: no Pix online a taxa prevista (5% sobre os produtos, pelo perfil da loja) já vai para a carteira da plataforma no split. Na conclusão a taxa definitiva é calculada como nos outros pedidos e o valor retido entra como crédito na fatura do mês — a loja nunca paga duas vezes. Pedido cancelado não gera taxa; o split volta junto com a devolução.
+- **Desconectar**: bloqueado enquanto houver Pix aguardando pagamento.
+
 ## Pedidos (regras gerais)
 - Preço, adicionais, taxa e total sempre recalculados no servidor; divergência → pedir revisão do carrinho.
 - Chave de idempotência por envio: repetir o mesmo envio devolve o mesmo pedido; mesma chave com outros dados → conflito.

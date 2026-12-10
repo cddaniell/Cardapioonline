@@ -3,7 +3,7 @@ import { AppError } from '../errors';
 import { audit } from '../audit';
 import { calculateFee, feeApplies } from './commission';
 import { tenantBilling } from './service';
-import { canCloseMonth, dueDate, invoiceMath, monthOf, type InvoiceStatus } from '@/lib/billing';
+import { canCloseMonth, dueDate, invoiceTotals, monthOf, type InvoiceStatus } from '@/lib/billing';
 
 /**
  * Taxa da plataforma por pedido e fatura mensal.
@@ -158,12 +158,10 @@ export async function closeMonth(tx: Tx, a: AdminActor, month: string, now = new
     const fees = await tx`SELECT id, base_cents, fee_cents, exempt_reason, retained_cents FROM order_platform_fees WHERE tenant_id = ${tenantId} AND month <= ${month} AND invoice_id IS NULL FOR UPDATE`;
     const credits = await tx`SELECT id, amount_cents FROM platform_fee_credits WHERE tenant_id = ${tenantId} AND invoice_id IS NULL FOR UPDATE`;
     const [last] = await tx`SELECT carry_out_cents FROM platform_invoices WHERE tenant_id = ${tenantId} ORDER BY month DESC LIMIT 1`;
-    const feesCents = fees.reduce((s, f) => s + Number(f.fee_cents), 0);
     const baseCents = fees.filter(f => !f.exempt_reason).reduce((s, f) => s + Number(f.base_cents), 0);
-    // Taxa já retida no Pix online conta como valor já pago (desconta como crédito).
-    const retainedCents = fees.reduce((s, f) => s + Number(f.retained_cents), 0);
-    const creditsCents = credits.reduce((s, c) => s + Number(c.amount_cents), 0) + Number(last?.carry_out_cents ?? 0) + retainedCents;
-    const { totalCents: total, carryOutCents } = invoiceMath(feesCents, creditsCents);
+    const { feesCents, creditsCents, totalCents: total, carryOutCents } = invoiceTotals(
+      fees.map(f => ({ feeCents: Number(f.fee_cents), retainedCents: Number(f.retained_cents) })),
+      credits.reduce((s, c) => s + Number(c.amount_cents), 0), Number(last?.carry_out_cents ?? 0));
     const [inv] = await tx`
       INSERT INTO platform_invoices (tenant_id, month, orders_count, base_cents, fees_cents, credits_cents, total_cents, carry_out_cents, status, due_date, closed_by)
       VALUES (${tenantId}, ${month}, ${fees.length}, ${baseCents}, ${feesCents}, ${creditsCents}, ${total}, ${carryOutCents}, ${total > 0 ? 'a_pagar' : 'zerada'}, ${dueDate(now)}, ${a.userId})

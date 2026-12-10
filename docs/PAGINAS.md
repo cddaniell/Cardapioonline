@@ -31,6 +31,8 @@
 | `/imprimir/cartaz` (`?tamanho=a5`) | Estabelecimento | `loja.visualizar`; fora do layout do painel | Etapa 7 |
 | `/loja/[slug]/privacidade` | Cardápio público | Público (loja publicada, não demonstração); não indexado | Etapa 7 |
 | `/admin/ativacao` | Superadmin e suporte | + MFA | Etapa 7 |
+| `/dashboard/pagamentos` (Pix online) | Estabelecimento | `integracoes.gerenciar` | Etapa 6 |
+| `/api/pagamentos/asaas/[hookId]` | Aviso do Asaas (webhook) | Token próprio da loja no cabeçalho `asaas-access-token` (comparado pelo hash); até 100 KB; cada aviso processado uma vez | Etapa 6 |
 | `/admin/suporte`, `/configuracoes` | Superadmin | + MFA | Fase 2 |
 | `/admin/financeiro`, `/relatorios` | Superadmin | + MFA | Fase 4 |
 | `/api/health` | Infra | Público | Fase 1 |

@@ -131,6 +131,14 @@ erDiagram
 - `privacy_requests`: pedido do titular (`acesso` | `exclusao`) com `protocol` único (8 caracteres), nome, telefone, mensagem, `status` (`pendente` | `atendido` | `recusado`, coerente com `resolved_at` por CHECK), `orders_affected`, `resolved_by`. `tenant_id` + FK composta para `stores`, índices por loja e pendentes, RLS forçado (`tenant_isolation`).
 - Exclusão = anonimização: nos pedidos daquele telefone, nome vira `Cliente removido`, telefone `0000000000`, rua `removido`/número `-` (entrega), complemento, referência e observações (do pedido e dos itens) apagados. Valores, itens e taxa ficam. A própria solicitação também perde nome, telefone e mensagem.
 
+### Pix online (migration 0011)
+
+- `orders.status` aceita `aguardando_pagamento`: pedido com Pix online ainda não pago. Fica fora da lista "em andamento", do aviso de pedido novo, das vendas e do funil até o pagamento; aí vai para `novo` (com histórico "Pix confirmado").
+- `store_payment_accounts`: uma conta Asaas por loja (`store_id` único). `api_key_enc` (chave criptografada com `APP_ENCRYPTION_KEY`), `wallet_id`, `environment` (`sandbox` | `producao`), `hook_id` (uuid único, vai na URL do aviso) e `webhook_token_hash` (só o SHA-256 do token), `enabled`, `connected_by`. `tenant_id` + FK composta, RLS forçado.
+- `order_payments`: uma cobrança por pedido (`order_id` e `external_id` únicos). `status` `criando` | `pendente` | `pago` | `expirado` | `cancelado` | `estornado` | `falhou` (CHECK: `pago`/`estornado` exigem `paid_at`), `amount_cents`, `split_fee_cents` (taxa prevista enviada no split), `pix_payload` (copia e cola), `pix_image` (QR em base64), `expires_at` (30 min), `paid_at`, `refunded_at`, `failure`. O CPF de quem paga **não** é gravado: vai só para o Asaas. Índice das pendentes por vencimento; RLS forçado.
+- `payment_events`: cada aviso recebido, com `UNIQUE (provider, event_id)` — o mesmo aviso nunca é processado duas vezes. Guarda tipo, cobrança e resultado (`aplicado`, `sem_mudanca`, `ignorado`, `cobranca_desconhecida`). RLS forçado.
+- `order_platform_fees.retained_cents`: taxa já recebida pela plataforma no split do Pix. Entra no congelamento (trigger recriado) e vira crédito no fechamento da fatura (`invoiceTotals` em `src/lib/billing.ts`).
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

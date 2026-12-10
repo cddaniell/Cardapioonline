@@ -8,7 +8,7 @@ export type ActionState = { ok?: boolean; message?: string; error?: string; fiel
 
 /** Converte erros de negócio e validação em estado de formulário. Erros inesperados viram mensagem genérica. */
 export async function runAction(form: FormData, fn: () => Promise<ActionState | void>): Promise<ActionState> {
-  const values = Object.fromEntries([...form.entries()].filter(([k, v]) => typeof v === 'string' && !/senha|password|code/i.test(k)).map(([k, v]) => [k, String(v)]));
+  const values = Object.fromEntries([...form.entries()].filter(([k, v]) => typeof v === 'string' && !/senha|password|code|key|token|secret/i.test(k)).map(([k, v]) => [k, String(v)]));
   try {
     return (await fn()) ?? { ok: true };
   } catch (err) {

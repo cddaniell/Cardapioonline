@@ -17,7 +17,7 @@ export function ConnectForm({ reconnect }: { reconnect?: boolean }) {
       </div>
       <div>
         <label htmlFor={`${uid}-email`} className="block text-sm font-medium">E-mail para o Asaas avisar se algo falhar</label>
-        <input id={`${uid}-email`} name="email" type="email" required maxLength={200} className={input} />
+        <input id={`${uid}-email`} name="email" type="email" required maxLength={200} defaultValue={state?.values?.email} key={state?.values?.email} className={input} />
       </div>
       <SubmitButton pendingText="Conferindo com o Asaas…">{reconnect ? 'Trocar a chave' : 'Conectar conta Asaas'}</SubmitButton>
       <FormMessage state={state} />

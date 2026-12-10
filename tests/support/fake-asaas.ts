@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import QRCode from 'qrcode';
 
 /**
  * Servidor local que imita as rotas da API v3 do Asaas usadas pelo sistema (só para testes).
@@ -18,14 +19,17 @@ export class FakeAsaas {
   /** Força erro em uma rota (ex.: 'POST /payments' → 400). */
   failures = new Map<string, number>();
   private seq = 0;
+  /** IDs únicos entre execuções, como no Asaas de verdade. */
+  private prefix = Math.random().toString(36).slice(2, 8);
 
   addAccount(key: string) { const walletId = `wal_${key.slice(-6)}_${++this.seq}`; this.accounts.set(key, { walletId }); return walletId; }
 
-  async start() {
+  /** `port` fixa a porta (o E2E sobe o servidor do sistema apontando para ela); 0 = qualquer porta livre. */
+  async start(port = 0) {
     this.server = createServer((req, res) => this.handle(req).then(([status, body]) => {
       res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body));
     }));
-    await new Promise<void>(r => this.server.listen(0, '127.0.0.1', r));
+    await new Promise<void>(r => this.server.listen(port, '127.0.0.1', r));
     this.url = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}/v3`;
     return this;
   }
@@ -52,7 +56,7 @@ export class FakeAsaas {
       this.customers.push({ key, name: body.name, cpfCnpj: body.cpfCnpj }); return [200, { id: `cus_${++this.seq}` }];
     }
     if (route === 'POST /payments') {
-      const p = { id: `pay_${++this.seq}`, status: 'PENDING', value: body.value, externalReference: body.externalReference, billingType: body.billingType, customer: body.customer, split: body.split, key };
+      const p = { id: `pay_${this.prefix}${++this.seq}`, status: 'PENDING', value: body.value, externalReference: body.externalReference, billingType: body.billingType, customer: body.customer, split: body.split, key };
       this.payments.set(p.id, p); return [200, p];
     }
     if (route === 'GET /payments') {
@@ -63,7 +67,11 @@ export class FakeAsaas {
     const p = this.payments.get(id);
     if (!p || p.key !== key) return [404, { errors: [{ description: 'não encontrada' }] }];
     if (route === 'GET /payments/:id') return [200, p];
-    if (route === 'GET /payments/:id/pixQrCode') return [200, { encodedImage: 'iVBORw0KGgo=', payload: `00020126PIX-${p.id}`, expirationDate: '2099-01-01 23:59:59' }];
+    if (route === 'GET /payments/:id/pixQrCode') {
+      const payload = `00020126580014br.gov.bcb.pix-teste-${p.id}`;
+      const encodedImage = (await QRCode.toDataURL(payload, { margin: 1, width: 240 })).replace(/^data:image\/png;base64,/, '');
+      return [200, { encodedImage, payload, expirationDate: '2099-01-01 23:59:59' }];
+    }
     if (route === 'DELETE /payments/:id') { p.deleted = true; p.status = 'DELETED'; return [200, { deleted: true, id }]; }
     if (route === 'POST /payments/:id/refund') {
       if (p.status !== 'RECEIVED' && p.status !== 'CONFIRMED') return [400, { errors: [{ description: 'cobrança não paga' }] }];

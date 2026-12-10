@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canCloseMonth, dueDate, invoiceMath, monthLabel, monthOf, previousMonth } from '@/lib/billing';
+import { canCloseMonth, dueDate, invoiceMath, invoiceTotals, monthLabel, monthOf, previousMonth } from '@/lib/billing';
 
 describe('fatura: regras puras', () => {
   it('mês de referência no fuso da loja', () => {
@@ -23,5 +23,10 @@ describe('fatura: regras puras', () => {
     expect(monthLabel('2026-12-01')).toBe('Dezembro de 2026');
     expect(previousMonth(new Date('2027-01-15T12:00:00Z'))).toBe('2026-12-01');
     expect(dueDate(new Date('2027-01-02T12:00:00Z'))).toBe('2027-01-09');
+  });
+
+  it('taxa já retida no Pix online abate da fatura como crédito', () => {
+    expect(invoiceTotals([{ feeCents: 200, retainedCents: 200 }], 0, 0)).toEqual({ feesCents: 200, creditsCents: 200, totalCents: 0, carryOutCents: 0 });
+    expect(invoiceTotals([{ feeCents: 300, retainedCents: 200 }, { feeCents: 500, retainedCents: 0 }], 100, 50)).toEqual({ feesCents: 800, creditsCents: 350, totalCents: 450, carryOutCents: 0 });
   });
 });

@@ -12,7 +12,7 @@ import { loadStorefront } from '@/server/storefront/service';
 import { checkoutSchema } from '@/lib/order-validation';
 import { fulfillmentSchema } from '@/lib/store-validation';
 import { productSchema } from '@/lib/menu-validation';
-import { monthOf } from '@/lib/billing';
+import { invoiceTotals, monthOf } from '@/lib/billing';
 import { newOwnerWithStore } from '../support/factory';
 import { FakeAsaas } from '../support/fake-asaas';
 
@@ -104,7 +104,8 @@ describe('Pix online (Asaas)', () => {
     const r = await pixOrder(s);
     let p = await payOf(r.orderId);
     expect(p).toMatchObject({ status: 'pendente', order_status: 'aguardando_pagamento', amount_cents: 4500, split_fee_cents: 200 });
-    expect(p.pix_payload).toContain('PIX-');
+    expect(p.pix_payload).toBe(`00020126580014br.gov.bcb.pix-teste-${p.external_id}`);
+    expect(p.pix_image).toMatch(/^iVBORw0KGgo/);
     const remote = fake.payments.get(p.external_id)!;
     expect(remote).toMatchObject({ value: 45, externalReference: r.orderId, billingType: 'PIX', split: [{ walletId: platformWallet, fixedValue: 2 }] });
     expect(fake.customers.at(-1)!.cpfCnpj).toBe('52998224725');
@@ -135,16 +136,8 @@ describe('Pix online (Asaas)', () => {
     const lines = await withTenant(s.tenantId, tx => fees.monthFees(tx, s.tenantId, monthOf(new Date(), 'America/Sao_Paulo')));
     expect(fees.summarize(lines)).toMatchObject({ feesCents: 200, retainedCents: 200 });
 
-    // fechando o mês: taxa R$ 2,00 − retido R$ 2,00 = nada a pagar
-    await withPlatform(async tx => {
-      await tx`ALTER TABLE order_platform_fees DISABLE TRIGGER order_platform_fees_frozen`;
-      await tx`UPDATE order_platform_fees SET month = (date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') - interval '1 month')::date WHERE order_id = ${r.orderId}`;
-      await tx`ALTER TABLE order_platform_fees ENABLE TRIGGER order_platform_fees_frozen`;
-    });
-    const [{ m }] = await withPlatform(tx => tx`SELECT to_char(date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') - interval '1 month', 'YYYY-MM-DD') AS m`);
-    await withPlatform(tx => fees.closeMonth(tx, { userId: s.userId }, m));
-    const [inv] = await withPlatform(tx => tx`SELECT fees_cents, credits_cents, total_cents, status FROM platform_invoices WHERE tenant_id = ${s.tenantId}`);
-    expect({ fees: Number(inv.fees_cents), credits: Number(inv.credits_cents), total: Number(inv.total_cents), status: inv.status }).toEqual({ fees: 200, credits: 200, total: 0, status: 'zerada' });
+    // na fatura (mesma conta usada no fechamento do mês): taxa R$ 2,00 − retido R$ 2,00 = nada a pagar
+    expect(invoiceTotals(lines, 0, 0)).toEqual({ feesCents: 200, creditsCents: 200, totalCents: 0, carryOutCents: 0 });
   });
 
   it('webhook: loja desconhecida, token errado e corpo inválido são recusados', async () => {

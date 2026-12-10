@@ -11,7 +11,8 @@ import { AppError } from '../errors';
  */
 export type AsaasEnv = 'sandbox' | 'producao';
 export const asaasEnv = (): AsaasEnv => (process.env.ASAAS_ENV === 'producao' ? 'producao' : 'sandbox');
-const baseUrl = () => process.env.ASAAS_BASE_URL || (asaasEnv() === 'producao' ? 'https://api.asaas.com/v3' : 'https://api-sandbox.asaas.com/v3');
+// No Render (produção) o endereço de teste é ignorado: a chave da loja só vai para o Asaas de verdade.
+const baseUrl = () => (!process.env.RENDER && process.env.ASAAS_BASE_URL) || (asaasEnv() === 'producao' ? 'https://api.asaas.com/v3' : 'https://api-sandbox.asaas.com/v3');
 
 export class AsaasError extends Error {
   constructor(public status: number, message: string) { super(message); }

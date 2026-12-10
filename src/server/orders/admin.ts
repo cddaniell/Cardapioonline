@@ -122,15 +122,16 @@ export async function daySummary(tx: Tx, storeId: string, tz: string, now: Date)
  * Números para o aviso de pedido novo (consultado a cada poucos segundos pelo painel).
  * `chegadas` só cresce: conta cada vez que um pedido entra em "Recebido" — inclusive o Pix online,
  * que entra quando o pagamento é confirmado (Etapa 6). `ultimo` é o número do pedido que chegou por último.
- * "Parado" conta a partir da chegada em "Recebido", não da criação.
+ * "Parado" conta da criação do pedido; no Pix online, do pagamento.
  */
 export async function pulse(tx: Tx, storeId: string, now: Date) {
   const staleBefore = new Date(now.getTime() - STALE_MINUTES * 60_000);
   const [r] = await tx`
     SELECT count(*)::int AS novos,
-           count(*) FILTER (WHERE coalesce(h.at, o.created_at) <= ${staleBefore})::int AS parados
+           count(*) FILTER (WHERE coalesce(p.paid_at, o.created_at) <= ${staleBefore})::int AS parados
     FROM orders o
-    LEFT JOIN LATERAL (SELECT max(created_at) AS at FROM order_status_history WHERE order_id = o.id AND store_id = o.store_id AND to_status = 'novo') h ON true
+    -- Pix online: o tempo de espera conta a partir do pagamento (antes disso a loja nem via o pedido).
+    LEFT JOIN order_payments p ON p.order_id = o.id AND p.store_id = o.store_id
     WHERE o.store_id = ${storeId} AND o.status = 'novo'`;
   const [c] = await tx`
     SELECT count(*)::int AS chegadas,

@@ -13,8 +13,9 @@ export const AVAILABLE = {
   painelPedidos: true,
   /** Etapa 5: taxa congelada por pedido, extrato e fatura mensal. */
   faturaTaxas: true,
-  /** Etapa 6: Pix online com split da taxa. */
-  pixOnline: false,
+  /** Etapa 6 (entregue): Pix online com split da taxa. Só aparece como disponível depois que a plataforma
+   *  liga o Asaas (ASAAS_PLATFORM_WALLET_ID no servidor); antes disso o site mostra "Em breve". */
+  pixOnline: !!process.env.ASAAS_PLATFORM_WALLET_ID?.trim(),
   /** Depois das primeiras lojas vendendo: PDV, cozinha, estoque, financeiro. */
   operacao: false,
   financeiro: false,
