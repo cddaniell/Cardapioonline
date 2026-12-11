@@ -139,6 +139,10 @@ erDiagram
 - `payment_events`: cada aviso recebido, com `UNIQUE (provider, event_id)` — o mesmo aviso nunca é processado duas vezes. Guarda tipo, cobrança e resultado (`aplicado`, `sem_mudanca`, `ignorado`, `cobranca_desconhecida`). RLS forçado.
 - `order_platform_fees.retained_cents`: taxa já recebida pela plataforma no split do Pix. Entra no congelamento (trigger recriado) e vira crédito no fechamento da fatura (`invoiceTotals` em `src/lib/billing.ts`).
 
+### Painel do administrador (migration 0012)
+
+- `sessions.support_tenant_id`, `support_until`, `support_reason`: modo suporte (superadmin com MFA age como proprietário de um estabelecimento até `support_until`, 60 min). CHECK `sessions_support_consistente`. Entrada e saída ficam em `audit_logs` (`suporte.entrou_no_painel` / `suporte.saiu_do_painel`), com o próprio admin como autor.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

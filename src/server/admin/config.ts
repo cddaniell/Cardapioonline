@@ -1,0 +1,40 @@
+import 'server-only';
+import { z } from 'zod';
+import type { Tx } from '../db';
+import { audit } from '../audit';
+import { appUrl, emailConfirmationRequired, emailDeliveryActive, resendConfigured } from '../mailer';
+import { storageDriver } from '../media/storage';
+import { platformWalletId } from '../payments/pix';
+import { asaasEnv } from '../payments/asaas';
+
+/** Identidade da plataforma (platform_settings.marca). O WhatsApp é guardado só com números e DDI. */
+export const brandSchema = z.object({
+  nome: z.string().trim().min(2, 'Informe o nome.').max(40),
+  emailSuporte: z.union([z.literal(''), z.email('E-mail inválido.').max(120)]),
+  whatsappSuporte: z.string().trim().transform(v => v.replace(/\D/g, '')).transform(v => (v.length === 10 || v.length === 11 ? `55${v}` : v))
+    .refine(v => v === '' || /^\d{12,13}$/.test(v), 'WhatsApp com DDD, ex.: (11) 98888-7777.'),
+});
+
+export async function saveBrand(tx: Tx, a: { userId: string; ip?: string | null }, input: unknown) {
+  const d = brandSchema.parse(input);
+  const [cur] = await tx`SELECT value FROM platform_settings WHERE key = 'marca'`;
+  const value = { ...(cur?.value ?? {}), nome: d.nome, emailSuporte: d.emailSuporte || null, whatsappSuporte: d.whatsappSuporte || null };
+  await tx`INSERT INTO platform_settings (key, value, updated_by, updated_at) VALUES ('marca', ${tx.json(value)}, ${a.userId}, now())
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`;
+  await audit(tx, { actorUserId: a.userId, action: 'plataforma.configuracoes_alteradas', targetType: 'platform_settings', targetId: 'marca', metadata: { campos: ['nome', 'emailSuporte', 'whatsappSuporte'] }, ip: a.ip });
+}
+
+export interface Integration { key: string; name: string; on: boolean; detail: string; howTo?: string }
+
+/** Situação de cada integração, só pelos NOMES das variáveis: nenhum valor secreto é lido para a tela. */
+export function integrations(env = process.env): Integration[] {
+  const s3 = storageDriver(env) === 's3';
+  return [
+    { key: 'site', name: 'Endereço do site', on: !!(env.APP_URL || env.RENDER_EXTERNAL_URL), detail: appUrl(env), howTo: 'Variável APP_URL com o endereço definitivo (seu domínio).' },
+    { key: 'email', name: 'Envio de e-mails (Resend)', on: resendConfigured(env), detail: resendConfigured(env) ? `Remetente: ${env.MAIL_FROM}` : emailDeliveryActive(env) ? 'Modo de teste (links no log)' : 'Desligado: confirmação de e-mail e recuperação de senha não são enviadas.', howTo: 'MAIL_DRIVER=resend, RESEND_API_KEY e MAIL_FROM (docs/PRODUCAO.md, seção 1).' },
+    { key: 'confirmacao', name: 'Confirmação de e-mail', on: emailConfirmationRequired(env), detail: emailConfirmationRequired(env) ? 'Exigida para publicar o cardápio.' : 'Desligada: as lojas publicam sem confirmar o e-mail.', howTo: 'EMAIL_CONFIRMATION_REQUIRED=1 (precisa do envio de e-mails ligado).' },
+    { key: 'pix', name: 'Pix online (Asaas)', on: !!platformWalletId(), detail: platformWalletId() ? `Ligado · ambiente ${asaasEnv() === 'producao' ? 'produção (dinheiro real)' : 'de testes (sandbox)'}` : 'Desligado: as lojas só aceitam Pix na entrega.', howTo: 'ASAAS_PLATFORM_WALLET_ID e ASAAS_ENV (docs/PRODUCAO.md, seção 5).' },
+    { key: 'fotos', name: 'Fotos dos produtos', on: true, detail: s3 ? 'Cloudflare R2 (recomendado)' : 'Guardadas no banco de dados (funciona; para muitas lojas, use o R2).', howTo: s3 ? undefined : 'S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY e S3_PUBLIC_URL (docs/PRODUCAO.md, seção 3).' },
+    { key: 'cripto', name: 'Chave de criptografia', on: (env.APP_ENCRYPTION_KEY?.length ?? 0) >= 32, detail: (env.APP_ENCRYPTION_KEY?.length ?? 0) >= 32 ? 'Configurada (protege o MFA e as chaves do Asaas).' : 'Faltando ou curta demais.', howTo: 'APP_ENCRYPTION_KEY com 32+ caracteres. Nunca troque depois de usar.' },
+  ];
+}

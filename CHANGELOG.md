@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0] — 2026-12-10 — Painel do administrador completo
+
+### Adicionado
+- Migration 0012: modo suporte na sessão (`sessions.support_tenant_id`, `support_until`, `support_reason`).
+- Ficha do estabelecimento `/admin/estabelecimentos/[id]`: resumo, dono e equipe, lojas, cardápio, pedidos e clientes (com auditoria de quem viu), faturas, histórico, taxa e suspensão.
+- "Entrar no painel da loja": superadmin age como proprietário por 60 min, com motivo, faixa roxa e auditoria de entrada e saída.
+- `/admin/pedidos`, `/admin/clientes` (todas as lojas, com busca), `/admin/financeiro` (12 meses) e `/admin/configuracoes` (nome, suporte e situação das integrações sem segredos).
+- Visão geral do admin com vendas de hoje e do mês, clientes, lojas publicadas e ranking.
+- Testes: integração `tests/integration/admin.test.ts` e E2E `tests/e2e/admin.ts`.
+
+### Alterado
+- Confirmação de e-mail desligada até segunda ordem (`EMAIL_CONFIRMATION_REQUIRED=1` religa).
+- Lista de estabelecimentos em cartões no celular, com vendas do mês.
+
 ## [0.10.0] — 2026-12-10 — Etapa 6: Pix online (Asaas)
 
 ### Adicionado

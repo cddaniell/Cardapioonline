@@ -7,9 +7,10 @@ import { getBrand } from '@/server/settings';
 import { CURRENT_PHASE, MODULES } from '@/lib/modules';
 import { switchTenantAction } from './actions';
 import { VerifyEmailBanner } from './verify-banner';
-import { emailDeliveryActive } from '@/server/mailer';
+import { emailConfirmationRequired } from '@/server/mailer';
 import { can } from '@/server/authz/access';
 import { OrderAlerts } from './pedidos/alerts';
+import { endSupportAction } from '@/app/admin/(painel)/actions';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, access, memberships } = await requireTenant();
@@ -41,13 +42,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
           ) : <p className="truncate font-medium">{access.tenantName}</p>}
           <UserMenu name={user.fullName} email={user.email} />
         </header>
+        {access.support && (
+          <div role="alert" data-testid="modo-suporte" className="flex flex-wrap items-center justify-between gap-2 bg-violet-700 px-6 py-2 text-sm text-white">
+            <span><strong>Modo administrador:</strong> você está no painel de {access.tenantName} como proprietário, até {access.support.until.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}. Tudo fica registrado na auditoria.</span>
+            <form action={endSupportAction}><button className="h-8 rounded-lg bg-white px-3 font-semibold text-violet-800">Sair e voltar ao admin</button></form>
+          </div>
+        )}
         {access.tenantStatus !== 'ativo' && (
           <div role="alert" className="bg-red-600 px-6 py-2 text-sm text-white">Este estabelecimento está suspenso. O cardápio está fora do ar. Fale com o suporte.</div>
         )}
         {access.entitlements.restricted && (
           <div role="alert" className="bg-amber-500 px-6 py-2 text-sm text-stone-950">Há taxas da plataforma em atraso. Os recursos estão bloqueados até a regularização.</div>
         )}
-        {!user.emailVerified && emailDeliveryActive() && <VerifyEmailBanner />}
+        {!access.support && !user.emailVerified && emailConfirmationRequired() && <VerifyEmailBanner />}
         {can(access, 'pedidos.visualizar') && !access.entitlements.restricted && <OrderAlerts />}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
       </div>

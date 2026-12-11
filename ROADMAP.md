@@ -75,6 +75,7 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
   - [x] Testes: cálculo, congelamento, cortesia, corrida com faixas, fechamento repetido, estorno com sobra de crédito, RLS, isolamento e E2E.
 - **Etapa 6 — Pix online (Asaas)** ✅ — cada loja conecta a própria conta Asaas; QR code e copia e cola no celular; split da taxa para a plataforma; aviso (webhook) com token por loja, conferido na API e processado uma vez; Pix vencido em 30 min cancela o pedido; cancelar pedido pago devolve o Pix; taxa retida abate da fatura. Fica desligado até o dono colocar `ASAAS_PLATFORM_WALLET_ID` no Render (ver `docs/PRODUCAO.md`, seção 5).
 - **Etapa 7 — Primeiras lojas** ✅
+- **Painel do administrador completo** ✅ — ficha da loja, pedidos e clientes de todas as lojas, entrar no painel da loja, financeiro e configurações.
   - [x] Migration 0010: `orders.is_test`, `stores.is_demo`, `privacy_requests` (RLS forçado).
   - [x] Primeiros passos com porcentagem (logo, produtos, horários, bairros, publicar, pedido de teste) e link do cartaz.
   - [x] Pedido de teste: toca, imprime e conclui; sem taxa e fora das vendas, alertas e funil; 5 por hora.

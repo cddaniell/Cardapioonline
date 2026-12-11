@@ -37,6 +37,14 @@ export function emailDeliveryActive(env: Env = process.env): boolean {
   return resendConfigured(env) || ((env.MAIL_DRIVER ?? 'console') === 'console' && mayLogLinks(env));
 }
 
+/**
+ * A confirmação de e-mail está DESLIGADA até segunda ordem do dono da plataforma.
+ * Para voltar a exigir (e enviar o link no cadastro): EMAIL_CONFIRMATION_REQUIRED=1 com o envio ativo.
+ */
+export function emailConfirmationRequired(env: Env = process.env): boolean {
+  return env.EMAIL_CONFIRMATION_REQUIRED === '1' && emailDeliveryActive(env);
+}
+
 /** Remove URLs do texto (para log). */
 export const redactLinks = (text: string) => text.replace(/https?:\/\/\S+/g, '[link oculto]');
 

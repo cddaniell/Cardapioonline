@@ -10,7 +10,7 @@ import { can } from '@/server/authz/access';
 import { tenantBilling } from '@/server/billing/service';
 import { describeProfile } from '@/server/billing/commission';
 import { ShareTools } from './share';
-import { emailDeliveryActive } from '@/server/mailer';
+import { emailConfirmationRequired } from '@/server/mailer';
 import { PublishToggle } from './publish';
 import { currentState, listAreas } from '@/server/stores/settings';
 import { stateLabel } from '@/lib/hours';
@@ -122,7 +122,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
               </div>
             )}
             <ol className="mt-3 space-y-2 text-sm" data-testid="primeiros-passos">
-              {(user.emailVerified || emailDeliveryActive()) && <Step done={user.emailVerified} label="E-mail confirmado" />}
+              {emailConfirmationRequired() && !access.support && <Step done={user.emailVerified} label="E-mail confirmado" />}
               {setup?.checklist.steps.map(st => <Step key={st.key} done={st.done} label={st.label} href={st.href} />)}
             </ol>
             <p className="mt-4 border-t border-stone-200 pt-3 text-sm dark:border-stone-800">

@@ -11,6 +11,8 @@ export interface TenantAccess {
   roleName: string;
   permissions: Set<Permission>;
   entitlements: Entitlements;
+  /** Presente quando é o administrador da plataforma no modo suporte (não é membro do estabelecimento). */
+  support?: { until: Date; reason: string };
 }
 
 /**
@@ -35,7 +37,24 @@ export async function loadTenantAccess(tx: Tx, userId: string, tenantId: string)
   };
 }
 
-export async function listMemberships(tx: Tx, userId: string) {
+/**
+ * Modo suporte: o superadministrador age como proprietário do estabelecimento (todas as permissões
+ * do papel "proprietario"). Só é chamado depois de conferir papel, MFA e prazo na sessão.
+ */
+export async function loadSupportAccess(tx: Tx, tenantId: string, support: { until: Date; reason: string }): Promise<TenantAccess | null> {
+  const [t] = await tx`SELECT id, name, status FROM tenants WHERE id = ${tenantId} AND deleted_at IS NULL`;
+  if (!t) return null;
+  const perms = await tx`SELECT rp.permission_key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.key = 'proprietario' AND r.tenant_id IS NULL`;
+  return {
+    tenantId: t.id, tenantName: t.name, tenantStatus: t.status, roleKey: 'proprietario', roleName: 'Administrador da plataforma',
+    permissions: new Set(perms.map(p => p.permission_key as Permission)),
+    entitlements: await loadEntitlements(tx, t.id), support,
+  };
+}
+
+export type Membership = { tenant_id: string; tenant_name: string; role_name: string; status: string };
+
+export async function listMemberships(tx: Tx, userId: string): Promise<Membership[]> {
   return tx<{ tenant_id: string; tenant_name: string; role_name: string; status: string }[]>`
     SELECT t.id AS tenant_id, t.name AS tenant_name, r.name AS role_name, t.status
     FROM tenant_memberships m JOIN tenants t ON t.id = m.tenant_id JOIN roles r ON r.id = m.role_id
