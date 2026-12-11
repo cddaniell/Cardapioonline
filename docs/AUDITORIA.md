@@ -67,7 +67,7 @@ Nenhuma falha crítica de segurança encontrada (isolamento, permissões, preço
 | P1-2 | Sem caixa (abertura, sangria, suprimento, fechamento com conferência) | dinheiro sem controle | **feito (0.23.0)**: abertura com fundo, sangria, suprimento, fechamento com contagem e diferença justificada, conferência cega para o operador, histórico |
 | P1-3 | Sem modo offline nem PWA | internet cai = PDV para | **feito (0.24.0)**: app instalável, página Sem internet, fila de vendas do PDV no aparelho com idempotência e reenvio automático, faixa de conexão. Mudança de situação de pedido continua exigindo internet (decisão: evitar conflito entre telas) |
 | P1-4 | Site grátis dorme (~1 min na primeira visita) | cliente desiste | `/api/ping` + cron-job.org (feito no código; **você configura**) ou Render Starter |
-| P1-5 | Sem tela de cozinha (KDS) | cozinha depende do papel | planejado (por estação, destaca alterações) |
+| P1-5 | Sem tela de cozinha (KDS) | cozinha depende do papel | **feito (0.25.0)**: colunas a preparar/em preparo, tempo com cores, estações por categoria, faixa ALTERADO, atualização automática |
 
 ### P2 — médio
 | # | Problema | Plano |
@@ -110,5 +110,5 @@ Nenhuma falha crítica de segurança encontrada (isolamento, permissões, preço
 1. ~~Edição de pedidos (P1-1)~~ — feito em 0.22.0.
 2. ~~Caixa (P1-2)~~ — feito em 0.23.0.
 3. ~~PWA + fila offline do PDV (P1-3)~~ — feito em 0.24.0.
-4. Cozinha/KDS (P1-5).
+4. ~~Cozinha/KDS (P1-5)~~ — feito em 0.25.0.
 5. CSP, pizza proporcional/fixa, edição em massa de produtos (P2).

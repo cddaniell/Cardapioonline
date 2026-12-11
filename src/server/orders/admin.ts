@@ -95,6 +95,27 @@ export async function changeStatus(tx: Tx, storeId: string, a: Actor, id: string
   return { number: o.number, status: to };
 }
 
+/**
+ * Passos da cozinha (tela de preparo): confirmado → em preparo → pronto.
+ * Entrega fica "Pronto" (o balcão/entregador despacha depois); retirada vai direto para "Pronto para retirar".
+ */
+export function kitchenNext(status: OrderStatus, fulfillment: 'entrega' | 'retirada'): OrderStatus | null {
+  if (status === 'confirmado') return 'em_preparo';
+  if (status === 'em_preparo') return fulfillment === 'entrega' ? 'pronto' : 'pronto_retirada';
+  return null;
+}
+
+export async function kitchenStep(tx: Tx, storeId: string, a: Actor, id: string, seen: OrderStatus) {
+  const o = await lockOrder(tx, storeId, id, seen);
+  const to = kitchenNext(o.status, o.fulfillment);
+  if (!to) throw new AppError('invalido', 'Este pedido não está na cozinha.');
+  await tx`UPDATE orders SET status = ${to} WHERE id = ${id} AND store_id = ${storeId}`;
+  await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, actor_user_id)
+    VALUES (${a.tenantId}, ${storeId}, ${id}, ${o.status}, ${to}, ${a.userId})`;
+  await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'pedido.status_alterado', targetType: 'order', targetId: id, metadata: { numero: o.number, de: o.status, para: to, cozinha: true }, ip: a.ip });
+  return { number: o.number, status: to };
+}
+
 /** Cancela um pedido que ainda não terminou. O motivo é obrigatório e aparece para o cliente. */
 export async function cancelOrder(tx: Tx, storeId: string, a: Actor, id: string, seen: OrderStatus, reason: string) {
   const o = await lockOrder(tx, storeId, id, seen);
