@@ -144,7 +144,10 @@ export async function saveProduct(tx: Tx, storeId: string, a: Actor, d: ProductI
     }
     const image = d.removeImage ? null : imageId ?? cur.image_id;
     await tx`UPDATE products SET category_id = ${d.categoryId}, name = ${d.name}, description = ${d.description}, price_cents = ${d.priceCents}, compare_at_cents = ${d.compareAtCents},
-      image_id = ${image}, is_featured = ${d.featured}, is_available = ${d.available} WHERE id = ${id}`;
+      image_id = ${image}, is_featured = ${d.featured},
+      -- Estoque zerado segura o produto como esgotado até entrar mercadoria.
+      is_available = ${d.available} AND NOT (stock_tracked AND stock_qty = 0), sold_out_by_stock = sold_out_by_stock AND NOT ${d.available}
+      WHERE id = ${id}`;
     await tx`DELETE FROM product_sizes WHERE product_id = ${id}`;
     await tx`DELETE FROM product_option_groups WHERE product_id = ${id}`;
     await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'cardapio.produto_alterado', targetType: 'product', targetId: id, ip: a.ip });
@@ -166,8 +169,13 @@ export async function saveProduct(tx: Tx, storeId: string, a: Actor, d: ProductI
 }
 
 export async function setProductFlag(tx: Tx, storeId: string, a: Actor, id: string, flag: 'available' | 'featured', value: boolean) {
+  if (flag === 'available' && value) {
+    const [p] = await tx`SELECT stock_tracked, stock_qty FROM products WHERE id = ${id} AND store_id = ${storeId} AND archived_at IS NULL`;
+    if (p?.stock_tracked && p.stock_qty === 0) throw new AppError('invalido', 'O estoque deste produto está zerado. Registre a entrada em Estoque e ele volta sozinho.');
+  }
+  // Esgotar à mão desliga a volta automática pelo estoque (a loja decide quando voltar).
   const r = flag === 'available'
-    ? await tx`UPDATE products SET is_available = ${value} WHERE id = ${id} AND store_id = ${storeId} AND archived_at IS NULL`
+    ? await tx`UPDATE products SET is_available = ${value}, sold_out_by_stock = false WHERE id = ${id} AND store_id = ${storeId} AND archived_at IS NULL`
     : await tx`UPDATE products SET is_featured = ${value} WHERE id = ${id} AND store_id = ${storeId} AND archived_at IS NULL`;
   if (r.count === 0) throw notFound('Produto');
   if (flag === 'available') await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: value ? 'cardapio.produto_disponivel' : 'cardapio.produto_esgotado', targetType: 'product', targetId: id, ip: a.ip });

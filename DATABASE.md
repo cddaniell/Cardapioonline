@@ -176,6 +176,13 @@ erDiagram
 - `expenses`: contas a pagar e despesas da loja (descrição, categoria, valor em centavos, vencimento, data do pagamento). Apagar = arquivar (`archived_at`). RLS ligado e forçado, FK composta com a loja e índices por vencimento e por pagamento.
 - Relatórios e clientes não têm tabela própria: saem de `orders` e `order_items` (pedidos reais, sem cancelados, sem Pix aguardando e sem comanda aberta). Cliente = pedidos agrupados pelo WhatsApp; anonimizados (LGPD) e de teste ficam fora.
 
+### Estoque (migration 0018)
+
+- `products` ganha `stock_tracked` (controle ligado), `stock_qty` (quanto tem, nunca negativo), `stock_min` (aviso) e `sold_out_by_stock` (esgotado pelo estoque, para voltar sozinho na entrada).
+- `order_item_options.product_id`: o produto ligado à escolha (etapa de combo), para baixar o estoque certo. Sem FK: o pedido guarda cópia e não pode quebrar se o produto for apagado.
+- `stock_movements`: cada mudança de estoque (entrada, ajuste/contagem, perda, venda, estorno) com quantidade (+/−) e saldo depois. Venda e estorno sempre têm `order_id`. RLS ligado e forçado, FKs com a loja, o produto e o pedido.
+- A baixa do pedido é calculada pela diferença entre o que o pedido precisa e o que já foi movimentado para ele; produtos travados com `FOR UPDATE` em ordem fixa (sem vender o mesmo item duas vezes sob concorrência).
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid
