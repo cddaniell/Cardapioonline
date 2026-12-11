@@ -19,4 +19,4 @@ Valores aproximados em dólar, consultados em dez/2026; confira as páginas de p
 Custos variáveis que **não** são de infraestrutura: taxa do provedor de pagamento por fatura de taxas cobrada (ou por transação, no split); WhatsApp Cloud API (cobrança da Meta por conversa iniciada pela empresa, paga por cada estabelecimento com conta própria).
 
 ## Para testar agora (gratuito)
-Render Free (web hiberna) + Render Postgres Free (expira em 30 dias, sem backup). Serve só para demonstração.
+Render Free (web) + **Neon Free** (banco que não expira) + cron-job.org chamando `/api/ping` para o site não dormir. Passo a passo em `docs/HOSPEDAGEM.md`. O Render Postgres Free expira em 30 dias e não serve para lojas de verdade.

@@ -8,22 +8,27 @@ import { StoreSettingsForm, type StoreRow } from './form';
 import { SettingsTabs } from './tabs';
 import { StoreImageForm } from './ui';
 import { loadStoreOps } from '@/server/stores/settings';
+import { publicOrigin } from '@/server/origin';
+import { StoreLinkForm } from './link';
 
 export const metadata: Metadata = { title: 'Configurações da loja' };
 
 export default async function SettingsPage() {
   const { access } = await requireTenant();
   if (!can(access, 'loja.configurar')) redirect('/dashboard');
-  const [store, ops] = await withTenant(access.tenantId, async tx => {
-    const [s] = await tx<StoreRow[]>`
-      SELECT id, name, description, whatsapp, phone, instagram, postal_code, street, number, complement, district, city, state, primary_color, secondary_color
+  const [store, ops, link] = await withTenant(access.tenantId, async tx => {
+    const [s] = await tx<(StoreRow & { slug: string })[]>`
+      SELECT id, slug, name, description, whatsapp, phone, instagram, postal_code, street, number, complement, district, city, state, primary_color, secondary_color
       FROM stores WHERE deleted_at IS NULL ORDER BY created_at LIMIT 1`;
-    return [s, await loadStoreOps(tx, s.id)] as const;
+    const old = await tx<{ slug: string }[]>`SELECT slug FROM store_slug_history WHERE store_id = ${s.id} ORDER BY created_at DESC LIMIT 5`;
+    return [s, await loadStoreOps(tx, s.id), { current: s.slug, oldSlugs: old.map(o => o.slug) }] as const;
   });
+  const base = await publicOrigin();
   return (
     <>
       <PageHeader title="Configurações da loja" description="Dados exibidos no cardápio público." />
       <SettingsTabs active="dados" />
+      <Card className="mb-6"><StoreLinkForm base={base} current={link.current} oldSlugs={link.oldSlugs} /></Card>
       <Card className="mb-6">
         <h2 className="mb-4 font-semibold">Logo e capa</h2>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_1fr]">

@@ -8,6 +8,7 @@ import { SLUG_PATTERN } from '@/lib/slug';
 import { readableOn, textOn } from '@/lib/color';
 import { stateLabel } from '@/lib/hours';
 import { Vitrine } from './vitrine';
+import { redirectIfMoved } from './moved';
 
 type Params = { params: Promise<{ slug: string }>; searchParams: Promise<{ previa?: string }> };
 
@@ -32,8 +33,9 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
 }
 
 export default async function StorePage({ params, searchParams }: Params) {
-  const store = await load((await params).slug, (await searchParams).previa === '1');
-  if (!store) notFound();
+  const { slug } = await params;
+  const store = await load(slug, (await searchParams).previa === '1');
+  if (!store) { await redirectIfMoved(slug); notFound(); }
   const now = new Date();
   const colors = {
     primary: store.primaryColor, onPrimary: textOn(store.primaryColor),
