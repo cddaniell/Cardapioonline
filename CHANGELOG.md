@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0] — 2026-12-11 — Estoque
+
+### Adicionado
+- `/dashboard/estoque`: controle opcional por produto (quanto tem agora e com quanto avisar). Entrada de mercadoria, contagem e perda, com observação; últimas movimentações; estimativa de quantos dias o estoque dura pelas vendas dos últimos 7 dias.
+- Cada venda baixa sozinha: pedido online, balcão (PDV) e comanda. Cancelamento, item retirado da comanda e Pix que expirou devolvem.
+- Combo baixa os produtos escolhidos em cada etapa.
+- Zerou: o produto fica esgotado no cardápio. Entrou mercadoria: volta sozinho (se a loja não tiver esgotado à mão).
+- Pedido online não passa do que tem: "Só restam N de X". No balcão a venda passa (o estoque não fica negativo) para não travar o atendimento.
+- Avisos: estoque baixo no início do painel e na tela de estoque; dica de por onde começar.
+- Migration 0018: colunas de estoque em `products`, `order_item_options.product_id` e tabela `stock_movements` com RLS.
+- Testes: integração `estoque.test.ts` (inclui isolamento entre lojas); E2E `tests/e2e/estoque.ts`.
+
 ## [0.17.0] — 2026-12-11 — Relatórios, clientes e financeiro
 
 ### Adicionado

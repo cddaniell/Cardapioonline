@@ -1,3 +1,4 @@
+import { syncOrderStock } from '@/server/stock/service';
 import { findZone } from '@/lib/zones';
 import { createHash } from 'node:crypto';
 import type { Tx } from '../db';
@@ -95,9 +96,11 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
       VALUES (${tenantId}, ${storeId}, ${o.id}, ${l.productId}, ${l.name}, ${l.sizeName}, ${l.unitCents}, ${l.quantity}, ${l.lineCents}, ${l.notes}, ${i + 1})
       RETURNING id`;
     for (const [k, op] of l.options.entries())
-      await tx`INSERT INTO order_item_options (tenant_id, store_id, order_item_id, group_name, option_name, price_cents, position)
-        VALUES (${tenantId}, ${storeId}, ${it.id}, ${op.groupName}, ${op.optionName}, ${op.priceCents}, ${k + 1})`;
+      await tx`INSERT INTO order_item_options (tenant_id, store_id, order_item_id, group_name, option_name, price_cents, position, product_id)
+        VALUES (${tenantId}, ${storeId}, ${it.id}, ${op.groupName}, ${op.optionName}, ${op.priceCents}, ${k + 1}, ${op.productId})`;
   }
+  // Estoque: pedido online só passa se tiver o produto (o Pix aguardando reserva; se cancelar, devolve).
+  await syncOrderStock(tx, { tenantId, userId: null }, storeId, o.id, { strict: true });
   await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status) VALUES (${tenantId}, ${storeId}, ${o.id}, NULL, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'})`;
   if (d.pixOnline) {
     // A taxa prevista vai por split para a plataforma; a cobrança no Asaas é criada depois do commit (startCharge).

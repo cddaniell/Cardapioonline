@@ -9,7 +9,7 @@
 | `/dashboard` | Estabelecimento | `loja.visualizar` | Fase 1 |
 | `/dashboard/configuracoes` (dados, logo, capa), `/horarios`, `/entrega` (bairros, zonas no mapa, jeito de cobrar) | Estabelecimento | `loja.configurar` (pausa: `pedidos.atualizar_status`) | Etapa 2 |
 | `/dashboard/cobranca` (`?mes=AAAA-MM-01`) | Estabelecimento | `assinatura.gerenciar` | Fase 1 (taxa e exemplos); extrato e faturas na Etapa 5 |
-| `/dashboard/pdv`, `/cozinha`, `/estoque`, `/compras`, `/funcionarios` | Estabelecimento | permissão + plano | Fase 3 |
+| `/dashboard/pdv`, `/cozinha`, `/compras`, `/funcionarios` | Estabelecimento | permissão + plano | Fase 3 |
 | `/dashboard/marketing` | Estabelecimento | por permissão | Fase 5 |
 | `/dashboard/integracoes` | Estabelecimento | `integracoes.gerenciar` | Fase 6 |
 | `/loja/[slug]` | Cardápio público | Público (só publicadas) / prévia para a equipe | Etapa 2 (vitrine completa) |
@@ -42,6 +42,7 @@
 | `/dashboard/relatorios` (`?periodo=hoje|7d|30d|mes|mes-passado`) e `/dashboard/relatorios/exportar` (CSV) | Estabelecimento | `relatorios.exportar`; exportar registra `relatorio.exportado` | Gestão |
 | `/dashboard/clientes` (`?q=`, `?grupo=novo|ativo|frequente|sumido`) | Estabelecimento | `clientes.visualizar` | Gestão |
 | `/dashboard/clientes/exportar` (CSV com nome e WhatsApp) | Estabelecimento | `clientes.exportar` (só proprietário); registra `clientes.exportados` sem os dados | Gestão |
+| `/dashboard/estoque` | Estabelecimento | `estoque.visualizar` + plano com estoque; ligar controle, entrada, contagem e perda: `estoque.gerenciar` | Gestão |
 | `/dashboard/financeiro` (`?periodo=`) | Estabelecimento | `financeiro.visualizar` + plano com financeiro; lançar e pagar despesas: `financeiro.gerenciar` | Gestão |
 | `/dashboard/conta` (trocar a própria senha) | Qualquer usuário logado | Sessão; até 5 tentativas em 15 min | PDV e mesas |
 | `/api/pagamentos/asaas/[hookId]` | Aviso do Asaas (webhook) | Token próprio da loja no cabeçalho `asaas-access-token` (comparado pelo hash); até 100 KB; cada aviso processado uma vez | Etapa 6 |

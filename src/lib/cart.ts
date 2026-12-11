@@ -18,14 +18,16 @@ export interface CartSelection {
 }
 
 interface Item { id: string; name: string; priceCents: number }
-interface Group { id: string; name: string; min: number; max: number; items: Item[] }
+/** Opção de adicional; `productId` quando a opção é um produto do cardápio (etapa de combo). */
+interface OptionItem extends Item { productId?: string | null }
+interface Group { id: string; name: string; min: number; max: number; items: OptionItem[] }
 interface Product { id: string; name: string; priceCents: number; available: boolean; sizes: Item[]; groups: Group[] }
 interface Category { kind: 'normal' | 'pizza'; maxFlavors: number; products: Product[] }
 export interface PricingStore { pizzaRule: 'maior' | 'media'; categories: Category[] }
 
 export interface PricedLine {
   productId: string; name: string; sizeName: string | null; unitCents: number; quantity: number; lineCents: number; notes: string;
-  options: { groupName: string; optionName: string; priceCents: number }[];
+  options: { groupName: string; optionName: string; priceCents: number; productId: string | null }[];
 }
 
 export const MAX_QTY = 50;
@@ -103,7 +105,7 @@ export function priceSelection(store: PricingStore, sel: CartSelection): Result<
     for (const pk of picks) {
       const it = g.items.find(i => i.id === pk.itemId);
       if (!it) return fail(`${product.name}: uma opção de ${g.name} não está mais disponível.`);
-      chosen.push({ groupName: g.name, optionName: it.name, priceCents: it.priceCents });
+      chosen.push({ groupName: g.name, optionName: it.name, priceCents: it.priceCents, productId: it.productId ?? null });
     }
   }
   const unit = base + chosen.reduce((s, o) => s + o.priceCents, 0);

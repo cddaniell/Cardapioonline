@@ -1,3 +1,4 @@
+import { syncOrderStock } from '@/server/stock/service';
 import type { Tx } from '../db';
 import { AppError } from '../errors';
 import { audit } from '../audit';
@@ -99,6 +100,7 @@ export async function cancelOrder(tx: Tx, storeId: string, a: Actor, id: string,
   const o = await lockOrder(tx, storeId, id, seen);
   if (isFinal(o.status)) throw new AppError('invalido', 'Este pedido já foi finalizado.');
   await tx`UPDATE orders SET status = 'cancelado', cancel_reason = ${reason} WHERE id = ${id} AND store_id = ${storeId}`;
+  await syncOrderStock(tx, a, storeId, id);
   await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, actor_user_id, reason)
     VALUES (${a.tenantId}, ${storeId}, ${id}, ${o.status}, 'cancelado', ${a.userId}, ${reason})`;
   // O motivo fica no pedido; a auditoria guarda só o fato (sem texto livre que possa conter dados pessoais).

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { publicOrigin } from '@/server/origin';
 import { ExternalLink } from 'lucide-react';
@@ -13,6 +14,7 @@ import { ShareTools } from './share';
 import { emailConfirmationRequired } from '@/server/mailer';
 import { PublishToggle } from './publish';
 import { activeDeliveryAreas, currentState } from '@/server/stores/settings';
+import { lowStock } from '@/server/stock/service';
 import { stateLabel } from '@/lib/hours';
 import { PauseControl } from './configuracoes/ui';
 import { daySummary, pulse } from '@/server/orders/admin';
@@ -35,6 +37,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
       areas: (await activeDeliveryAreas(tx, first.id)).filter(a => a.is_active).length,
       checklist: await storeSetup(tx, first.id),
       privacy: can(access, 'loja.configurar') ? await countPendingPrivacy(tx, first.id) : 0,
+      lowStock: can(access, 'estoque.visualizar') ? await lowStock(tx, first.id) : [],
     } : null;
     const sales = first && can(access, 'pedidos.visualizar') && setup
       ? { ...(await daySummary(tx, first.id, setup.ops.timezone, now)), ...(await pulse(tx, first.id, now)) } : null;
@@ -46,6 +49,12 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title={welcome ? 'Estabelecimento criado' : 'Visão geral'} description={access.tenantName} />
+
+      {setup && setup.lowStock.length > 0 && (
+        <Link href="/dashboard/estoque" data-testid="aviso-estoque-inicio" className="mb-6 flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950 ring-1 ring-amber-200 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-200 dark:ring-amber-900">
+          Estoque baixo: {setup.lowStock.slice(0, 4).map(p => `${p.name} (${p.stock_qty})`).join(', ')}{setup.lowStock.length > 4 ? ` e mais ${setup.lowStock.length - 4}` : ''}. Toque para registrar a entrada.
+        </Link>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

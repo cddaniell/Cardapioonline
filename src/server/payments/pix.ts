@@ -1,4 +1,5 @@
 import 'server-only';
+import { syncOrderStock } from '@/server/stock/service';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { withPlatform, withTenant, type Tx } from '../db';
 import { AppError } from '../errors';
@@ -148,6 +149,7 @@ export async function startCharge(orderId: string, cpf: string) {
 async function cancelWaitingOrder(tx: Tx, p: PayRow, reason: string) {
   if (p.order_status !== 'aguardando_pagamento') return;
   await tx`UPDATE orders SET status = 'cancelado', cancel_reason = ${reason} WHERE id = ${p.order_id} AND store_id = ${p.store_id}`;
+  await syncOrderStock(tx, { tenantId: p.tenant_id, userId: null }, p.store_id, p.order_id);
   await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, reason)
     VALUES (${p.tenant_id}, ${p.store_id}, ${p.order_id}, 'aguardando_pagamento', 'cancelado', ${reason})`;
 }

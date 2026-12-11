@@ -1,3 +1,4 @@
+import { syncOrderStock } from '@/server/stock/service';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Tx } from '../db';
 import { AppError } from '../errors';
@@ -34,8 +35,8 @@ async function insertLines(tx: Tx, a: Actor, storeId: string, orderId: string, l
       VALUES (${a.tenantId}, ${storeId}, ${orderId}, ${l.productId}, ${l.name}, ${l.sizeName}, ${l.unitCents}, ${l.quantity}, ${l.lineCents}, ${l.notes}, ${startAt + i})
       RETURNING id`;
     for (const [k, op] of l.options.entries())
-      await tx`INSERT INTO order_item_options (tenant_id, store_id, order_item_id, group_name, option_name, price_cents, position)
-        VALUES (${a.tenantId}, ${storeId}, ${it.id}, ${op.groupName}, ${op.optionName}, ${op.priceCents}, ${k + 1})`;
+      await tx`INSERT INTO order_item_options (tenant_id, store_id, order_item_id, group_name, option_name, price_cents, position, product_id)
+        VALUES (${a.tenantId}, ${storeId}, ${it.id}, ${op.groupName}, ${op.optionName}, ${op.priceCents}, ${k + 1}, ${op.productId})`;
   }
 }
 
@@ -76,6 +77,7 @@ export async function createCounterSale(tx: Tx, storeId: string, a: Actor, d: Co
       ${t.subtotalCents}, 0, ${t.totalCents}, ${d.sendToKitchen ? store.pickupEta : null}, ${d.idempotencyKey}, ${hash}, ${status}, ${a.userId})
     RETURNING id`;
   await insertLines(tx, a, storeId, o.id, t.lines, 1);
+  await syncOrderStock(tx, a, storeId, o.id);
   await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, actor_user_id) VALUES (${a.tenantId}, ${storeId}, ${o.id}, NULL, ${status}, ${a.userId})`;
   await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'pdv.venda', targetType: 'order', targetId: o.id, metadata: { numero: number, total: t.totalCents, pagamento: d.payment, cozinha: d.sendToKitchen }, ip: a.ip });
   return { orderId: o.id as string, number, created: true, totalCents: t.totalCents };
@@ -187,6 +189,7 @@ export async function addToTab(tx: Tx, storeId: string, a: Actor, orderId: strin
   const t = price(await staffMenu(tx, storeId), items);
   const [{ p }] = await tx`SELECT coalesce(max(position), 0)::int AS p FROM order_items WHERE order_id = ${orderId}`;
   await insertLines(tx, a, storeId, orderId, t.lines, p + 1);
+  await syncOrderStock(tx, a, storeId, orderId);
   await recalc(tx, orderId);
   await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'mesas.itens_lancados', targetType: 'order', targetId: orderId, metadata: { numero: o.number, valor: t.subtotalCents }, ip: a.ip });
   return { addedCents: t.subtotalCents };
@@ -197,6 +200,7 @@ export async function removeTabItem(tx: Tx, storeId: string, a: Actor, orderId: 
   const [it] = await tx`DELETE FROM order_items WHERE id = ${itemId} AND order_id = ${orderId} AND store_id = ${storeId} RETURNING name, line_total_cents`;
   if (!it) throw notFound('Item');
   await recalc(tx, orderId);
+  await syncOrderStock(tx, a, storeId, orderId);
   await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'mesas.item_removido', targetType: 'order', targetId: orderId, metadata: { numero: o.number, item: it.name, valor: it.line_total_cents }, ip: a.ip });
 }
 
@@ -213,6 +217,7 @@ export async function closeTab(tx: Tx, storeId: string, a: Actor, orderId: strin
 export async function cancelTab(tx: Tx, storeId: string, a: Actor, orderId: string, reason: string) {
   const o = await lockTab(tx, storeId, orderId);
   await tx`UPDATE orders SET tab_open = false, status = 'cancelado', cancel_reason = ${reason} WHERE id = ${orderId}`;
+  await syncOrderStock(tx, a, storeId, orderId);
   await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, actor_user_id, reason) VALUES (${a.tenantId}, ${storeId}, ${orderId}, 'confirmado', 'cancelado', ${a.userId}, ${reason})`;
   await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'mesas.comanda_cancelada', targetType: 'order', targetId: orderId, metadata: { numero: o.number }, ip: a.ip });
 }
