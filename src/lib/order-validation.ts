@@ -3,6 +3,7 @@ import { phoneSchema } from './validation';
 import { parseMoney } from './money';
 import { isValidCpf } from './cpf';
 import { MAX_LINES, MAX_NOTES, MAX_QTY } from './cart';
+import { latLngSchema } from './geo';
 
 /**
  * Formato do pedido enviado pela vitrine. Só identifica o que o cliente escolheu:
@@ -29,6 +30,8 @@ export const checkoutSchema = z.object({
   fulfillment: z.enum(['entrega', 'retirada'], { error: 'Escolha entrega ou retirada.' }),
   areaId: z.uuid().nullish(),
   street: opt(160), streetNumber: opt(20), complement: opt(80), reference: opt(120),
+  /** Ponto marcado no mapa pelo cliente (opcional; só vale para entrega). */
+  location: latLngSchema,
   payment: z.enum(['dinheiro', 'cartao', 'pix'], { error: 'Escolha a forma de pagamento.' }),
   changeFor: z.string().optional().transform((v, ctx) => {
     if (!v || !v.trim()) return null;

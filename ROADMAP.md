@@ -76,6 +76,7 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
 - **Etapa 6 — Pix online (Asaas)** ✅ — cada loja conecta a própria conta Asaas; QR code e copia e cola no celular; split da taxa para a plataforma; aviso (webhook) com token por loja, conferido na API e processado uma vez; Pix vencido em 30 min cancela o pedido; cancelar pedido pago devolve o Pix; taxa retida abate da fatura. Fica desligado até o dono colocar `ASAAS_PLATFORM_WALLET_ID` no Render (ver `docs/PRODUCAO.md`, seção 5).
 - **Etapa 7 — Primeiras lojas** ✅
 - **Painel do administrador completo** ✅ — ficha da loja, pedidos e clientes de todas as lojas, entrar no painel da loja, financeiro e configurações.
+- **Entregas, mapa e cardápio inicial** ✅ — toda loja nova nasce com X-Burguer (Lanches), refrigerante (Bebidas) e o setor Centro; o cliente marca o local da entrega no mapa (GPS ou toque); a loja marca a própria localização ("Como chegar"); módulo Entregas com entregas em andamento, mapa, setores e resumo do dia.
   - [x] Migration 0010: `orders.is_test`, `stores.is_demo`, `privacy_requests` (RLS forçado).
   - [x] Primeiros passos com porcentagem (logo, produtos, horários, bairros, publicar, pedido de teste) e link do cartaz.
   - [x] Pedido de teste: toca, imprime e conclui; sem taxa e fora das vendas, alertas e funil; 5 por hora.
@@ -87,7 +88,9 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
 
 **Critérios**: cenários 4, 5, 6, 7, 14, 15; preço sempre recalculado no servidor; pedido com cópia de nome e preço; status só muda por transições válidas; fluxo completo no navegador em tela de celular.
 
-Fora de escopo até haver de 5 a 10 lojas vendendo: estoque, ficha técnica, compras, financeiro completo, fidelidade, cashback, aplicativo, totem, IA, API oficial do WhatsApp e PDV completo.
+Liberado pelo dono em 11/12/2026, em partes: Entregas (feito), PDV, mesas e comandas, funcionários, estoque, clientes, financeiro e relatórios.
+
+Continua fora de escopo até haver de 5 a 10 lojas vendendo: ficha técnica, compras e fornecedores, fidelidade, cashback, aplicativo, totem, IA e API oficial do WhatsApp.
 
 ## Fase 3 — Gestão operacional
 

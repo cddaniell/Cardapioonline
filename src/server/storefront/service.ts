@@ -1,6 +1,7 @@
 import type { Tx } from '../db';
 import { mediaUrl, type MediaRef } from '../media/storage';
 import { storeAcceptsPixOnline } from '../payments/pix';
+import { toLatLng } from '@/lib/geo';
 import { storeState, type SpecialDay, type StoreState, type WeeklyShift } from '@/lib/hours';
 
 /**
@@ -17,7 +18,7 @@ export interface PublicProduct {
 export interface PublicCategory { id: string; name: string; description: string; kind: 'normal' | 'pizza'; maxFlavors: number; products: PublicProduct[] }
 export interface PublicStore {
   name: string; slug: string; segment: string; description: string; whatsapp: string | null; instagram: string | null;
-  address: string | null; city: string | null; state: string | null; primaryColor: string; secondaryColor: string;
+  address: string | null; location: { lat: number; lng: number } | null; city: string | null; state: string | null; primaryColor: string; secondaryColor: string;
   logoUrl: string | null; coverUrl: string | null; coverLargeUrl: string | null;
   timezone: string; weekly: WeeklyShift[]; status: StoreState | null;
   delivery: boolean; pickup: boolean; pickupEta: number; payments: { cash: boolean; card: boolean; pix: boolean };
@@ -34,13 +35,14 @@ interface StoreRow {
   street: string | null; number: string | null; district: string | null; city: string | null; state: string | null;
   primary_color: string; secondary_color: string; timezone: string; orders_paused: boolean; paused_until: Date | null;
   accepts_delivery: boolean; accepts_pickup: boolean; pickup_eta_minutes: number; pay_cash: boolean; pay_card: boolean; pay_pix: boolean;
+  latitude: string | null; longitude: string | null;
   pizza_price_rule: 'maior' | 'media'; logo: MediaRef | null; cover: MediaRef | null; is_demo: boolean;
 }
 
 const storeColumns = (tx: Tx) => tx`
   s.id, s.name, s.slug, s.segment, s.description, s.whatsapp, s.instagram, s.street, s.number, s.district, s.city, s.state,
   s.primary_color, s.secondary_color, s.timezone, s.orders_paused, s.paused_until, s.accepts_delivery, s.accepts_pickup,
-  s.pickup_eta_minutes, s.pay_cash, s.pay_card, s.pay_pix, s.pizza_price_rule, s.is_demo,
+  s.pickup_eta_minutes, s.pay_cash, s.pay_card, s.pay_pix, s.pizza_price_rule, s.is_demo, s.latitude, s.longitude,
   (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = s.logo_image_id AND m.store_id = s.id) AS logo,
   (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = s.cover_image_id AND m.store_id = s.id) AS cover`;
 
@@ -120,7 +122,7 @@ async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Pro
   const address = s.street ? [s.street, s.number, s.district].filter(Boolean).join(', ') : null;
   return {
     name: s.name, slug: s.slug, segment: s.segment, description: s.description, whatsapp: s.whatsapp, instagram: s.instagram,
-    address, city: s.city, state: s.state, primaryColor: s.primary_color, secondaryColor: s.secondary_color,
+    address, location: toLatLng(s.latitude, s.longitude), city: s.city, state: s.state, primaryColor: s.primary_color, secondaryColor: s.secondary_color,
     logoUrl: mediaUrl(s.logo, 'large'), coverUrl: mediaUrl(s.cover, 'small'), coverLargeUrl: mediaUrl(s.cover, 'large'),
     timezone: s.timezone, weekly, status,
     delivery: s.accepts_delivery, pickup: s.accepts_pickup, pickupEta: s.pickup_eta_minutes,

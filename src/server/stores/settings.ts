@@ -150,3 +150,17 @@ export async function setStoreImage(tx: Tx, storeId: string, w: Who, which: 'log
   if (r.count === 0) throw new AppError('nao_encontrado', 'Loja não encontrada.');
   await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: imageId ? `loja.${which}_alterada` : `loja.${which}_removida`, targetType: 'store', targetId: storeId, ip: w.ip });
 }
+
+// Localização da loja no mapa ---------------------------------------------------------------
+
+export async function loadStoreLocation(tx: Tx, storeId: string) {
+  const [s] = await tx`SELECT latitude, longitude FROM stores WHERE id = ${storeId}`;
+  return s && s.latitude != null ? { lat: Number(s.latitude), lng: Number(s.longitude) } : null;
+}
+
+/** Ponto da loja no mapa: aparece no cardápio ("Como chegar") e centraliza o mapa do cliente. */
+export async function saveStoreLocation(tx: Tx, storeId: string, w: Who, loc: { lat: number; lng: number } | null) {
+  const r = await tx`UPDATE stores SET latitude = ${loc?.lat ?? null}, longitude = ${loc?.lng ?? null} WHERE id = ${storeId} AND deleted_at IS NULL`;
+  if (r.count === 0) throw new AppError('nao_encontrado', 'Loja não encontrada.');
+  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'loja.localizacao', targetType: 'store', targetId: storeId, metadata: { marcada: !!loc }, ip: w.ip });
+}

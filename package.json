@@ -16,12 +16,13 @@
     "db:seed": "tsx scripts/seed-dev.ts",
     "legacy": "node legacy/server.js",
     "admin:promote": "tsx scripts/promote-admin.ts",
-    "test:e2e": "tsx tests/e2e/fluxo-principal.ts && tsx tests/e2e/cardapio.ts && tsx tests/e2e/vitrine.ts && tsx tests/e2e/pedido.ts && tsx tests/e2e/painel-pedidos.ts && tsx tests/e2e/taxas.ts && tsx tests/e2e/primeiras-lojas.ts && tsx tests/e2e/pix.ts && tsx tests/e2e/admin.ts",
+    "test:e2e": "tsx tests/e2e/fluxo-principal.ts && tsx tests/e2e/cardapio.ts && tsx tests/e2e/vitrine.ts && tsx tests/e2e/pedido.ts && tsx tests/e2e/painel-pedidos.ts && tsx tests/e2e/taxas.ts && tsx tests/e2e/primeiras-lojas.ts && tsx tests/e2e/pix.ts && tsx tests/e2e/admin.ts && tsx tests/e2e/entregas.ts",
     "admin:bootstrap": "tsx scripts/bootstrap-admins.ts"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",
     "clsx": "^2.1.1",
+    "leaflet": "^1.9.4",
     "lucide-react": "^1.89.0",
     "next": "^16.5.1",
     "postgres": "^4.3.0",
@@ -35,6 +36,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.11",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",

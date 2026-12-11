@@ -1,5 +1,6 @@
 import { formatCents } from './money';
 import { PAYMENT_LABEL, type PaymentMethod } from './order-status';
+import { mapsLink } from './geo';
 
 /**
  * Mensagem do pedido para o WhatsApp da loja. Montada no servidor a partir do pedido GRAVADO
@@ -8,6 +9,7 @@ import { PAYMENT_LABEL, type PaymentMethod } from './order-status';
 export interface MessageOrder {
   storeName: string; number: number; customerName: string; customerPhone: string;
   fulfillment: 'entrega' | 'retirada'; areaName: string | null; street: string | null; streetNumber: string | null; complement: string | null; reference: string | null;
+  location?: { lat: number; lng: number } | null;
   paymentMethod: PaymentMethod; changeForCents: number | null; notes: string; pixPaid?: boolean;
   subtotalCents: number; deliveryFeeCents: number; totalCents: number; etaMinutes: number | null;
   items: { name: string; sizeName: string | null; quantity: number; lineTotalCents: number; notes: string; options: { optionName: string; priceCents: number }[] }[];
@@ -31,6 +33,7 @@ export function orderMessage(o: MessageOrder): string {
   if (o.fulfillment === 'entrega') {
     L.push(`Entregar em: ${o.street}, ${o.streetNumber}${o.complement ? ` – ${o.complement}` : ''} – ${o.areaName}`);
     if (o.reference) L.push(`Referência: ${o.reference}`);
+    if (o.location) L.push(`Localização no mapa: ${mapsLink(o.location.lat, o.location.lng)}`);
   } else L.push('Vou retirar na loja.');
   if (o.notes) L.push(`Observações: ${o.notes}`);
   L.push(`Nome: ${o.customerName}`, '', `Acompanhar o pedido: ${o.trackUrl}`);

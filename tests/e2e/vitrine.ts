@@ -44,6 +44,8 @@ async function signupWithStore(page: Page, label: string) {
 /** Cardápio mínimo direto no banco (o cadastro pela tela já é coberto por cardapio.ts). */
 async function seedMenu(store: { id: string; tenant_id: string }) {
   await platform(async tx => {
+    // A loja nasce com o cardápio inicial (X-Burguer, refrigerante, setor Centro); este teste monta o próprio.
+    await tx`DELETE FROM products WHERE store_id = ${store.id}`; await tx`DELETE FROM menu_categories WHERE store_id = ${store.id}`; await tx`DELETE FROM delivery_areas WHERE store_id = ${store.id}`;
     const [cat] = await tx`INSERT INTO menu_categories (tenant_id, store_id, name, position) VALUES (${store.tenant_id}, ${store.id}, 'Açaí', 1) RETURNING id`;
     const [cat2] = await tx`INSERT INTO menu_categories (tenant_id, store_id, name, position) VALUES (${store.tenant_id}, ${store.id}, 'Bebidas', 2) RETURNING id`;
     const [g] = await tx`INSERT INTO option_groups (tenant_id, store_id, name, min_choices, max_choices) VALUES (${store.tenant_id}, ${store.id}, 'Coberturas', 0, 3) RETURNING id`;
@@ -171,7 +173,8 @@ try {
   const b = await (await browser.newContext(phone)).newPage();
   const storeB = await signupWithStore(b, 'vitrine-b');
   await b.goto(`${BASE}/dashboard/configuracoes/entrega`);
-  ok(!(await b.getByLabel('Bairro 1', { exact: true }).count()), 'B não vê os bairros de A');
+  // B só tem o próprio setor inicial (Centro); nada de Jardim América, que é de A.
+  ok(await b.getByLabel('Bairro 1', { exact: true }).inputValue() === 'Centro' && !(await b.getByLabel('Bairro 2', { exact: true }).count()), 'B não vê os bairros de A');
   await b.goto(`${BASE}/dashboard/configuracoes/horarios`);
   ok(await seen(b.getByText('Sem horário cadastrado')), 'B não vê os horários de A');
   const [special] = await platform(tx => tx`SELECT id FROM special_days WHERE store_id = ${storeA.id}`);

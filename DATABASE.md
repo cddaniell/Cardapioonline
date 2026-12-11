@@ -143,6 +143,12 @@ erDiagram
 
 - `sessions.support_tenant_id`, `support_until`, `support_reason`: modo suporte (superadmin com MFA age como proprietário de um estabelecimento até `support_until`, 60 min). CHECK `sessions_support_consistente`. Entrada e saída ficam em `audit_logs` (`suporte.entrou_no_painel` / `suporte.saiu_do_painel`), com o próprio admin como autor.
 
+### Localização e cardápio inicial (migration 0013)
+
+- `stores.latitude`/`longitude` (já existiam desde a 0001, sem uso) ganham CHECK de faixa e `stores_localizacao_completa` (as duas ou nenhuma). Aparecem na vitrine como "Como chegar" e centralizam o mapa do cliente.
+- `orders.customer_lat`/`customer_lng`: ponto marcado pelo cliente no checkout (opcional). CHECK de faixa, `orders_localizacao_completa` e `orders_localizacao_so_entrega` (retirada não guarda ponto).
+- Cardápio inicial (`seedStarterMenu` em `src/server/tenants/service.ts`): toda loja criada pelo cadastro ganha Lanches (X-Burguer, R$ 25,00), Bebidas (Refrigerante lata 350 ml, R$ 6,00) e o setor de entrega Centro (R$ 5,00, 40 min). Linhas comuns, editáveis e apagáveis.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

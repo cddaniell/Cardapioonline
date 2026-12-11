@@ -101,7 +101,7 @@ export async function resolvePrivacyRequest(tx: Tx, storeId: string, w: Who, id:
       UPDATE orders SET customer_name = ${REMOVED_NAME}, customer_phone = ${REMOVED_PHONE},
         street = CASE WHEN fulfillment = 'entrega' THEN 'removido' END,
         street_number = CASE WHEN fulfillment = 'entrega' THEN '-' END,
-        complement = NULL, reference = NULL, notes = ''
+        complement = NULL, reference = NULL, customer_lat = NULL, customer_lng = NULL, notes = ''
       WHERE store_id = ${storeId} AND customer_phone = ${r.customer_phone} AND NOT is_test
       RETURNING id`;
     affected = orders.length;

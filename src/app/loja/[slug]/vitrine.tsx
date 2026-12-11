@@ -237,6 +237,7 @@ function StoreInfo({ store }: { store: PublicStore }) {
       )}
       {pays && <p className="flex items-center gap-2"><CreditCard className="size-5 shrink-0" aria-hidden /><span><strong>Pagamento:</strong> {pays} (na entrega ou retirada)</span></p>}
       {store.address && <p className="flex items-center gap-2"><MapPin className="size-5 shrink-0" aria-hidden />{store.address}{store.city ? `, ${store.city}` : ''}{store.state ? ` – ${store.state}` : ''}</p>}
+      {store.location && <a href={`https://www.google.com/maps/search/?api=1&query=${store.location.lat},${store.location.lng}`} target="_blank" rel="noopener noreferrer" data-testid="como-chegar" className="flex items-center gap-2 font-medium underline"><MapPin className="size-5 shrink-0" aria-hidden />Como chegar (ver no mapa)</a>}
       {store.pickup && !store.delivery && <p className="flex items-center gap-2"><Store className="size-5 shrink-0" aria-hidden />Somente retirada no local.</p>}
       {store.instagram && <a href={`https://instagram.com/${store.instagram}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2 font-medium underline"><AtSign className="size-5" aria-hidden />@{store.instagram}</a>}
       {!store.preview && !store.demo && <Link href={`/loja/${store.slug}/privacidade`} className="flex min-h-11 items-center gap-2 text-sm text-stone-600 underline"><ShieldCheck className="size-5" aria-hidden />Seus dados e privacidade</Link>}
