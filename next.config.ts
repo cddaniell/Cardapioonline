@@ -14,7 +14,11 @@ const config: NextConfig = {
   // Fotos de produtos chegam por Server Action (limite de 8 MB validado no servidor).
   experimental: { serverActions: { bodySizeLimit: '9mb' } },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // O service worker precisa ser conferido a cada visita para as atualizações chegarem.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }, { key: 'Content-Type', value: 'application/javascript; charset=utf-8' }] },
+    ];
   },
 };
 

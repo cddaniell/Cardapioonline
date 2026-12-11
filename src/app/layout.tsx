@@ -7,6 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: brand.nome, template: `%s · ${brand.nome}` },
     description: 'Cardápio digital, pedidos pelo WhatsApp e gestão para estabelecimentos de alimentação.',
+    appleWebApp: { capable: true, title: brand.nome, statusBarStyle: 'default' },
     metadataBase: new URL(process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:3000'),
     openGraph: { type: 'website', locale: 'pt_BR', siteName: brand.nome, images: [{ url: '/img/compartilhar.jpg', width: 1200, height: 630, alt: `${brand.nome}: peça fácil pelo celular` }] },
   };
