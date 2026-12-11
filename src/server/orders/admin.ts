@@ -21,6 +21,8 @@ export interface OrderRow {
   /** Pedido de teste feito pela própria loja: não conta em vendas nem gera taxa. */
   isTest: boolean;
   pixPaid: boolean;
+  /** online (vitrine), balcao (PDV) ou mesa (comanda). */
+  channel: 'online' | 'balcao' | 'mesa';
 }
 
 /** Início e fim do dia de hoje no fuso da loja. */
@@ -37,14 +39,14 @@ export async function listOrders(tx: Tx, storeId: string, view: 'abertos' | 'fin
   const { start, end } = dayBounds(now, tz);
   const rows = view === 'abertos'
     ? await tx`SELECT o.*, (SELECT p.status = 'pago' FROM order_payments p WHERE p.order_id = o.id AND p.store_id = o.store_id) IS TRUE AS pix_paid, (SELECT coalesce(sum(quantity), 0)::int FROM order_items i WHERE i.order_id = o.id AND i.store_id = o.store_id) AS item_count
-        FROM orders o WHERE o.store_id = ${storeId} AND o.status NOT IN ('concluido', 'cancelado', 'aguardando_pagamento')
+        FROM orders o WHERE o.store_id = ${storeId} AND o.status NOT IN ('concluido', 'cancelado', 'aguardando_pagamento') AND NOT o.tab_open
         ORDER BY (o.status = 'novo') DESC, o.created_at LIMIT 200`
     : await tx`SELECT o.*, (SELECT p.status = 'pago' FROM order_payments p WHERE p.order_id = o.id AND p.store_id = o.store_id) IS TRUE AS pix_paid, (SELECT coalesce(sum(quantity), 0)::int FROM order_items i WHERE i.order_id = o.id AND i.store_id = o.store_id) AS item_count
         FROM orders o WHERE o.store_id = ${storeId} AND o.status IN ('concluido', 'cancelado') AND o.created_at >= ${start} AND o.created_at < ${end}
         ORDER BY o.created_at DESC LIMIT 200`;
   return rows.map(o => ({
     id: o.id, number: o.number, status: o.status, fulfillment: o.fulfillment, customerName: o.customer_name, areaName: o.area_name,
-    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test, pixPaid: o.pix_paid,
+    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test, pixPaid: o.pix_paid, channel: o.channel,
   }));
 }
 
@@ -66,11 +68,12 @@ export async function loadStoreOrder(tx: Tx, storeId: string, id: string) {
 
 /** Trava o pedido e confere se ele ainda está na situação que a pessoa viu na tela. */
 async function lockOrder(tx: Tx, storeId: string, id: string, seen: OrderStatus) {
-  const [o] = await tx<{ id: string; number: number; status: OrderStatus; fulfillment: 'entrega' | 'retirada'; channel: string; subtotal_cents: number; total_cents: number; timezone: string; is_test: boolean }[]>`
-    SELECT o.id, o.number, o.status, o.fulfillment, o.channel, o.subtotal_cents, o.total_cents, s.timezone, o.is_test
+  const [o] = await tx<{ id: string; number: number; status: OrderStatus; fulfillment: 'entrega' | 'retirada'; channel: string; subtotal_cents: number; total_cents: number; timezone: string; is_test: boolean; tab_open: boolean }[]>`
+    SELECT o.id, o.number, o.status, o.fulfillment, o.channel, o.subtotal_cents, o.total_cents, s.timezone, o.is_test, o.tab_open
     FROM orders o JOIN stores s ON s.id = o.store_id WHERE o.id = ${id} AND o.store_id = ${storeId} FOR UPDATE OF o`;
   if (!o) throw notFound();
   if (o.status !== seen) throw changed();
+  if (o.tab_open) throw new AppError('conflito', 'Esta é uma comanda aberta: feche ou cancele pela tela de Mesas e comandas.');
   return o;
 }
 

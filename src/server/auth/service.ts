@@ -93,3 +93,12 @@ export async function resetPassword(tx: Tx, token: string, newPassword: string) 
   await audit(tx, { actorUserId: userId, action: 'usuario.senha_redefinida', targetType: 'user', targetId: userId });
   return userId;
 }
+
+/** Troca de senha pela própria pessoa (com a senha atual). Encerra as outras sessões dela. */
+export async function changePassword(tx: Tx, userId: string, sessionId: string, current: string, next: string) {
+  const [u] = await tx<{ password_hash: string }[]>`SELECT password_hash FROM users WHERE id = ${userId} FOR UPDATE`;
+  if (!u || !(await verifyPassword(current, u.password_hash))) throw new AppError('invalido', 'A senha atual não confere.');
+  await tx`UPDATE users SET password_hash = ${await hashPassword(next)} WHERE id = ${userId}`;
+  await tx`UPDATE sessions SET revoked_at = now() WHERE user_id = ${userId} AND id <> ${sessionId} AND revoked_at IS NULL`;
+  await audit(tx, { actorUserId: userId, action: 'usuario.senha_trocada', targetType: 'user', targetId: userId });
+}

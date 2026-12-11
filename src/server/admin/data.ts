@@ -87,7 +87,7 @@ export function storeMenu(tx: Tx, storeId: string) {
 
 export interface AdminOrder {
   id: string; number: number; status: string; created_at: Date; total_cents: number; payment_method: string; fulfillment: string;
-  customer_name: string; customer_phone: string; street: string | null; street_number: string | null; area_name: string | null; is_test: boolean;
+  customer_name: string; customer_phone: string | null; street: string | null; street_number: string | null; area_name: string | null; is_test: boolean;
   store_name: string; store_slug: string; tenant_id: string;
 }
 

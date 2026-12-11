@@ -65,6 +65,15 @@ export async function loadStorefront(tx: Tx, slug: string, memberUserId?: string
 }
 
 /**
+ * Cardápio da loja para a equipe (PDV e comandas): mesma montagem e mesmas regras de preço da vitrine,
+ * pela loja do tenant da sessão (publicada ou não). Rodar com `withTenant`.
+ */
+export async function loadStoreForStaff(tx: Tx, storeId: string, now = new Date()): Promise<PublicStore | null> {
+  const [s] = await tx<StoreRow[]>`SELECT ${storeColumns(tx)} FROM stores s WHERE s.id = ${storeId} AND s.deleted_at IS NULL`;
+  return s ? build(tx, { ...s, preview: true }, now) : null;
+}
+
+/**
  * Igual à vitrine, mais os ids internos da loja (só para uso no servidor, ex.: gravar o pedido).
  * `lock` trava a linha da loja (numeração dos pedidos).
  */

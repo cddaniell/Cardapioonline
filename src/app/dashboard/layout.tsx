@@ -40,7 +40,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <button className="text-sm text-brand-700 hover:underline dark:text-brand-100">Trocar</button>
             </form>
           ) : <p className="truncate font-medium">{access.tenantName}</p>}
-          <UserMenu name={user.fullName} email={user.email} />
+          <UserMenu name={user.fullName} email={user.email} accountHref="/dashboard/conta" />
         </header>
         {access.support && (
           <div role="alert" data-testid="modo-suporte" className="flex flex-wrap items-center justify-between gap-2 bg-violet-700 px-6 py-2 text-sm text-white">
