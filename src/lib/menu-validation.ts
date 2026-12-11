@@ -18,6 +18,15 @@ export const categorySchema = z.object({
   pizzaMaxFlavors: z.coerce.number().int().min(1).max(4).default(2),
 });
 
+/** Preço "de" (riscado na vitrine). Vazio = sem promoção. Precisa ser maior que o preço de venda. */
+function readCompareAt(raw: string | undefined, priceCents: number, ctx: z.RefinementCtx): number | null | undefined {
+  if (!raw || !raw.trim()) return null;
+  const c = parseMoney(raw);
+  if (c === null || c > 100_000_00) { ctx.addIssue({ code: 'custom', path: ['compareAt'], message: 'Valor inválido. Ex.: 29,90' }); return undefined; }
+  if (c <= priceCents) { ctx.addIssue({ code: 'custom', path: ['compareAt'], message: 'O preço "de" precisa ser maior que o preço de venda.' }); return undefined; }
+  return c;
+}
+
 export const sizeSchema = z.object({ id: z.uuid().optional(), name: z.string().trim().min(1, 'Nome do tamanho.').max(40), price: money() });
 export const productSchema = z.object({
   id: z.uuid().optional(),
@@ -25,6 +34,7 @@ export const productSchema = z.object({
   name: z.string().trim().min(1, 'Informe o nome.').max(80),
   description: text(500, 'Máximo de 500 caracteres.'),
   price: z.string().optional(),
+  compareAt: z.string().optional(),
   sizes: z.array(sizeSchema).max(10, 'No máximo 10 tamanhos.'),
   groupIds: z.array(z.uuid()).max(15),
   featured: bool,
@@ -39,7 +49,9 @@ export const productSchema = z.object({
   }
   const names = new Set(d.sizes.map(s => s.name.toLowerCase()));
   if (names.size !== d.sizes.length) { ctx.addIssue({ code: 'custom', path: ['sizes'], message: 'Há tamanhos com o mesmo nome.' }); return z.NEVER; }
-  return { ...d, priceCents, sizes: d.sizes.map(s => ({ id: s.id, name: s.name, priceCents: s.price })) };
+  const compareAtCents = d.sizes.length ? null : readCompareAt(d.compareAt, priceCents, ctx);
+  if (compareAtCents === undefined) return z.NEVER;
+  return { ...d, priceCents, compareAtCents, sizes: d.sizes.map(s => ({ id: s.id, name: s.name, priceCents: s.price })) };
 });
 export type ProductInput = z.output<typeof productSchema>;
 
@@ -71,3 +83,45 @@ export function readRows(form: FormData, prefix: string, fields: string[]): Reco
     .filter(r => Object.entries(r).some(([k, v]) => k !== 'id' && k !== 'available' && v.trim() !== ''))
     .map(r => Object.fromEntries(Object.entries(r).filter(([k, v]) => !(k === 'id' && v === ''))));
 }
+
+/** Combo: preço único e etapas de escolha com produtos do cardápio (valor a mais opcional por opção). */
+const comboItemSchema = z.object({ productId: z.uuid(), extra: z.string().optional() });
+const comboStepSchema = z.object({
+  name: z.string().trim().min(1, 'Dê um nome para a etapa. Ex.: Escolha a bebida').max(60),
+  min: z.coerce.number().int().min(0).max(5).default(1),
+  max: z.coerce.number().int().min(1).max(5).default(1),
+  items: z.array(comboItemSchema).min(1, 'Marque pelo menos um produto em cada etapa.').max(30),
+});
+export const comboSchema = z.object({
+  id: z.uuid().optional(),
+  categoryId: z.uuid('Escolha a categoria.'),
+  name: z.string().trim().min(1, 'Informe o nome do combo.').max(80),
+  description: text(500, 'Máximo de 500 caracteres.'),
+  price: z.string(),
+  compareAt: z.string().optional(),
+  steps: z.array(comboStepSchema).min(1, 'Monte pelo menos uma etapa (ex.: Escolha o lanche).').max(6, 'No máximo 6 etapas.'),
+  groupIds: z.array(z.uuid()).max(15),
+  featured: bool,
+  available: bool,
+  removeImage: bool,
+}).transform((d, ctx) => {
+  const priceCents = parseMoney(d.price);
+  if (priceCents === null || priceCents < 1 || priceCents > 100_000_00) { ctx.addIssue({ code: 'custom', path: ['price'], message: 'Informe o preço do combo. Ex.: 29,90' }); return z.NEVER; }
+  const compareAtCents = readCompareAt(d.compareAt, priceCents, ctx);
+  if (compareAtCents === undefined) return z.NEVER;
+  const steps = [];
+  for (const [i, st] of d.steps.entries()) {
+    if (st.min > st.max) { ctx.addIssue({ code: 'custom', path: ['steps', i, 'min'], message: 'O mínimo não pode ser maior que o máximo.' }); return z.NEVER; }
+    if (st.min > st.items.length) { ctx.addIssue({ code: 'custom', path: ['steps', i, 'min'], message: `"${st.name}": marque pelo menos ${st.min} produto(s).` }); return z.NEVER; }
+    if (new Set(st.items.map(it => it.productId)).size !== st.items.length) { ctx.addIssue({ code: 'custom', path: ['steps', i], message: 'Produto repetido na mesma etapa.' }); return z.NEVER; }
+    const items = [];
+    for (const it of st.items) {
+      const extra = it.extra && it.extra.trim() ? parseMoney(it.extra) : 0;
+      if (extra === null || extra > 10_000_00) { ctx.addIssue({ code: 'custom', path: ['steps', i], message: 'Valor a mais inválido. Ex.: 2,00' }); return z.NEVER; }
+      items.push({ productId: it.productId, extraCents: extra });
+    }
+    steps.push({ name: st.name, min: st.min, max: st.max, items });
+  }
+  return { ...d, priceCents, compareAtCents, steps };
+});
+export type ComboInput = z.output<typeof comboSchema>;

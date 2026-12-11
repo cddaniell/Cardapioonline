@@ -157,6 +157,13 @@ erDiagram
 - `orders.table_id`, `tab_open`, `created_by`: comanda é um pedido do canal `mesa` com `tab_open = true` (status `confirmado`). CHECKs `orders_mesa_tem_mesa` e `orders_comanda_aberta`; índice único `orders_uma_comanda_por_mesa` garante uma comanda aberta por mesa.
 - Papel entregador ganha `entregas.gerenciar` e `pedidos.atualizar_status`.
 
+### Combos e promoção (migration 0015)
+
+- `products.kind` (`produto` ou `combo`) e `products.compare_at_cents` (preço "de", riscado; maior que o preço, regra no servidor).
+- `option_groups.owner_product_id`: etapa que pertence a um combo. Não aparece em Adicionais e não pode ser ligada a outro produto. Ao salvar o combo as etapas antigas são arquivadas.
+- `option_items.product_id`: opção que é um produto do cardápio. Nome e disponibilidade seguem o produto; `price_cents` é o valor a mais. O pedido guarda a cópia do nome e do preço, como em qualquer adicional.
+- Sem tabela nova: o RLS das tabelas existentes vale para tudo.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

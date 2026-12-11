@@ -9,7 +9,8 @@ import { can, requirePermission } from '@/server/authz/access';
 import { clientIp, requireTenant } from '@/server/auth/next';
 import { saveImage } from '@/server/media/storage';
 import * as menu from '@/server/menu/service';
-import { categorySchema, optionGroupSchema, productSchema, readRows } from '@/lib/menu-validation';
+import { categorySchema, comboSchema, optionGroupSchema, productSchema, readRows } from '@/lib/menu-validation';
+import { OPTION_TEMPLATE_KEYS } from '@/lib/menu-templates';
 
 /** Contexto comum: sessão → tenant → permissão → loja. Nada disso vem do navegador. */
 async function ctx(permission: 'cardapio.editar' = 'cardapio.editar') {
@@ -82,6 +83,48 @@ export async function saveProductAction(_: ActionState, form: FormData): Promise
   });
   if (savedId && !state?.message) redirect(`/dashboard/cardapio?salvo=${savedId}`);
   return state;
+}
+
+// Combos
+/** Lê as etapas do formulário: steps.0.name, steps.0.min, steps.0.max, steps.0.p (produtos marcados), steps.0.extra.<produto>. */
+function readSteps(form: FormData) {
+  const idx = new Set<number>();
+  for (const k of form.keys()) { const m = k.match(/^steps\.(\d)\.name$/); if (m) idx.add(Number(m[1])); }
+  return [...idx].sort((a, b) => a - b).map(i => ({
+    name: String(form.get(`steps.${i}.name`) ?? ''), min: form.get(`steps.${i}.min`) ?? 1, max: form.get(`steps.${i}.max`) ?? 1,
+    items: form.getAll(`steps.${i}.p`).map(String).map(productId => ({ productId, extra: String(form.get(`steps.${i}.extra.${productId}`) ?? '') })),
+  }));
+}
+
+export async function saveComboAction(_: ActionState, form: FormData): Promise<ActionState> {
+  let savedId: string | null = null;
+  const state = await runAction(form, async () => {
+    const { actor } = await ctx();
+    const raw = Object.fromEntries([...form.entries()].filter(([k, v]) => typeof v === 'string' && !k.startsWith('steps.')));
+    const d = comboSchema.parse({ ...raw, id: raw.id || undefined, steps: readSteps(form), groupIds: form.getAll('groupIds').map(String) });
+    const photo = form.get('photo');
+    const file = photo instanceof File && photo.size > 0 ? new Uint8Array(await photo.arrayBuffer()) : null;
+    savedId = await withTenant(actor.tenantId, async tx => {
+      const storeId = (await menu.currentStore(tx)).id;
+      const imageId = file ? await saveImage(tx, { tenantId: actor.tenantId, storeId, userId: actor.userId }, file) : null;
+      return menu.saveCombo(tx, storeId, actor, d, imageId);
+    });
+    done();
+    if (d.id) return { ok: true, message: 'Combo salvo.' };
+  });
+  if (savedId && !state?.message) redirect(`/dashboard/cardapio?salvo=${savedId}`);
+  return state;
+}
+
+/** Cria um grupo de adicionais pronto (modelo de lanchonete). */
+export async function templateGroupAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const { actor } = await ctx();
+    const key = z.enum(OPTION_TEMPLATE_KEYS as [string, ...string[]]).parse(form.get('template')) as (typeof OPTION_TEMPLATE_KEYS)[number];
+    await withTenant(actor.tenantId, async tx => menu.createOptionGroupFromTemplate(tx, (await menu.currentStore(tx)).id, actor, key));
+    done();
+    return { ok: true, message: 'Grupo criado. Ajuste nomes e preços se quiser e ligue nos produtos.' };
+  });
 }
 
 // Adicionais

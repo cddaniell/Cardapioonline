@@ -37,21 +37,39 @@ export async function createTenantWithStore(tx: Tx, userId: string, input: NewSt
 
 /**
  * Cardápio e entrega iniciais de toda loja nova, para o dono não começar do zero:
- * um lanche (categoria Lanches), uma bebida (categoria Bebidas), um bairro de entrega e 10 mesas.
+ * um lanche (Lanches), uma bebida (Bebidas), um combo com os dois (Combos), um bairro de entrega e 10 mesas.
  * São exemplos: o dono troca nome, preço e foto ou apaga. Nada disso é publicado sozinho.
  */
 export const STARTER_MENU = [
   { category: 'Lanches', product: 'X-Burguer', description: 'Pão, hambúrguer de 150 g, queijo, alface e tomate.', priceCents: 2500 },
   { category: 'Bebidas', product: 'Refrigerante lata 350 ml', description: 'Gelado.', priceCents: 600 },
 ] as const;
+export const STARTER_COMBO = {
+  category: 'Combos', name: 'Combo X-Burguer', description: 'X-Burguer + refrigerante lata.', priceCents: 2990, compareAtCents: 3100,
+  steps: [{ name: 'Lanche', menuIndex: 0 }, { name: 'Bebida', menuIndex: 1 }],
+} as const;
 export const STARTER_AREA = { name: 'Centro', feeCents: 500, etaMinutes: 40 } as const;
 export const STARTER_TABLES = 10;
 
 export async function seedStarterMenu(tx: Tx, tenantId: string, storeId: string) {
+  const ids: string[] = [];
   for (const [i, m] of STARTER_MENU.entries()) {
     const [c] = await tx`INSERT INTO menu_categories (tenant_id, store_id, name, position) VALUES (${tenantId}, ${storeId}, ${m.category}, ${i + 1}) RETURNING id`;
-    await tx`INSERT INTO products (tenant_id, store_id, category_id, name, description, price_cents, position)
-      VALUES (${tenantId}, ${storeId}, ${c.id}, ${m.product}, ${m.description}, ${m.priceCents}, 1)`;
+    const [p] = await tx`INSERT INTO products (tenant_id, store_id, category_id, name, description, price_cents, position)
+      VALUES (${tenantId}, ${storeId}, ${c.id}, ${m.product}, ${m.description}, ${m.priceCents}, 1) RETURNING id`;
+    ids.push(p.id);
+  }
+  // Combo de exemplo: o X-Burguer (fixo) + a bebida, com preço "de/por".
+  const [cc] = await tx`INSERT INTO menu_categories (tenant_id, store_id, name, position) VALUES (${tenantId}, ${storeId}, ${STARTER_COMBO.category}, ${STARTER_MENU.length + 1}) RETURNING id`;
+  const [combo] = await tx`INSERT INTO products (tenant_id, store_id, category_id, name, description, price_cents, compare_at_cents, kind, position)
+    VALUES (${tenantId}, ${storeId}, ${cc.id}, ${STARTER_COMBO.name}, ${STARTER_COMBO.description}, ${STARTER_COMBO.priceCents}, ${STARTER_COMBO.compareAtCents}, 'combo', 1) RETURNING id`;
+  for (const [i, st] of STARTER_COMBO.steps.entries()) {
+    const [g] = await tx`INSERT INTO option_groups (tenant_id, store_id, name, min_choices, max_choices, owner_product_id)
+      VALUES (${tenantId}, ${storeId}, ${st.name}, 1, 1, ${combo.id}) RETURNING id`;
+    const m = STARTER_MENU[st.menuIndex];
+    await tx`INSERT INTO option_items (tenant_id, store_id, group_id, name, price_cents, position, product_id)
+      VALUES (${tenantId}, ${storeId}, ${g.id}, ${m.product}, 0, 1, ${ids[st.menuIndex]})`;
+    await tx`INSERT INTO product_option_groups (tenant_id, store_id, product_id, group_id, position) VALUES (${tenantId}, ${storeId}, ${combo.id}, ${g.id}, ${i + 1})`;
   }
   await tx`INSERT INTO delivery_areas (tenant_id, store_id, name, fee_cents, eta_minutes, position)
     VALUES (${tenantId}, ${storeId}, ${STARTER_AREA.name}, ${STARTER_AREA.feeCents}, ${STARTER_AREA.etaMinutes}, 1)`;
