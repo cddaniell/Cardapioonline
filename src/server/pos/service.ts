@@ -22,13 +22,13 @@ export interface Actor { tenantId: string; userId: string; ip?: string | null }
 
 const notFound = (what = 'Comanda') => new AppError('nao_encontrado', `${what} não encontrada.`);
 
-async function staffMenu(tx: Tx, storeId: string) {
+export async function staffMenu(tx: Tx, storeId: string) {
   const store = await loadStoreForStaff(tx, storeId);
   if (!store) throw notFound('Loja');
   return store;
 }
 
-async function insertLines(tx: Tx, a: Actor, storeId: string, orderId: string, lines: PricedLine[], startAt: number) {
+export async function insertLines(tx: Tx, a: Actor, storeId: string, orderId: string, lines: PricedLine[], startAt: number) {
   for (const [i, l] of lines.entries()) {
     const [it] = await tx`
       INSERT INTO order_items (tenant_id, store_id, order_id, product_id, name, size_name, unit_price_cents, quantity, line_total_cents, notes, position)
@@ -46,7 +46,7 @@ async function nextNumber(tx: Tx, storeId: string) {
   return r.order_seq as number;
 }
 
-function price(store: Awaited<ReturnType<typeof staffMenu>>, items: CartSelection[]) {
+export function price(store: Awaited<ReturnType<typeof staffMenu>>, items: CartSelection[]) {
   const r = priceCart({ ...store, areas: [] }, items, 'retirada', null);
   if (!r.ok) throw new AppError('conflito', r.error);
   return r.value;

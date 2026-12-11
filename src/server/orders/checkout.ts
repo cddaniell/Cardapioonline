@@ -115,11 +115,13 @@ export interface TrackedOrder {
   number: number; status: string; fulfillment: 'entrega' | 'retirada'; createdAt: Date; etaMinutes: number | null;
   customerName: string; customerPhone: string | null; location: { lat: number; lng: number } | null; areaName: string | null; street: string | null; streetNumber: string | null; complement: string | null; reference: string | null;
   paymentMethod: 'dinheiro' | 'cartao' | 'pix'; changeForCents: number | null; notes: string; cancelReason: string | null;
-  subtotalCents: number; deliveryFeeCents: number; totalCents: number; isTest: boolean;
+  subtotalCents: number; deliveryFeeCents: number; discountCents: number; surchargeCents: number; totalCents: number; isTest: boolean;
+  /** A loja alterou o pedido depois de feito (itens, valores, pagamento ou endereço). */
+  editedAt: Date | null;
   /** Pago pelo Pix online: não cobrar de novo na entrega/retirada. */
   pixPaid: boolean;
   store: { name: string; slug: string; whatsapp: string | null; primaryColor: string; timezone: string };
-  items: { name: string; sizeName: string | null; quantity: number; lineTotalCents: number; notes: string; options: { optionName: string; priceCents: number }[] }[];
+  items: { id: string; name: string; sizeName: string | null; quantity: number; lineTotalCents: number; notes: string; options: { optionName: string; priceCents: number }[] }[];
   history: { status: string; at: Date }[];
 }
 
@@ -130,7 +132,7 @@ export async function loadTrackedOrder(tx: Tx, orderId: string): Promise<Tracked
     FROM orders o JOIN stores s ON s.id = o.store_id WHERE o.id = ${orderId}`;
   if (!o) return null;
   const items = await tx`
-    SELECT i.name, i.size_name, i.quantity, i.line_total_cents, i.notes,
+    SELECT i.id, i.name, i.size_name, i.quantity, i.line_total_cents, i.notes,
       coalesce((SELECT json_agg(json_build_object('optionName', op.option_name, 'priceCents', op.price_cents) ORDER BY op.position)
         FROM order_item_options op WHERE op.order_item_id = i.id AND op.store_id = i.store_id), '[]') AS options
     FROM order_items i WHERE i.order_id = ${orderId} AND i.store_id = ${o.store_id} ORDER BY i.position`;
@@ -139,9 +141,9 @@ export async function loadTrackedOrder(tx: Tx, orderId: string): Promise<Tracked
     number: o.number, status: o.status, fulfillment: o.fulfillment, createdAt: o.created_at, etaMinutes: o.eta_minutes,
     customerName: o.customer_name, customerPhone: o.customer_phone, location: toLatLng(o.customer_lat, o.customer_lng), areaName: o.area_name, street: o.street, streetNumber: o.street_number,
     complement: o.complement, reference: o.reference, paymentMethod: o.payment_method, pixPaid: o.pix_paid, changeForCents: o.change_for_cents, notes: o.notes, cancelReason: o.cancel_reason,
-    subtotalCents: o.subtotal_cents, deliveryFeeCents: o.delivery_fee_cents, totalCents: o.total_cents, isTest: o.is_test,
+    subtotalCents: o.subtotal_cents, deliveryFeeCents: o.delivery_fee_cents, discountCents: o.discount_cents, surchargeCents: o.surcharge_cents, totalCents: o.total_cents, isTest: o.is_test, editedAt: o.edited_at,
     store: { name: o.s_name, slug: o.s_slug, whatsapp: o.s_whatsapp, primaryColor: o.s_color, timezone: o.s_tz },
-    items: items.map(i => ({ name: i.name, sizeName: i.size_name, quantity: i.quantity, lineTotalCents: i.line_total_cents, notes: i.notes, options: i.options })),
+    items: items.map(i => ({ id: i.id, name: i.name, sizeName: i.size_name, quantity: i.quantity, lineTotalCents: i.line_total_cents, notes: i.notes, options: i.options })),
     history: history.map(h => ({ status: h.to_status, at: h.created_at })),
   };
 }

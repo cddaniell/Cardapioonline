@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.22.0] — 2026-12-11 — Edição de pedidos
+
+### Adicionado
+- **Alterar pedido** na tela do pedido (`/dashboard/pedidos/[id]`), para pedidos em andamento:
+  - itens: aumentar, diminuir, tirar (o último item não sai: cancele o pedido), observação por item e acrescentar itens com o mesmo seletor do PDV (preço do cardápio, recalculado no servidor);
+  - desconto, acréscimo e taxa de entrega, sempre com motivo;
+  - forma de pagamento e troco; endereço de entrega (o ponto no mapa sai); nome, telefone e observação do cliente.
+- Lista **Alterações** no pedido: quem, quando, o que mudou, motivo e total antes → depois.
+- O cliente vê no acompanhamento o pedido atualizado, com aviso "A loja alterou este pedido"; a impressão mostra desconto, acréscimo e "PEDIDO ALTERADO PELA LOJA".
+- Estoque acompanha a edição (item a mais baixa, item a menos devolve).
+- Migration 0021: `orders.discount_cents`, `surcharge_cents`, `version`, `edited_at`; tabela `order_changes` com RLS; o banco confere total = produtos + entrega − desconto + acréscimo (nunca negativo).
+- Testes: integração `editar-pedido.test.ts` (8 cenários) e E2E `tests/e2e/editar-pedido.ts`.
+
+### Segurança
+- Versão do pedido: tela desatualizada é recusada ("Outra pessoa alterou este pedido") em vez de salvar por cima; a tela se atualiza sozinha.
+- Pix online já pago: valor e forma de pagamento travados (para trocar itens, cancelar — o Pix volta ao cliente — e refazer).
+- Não edita pedido concluído, cancelado, Pix aguardando pagamento nem comanda aberta.
+- Permissões: itens `pedidos.criar`; desconto/acréscimo/taxa `descontos.aplicar`; pagamento, endereço e cliente `pedidos.atualizar_status`. Auditoria `pedido.editado` só com números (sem nome, telefone ou endereço); o histórico de alterações também não guarda os dados pessoais novos.
+
 ## [0.21.0] — 2026-12-11 — Auditoria, backup e buscadores
 
 ### Adicionado

@@ -14,7 +14,7 @@
 | `/dashboard/integracoes` | Estabelecimento | `integracoes.gerenciar` | Fase 6 |
 | `/loja/[slug]` | Cardápio público | Público (só publicadas) / prévia para a equipe | Etapa 2 (vitrine completa) |
 | `/loja/[slug]/finalizar` | Cardápio público | Público (loja publicada) | Etapa 3 |
-| `/dashboard/pedidos` (`?ver=finalizados`), `/dashboard/pedidos/[id]` | Estabelecimento | `pedidos.visualizar`; avançar: `pedidos.atualizar_status`; cancelar: `pedidos.cancelar` | Etapa 4 |
+| `/dashboard/pedidos` (`?ver=finalizados`), `/dashboard/pedidos/[id]` | Estabelecimento | `pedidos.visualizar`; avançar: `pedidos.atualizar_status`; cancelar: `pedidos.cancelar`; alterar itens: `pedidos.criar`; desconto/acréscimo/taxa: `descontos.aplicar`; pagamento, endereço e cliente: `pedidos.atualizar_status` | Etapa 4, edição 0.22 |
 | `/dashboard/pedidos/pulso` (JSON do aviso de pedido novo) | Estabelecimento | `pedidos.visualizar` | Etapa 4 |
 | `/imprimir/pedido/[id]` (`?largura=58`) | Estabelecimento | `pedidos.visualizar` + recurso `impressao`; fora do layout do painel | Etapa 4 |
 | `/pedido/[token]` | Cardápio público | Quem tem o link assinado; não indexado | Etapa 3 |

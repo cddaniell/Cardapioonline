@@ -57,7 +57,10 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         {line}
         {row('Produtos', formatCents(o.subtotalCents))}
         {o.fulfillment === 'entrega' && row('Entrega', o.deliveryFeeCents ? formatCents(o.deliveryFeeCents) : 'grátis')}
+        {o.discountCents > 0 && row('Desconto', `- ${formatCents(o.discountCents)}`)}
+        {o.surchargeCents > 0 && row('Acréscimo', formatCents(o.surchargeCents))}
         {row('TOTAL', formatCents(o.totalCents), true)}
+        {o.editedAt && <p className="font-bold">PEDIDO ALTERADO PELA LOJA</p>}
         {o.pixPaid ? <p className="font-bold">PAGO pelo Pix – não cobrar</p> : <p>Pagamento: {PAYMENT_LABEL[o.paymentMethod]}</p>}
         {change !== null && change > 0 && <p className="font-bold">Troco p/ {formatCents(o.changeForCents!)}: levar {formatCents(change)}</p>}
         {o.notes && <>{line}<p className="font-bold">OBS. DO PEDIDO: {o.notes}</p></>}

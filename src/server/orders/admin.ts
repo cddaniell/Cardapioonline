@@ -53,7 +53,7 @@ export async function listOrders(tx: Tx, storeId: string, view: 'abertos' | 'fin
 
 /** Pedido completo para o painel (com telefone inteiro e histórico com quem mudou). */
 export async function loadStoreOrder(tx: Tx, storeId: string, id: string) {
-  const [own] = await tx`SELECT id FROM orders WHERE id = ${id} AND store_id = ${storeId}`;
+  const [own] = await tx`SELECT id, version, tab_open, channel FROM orders WHERE id = ${id} AND store_id = ${storeId}`;
   if (!own) return null;
   const o = await loadTrackedOrder(tx, id);
   if (!o) return null;
@@ -62,7 +62,7 @@ export async function loadStoreOrder(tx: Tx, storeId: string, id: string) {
     FROM order_status_history h LEFT JOIN users u ON u.id = h.actor_user_id
     WHERE h.order_id = ${id} AND h.store_id = ${storeId} ORDER BY h.created_at, h.id`;
   return {
-    ...o, id, status: o.status as OrderStatus,
+    ...o, id, status: o.status as OrderStatus, version: own.version as number, tabOpen: own.tab_open as boolean, channel: own.channel as 'online' | 'balcao' | 'mesa',
     log: history.map(h => ({ from: h.from_status as OrderStatus | null, to: h.to_status as OrderStatus, reason: h.reason as string | null, at: h.created_at as Date, by: h.full_name as string | null })),
   };
 }
