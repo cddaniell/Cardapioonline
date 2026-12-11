@@ -45,3 +45,31 @@ jobs:
           EMAIL_CONFIRMATION_REQUIRED=1 ASAAS_BASE_URL=http://127.0.0.1:3199/v3 ASAAS_PLATFORM_WALLET_ID=wal_plataforma_e2e WHATSAPP_GRAPH_URL=http://127.0.0.1:3198 MAIL_DRIVER=console MAIL_LOG_LINKS=1 APP_URL=http://localhost:3100 PORT=3100 npm start > server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:3100/api/health && break; sleep 1; done
           E2E_BASE_URL=http://localhost:3100 E2E_SERVER_LOG=server.log npm run test:e2e
+
+  # Confere que a instalação da Oracle (Docker: banco + site + HTTPS) sobe do zero e responde.
+  imagem-oracle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CONFIG_DIR: /tmp/cardapio-config
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configuração de teste
+        run: |
+          install -d -m 700 "$CONFIG_DIR"
+          printf 'DB_PASSWORD=%s\nDB_SUPER_PASSWORD=%s\nDOMAIN=localhost\nPG_SHARED_BUFFERS=256MB\nPG_CACHE=512MB\nNODE_MEMORY_MB=1024\n' \
+            "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > "$CONFIG_DIR/segredos.env"
+          printf 'NEXT_TELEMETRY_DISABLED=1\nMAIL_DRIVER=console\nAPP_ENCRYPTION_KEY=%s\n' "$(openssl rand -hex 32)" > "$CONFIG_DIR/app.env"
+          cp deploy/oracle/Caddyfile "$CONFIG_DIR/Caddyfile"
+      - name: Compilar e subir
+        run: docker compose --env-file "$CONFIG_DIR/segredos.env" -f deploy/oracle/docker-compose.yml up -d --build --wait --wait-timeout 300
+      - name: Conferir pelo HTTPS
+        run: |
+          curl -skf https://localhost/api/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+          # O site usa um papel sem superusuário: sem escopo, o RLS não mostra nenhuma linha.
+          test "$(docker exec cardapio-db-1 psql -U cardapio -d cardapio -Atc 'SELECT count(*) FROM stores')" = 0
+          test "$(docker exec cardapio-db-1 psql -U postgres -d cardapio -Atc "SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname='cardapio'")" = f
+      - name: Registros em caso de erro
+        if: failure()
+        run: docker compose --env-file "$CONFIG_DIR/segredos.env" -f deploy/oracle/docker-compose.yml logs --tail 80

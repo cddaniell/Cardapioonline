@@ -1,5 +1,7 @@
 # Hospedagem grátis (até umas 3 lojas) e quando passar para o pago
 
+> **Atualização (dez/2026): a recomendação agora é a Oracle Cloud grátis, para até 5 lojas com muito movimento. Ver [ORACLE.md](ORACLE.md).** O Neon grátis tem limite de 100 horas de processamento por mês: com várias lojas abertas o dia todo, o banco para antes do fim do mês. O texto abaixo continua valendo só para poucas lojas com pouco movimento.
+
 Consultado em dez/2026. Planos grátis mudam: confira a página de preço antes.
 
 ## O problema do jeito atual

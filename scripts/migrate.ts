@@ -26,6 +26,8 @@ export async function migrate(url: string, log = console.log) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  // Site antigo que só redireciona para o endereço novo (ver src/proxy.ts): não usa banco.
+  if (process.env.REDIRECT_TO) { console.log('REDIRECT_TO definido: sem migrations.'); process.exit(0); }
   const url = process.env.DATABASE_URL;
   if (!url) { console.error('Defina DATABASE_URL.'); process.exit(1); }
   migrate(url).catch(err => { console.error(err.message); process.exit(1); });

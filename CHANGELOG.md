@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.28.0] — 2026-12-11 — Instalação na Oracle Cloud (grátis, sem dormir)
+
+### Adicionado
+- **Instalação em máquina própria** (`Dockerfile`, `deploy/oracle/`): banco PostgreSQL 17, site e HTTPS automático (Caddy) numa máquina só. O site usa um papel de banco sem superusuário, para o RLS valer. As senhas do banco são geradas na máquina.
+- **Publicação automática** (`.github/workflows/oracle.yml`): depois do CI verde na `main`, o código vai para a máquina por SSH. A versão nova compila com a antiga no ar e a troca não derruba pedidos (o Caddy segura a requisição por até 30 s). Na primeira vez, o workflow também prepara a máquina: Docker, firewall 80/443, swap, atualizações de segurança automáticas e backup local diário.
+- **Cópia dos dados do Render** (botão com a palavra MIGRAR): só para um banco sem lojas, conferindo as contagens de lojas, pedidos, produtos e usuários.
+- **Backup diário fora da máquina** com a Oracle: o dump chega pelo SSH, é criptografado no GitHub e tem a restauração testada, como no Neon.
+- **Redirecionamento do endereço antigo** (`REDIRECT_TO`): o site antigo manda cada link para o mesmo caminho no endereço novo, então os QR Codes impressos continuam funcionando. Nesse modo não roda migrations nem usa banco.
+- CI: job `imagem-oracle` sobe a instalação do zero e confere HTTPS, redirecionamento http→https e papel sem superusuário.
+- Passo a passo para o dono: `docs/ORACLE.md`.
+
 ## [0.27.0] — 2026-12-11 — Pizza com preço fixo e reajuste de preços em massa
 
 ### Adicionado
