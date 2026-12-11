@@ -33,6 +33,7 @@
 | `/admin/estabelecimentos/[id]` (`?aba=resumo|cardapio|pedidos|clientes|faturas|historico`) | Superadmin e suporte | + MFA; entrar no painel, taxa, suspensão e demonstração: só superadmin | Admin |
 | `/admin/pedidos`, `/admin/clientes` | Superadmin e suporte | + MFA; abrir registra `admin.viu_*` na auditoria | Admin |
 | `/loja/link-antigo` (e `/finalizar`, `/privacidade`) | Público | redireciona para o link atual da loja | Link do cardápio |
+| `/robots.txt`, `/sitemap.xml` | Público | sitemap só com cardápios publicados (sem demonstração/suspensas) | Auditoria |
 | `/api/ping` | Público | sinal de vida sem banco | Hospedagem |
 | `/admin/financeiro`, `/admin/configuracoes` | Superadmin e suporte | + MFA; salvar configurações: só superadmin | Admin |
 | `/dashboard/whatsapp` (Robô do WhatsApp) | Estabelecimento | ver conversas e devolver ao robô: `clientes.visualizar`; conectar, ligar/desligar e boas-vindas: `integracoes.gerenciar`; recurso do plano `whatsapp_api` | Robô do WhatsApp |

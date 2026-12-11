@@ -1,0 +1,74 @@
+name: Backup diário do banco
+# Todo dia às 03:17 (Brasília) e quando quiser (botão "Run workflow").
+# Faz o backup criptografado, RESTAURA num banco vazio para provar que a cópia funciona,
+# confere as contagens e guarda o arquivo por 30 dias em "Artifacts".
+# Precisa dos segredos do repositório: BACKUP_DATABASE_URL e BACKUP_PASSPHRASE (ver docs/BACKUP.md).
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: restore
+          POSTGRES_PASSWORD: restore
+          POSTGRES_DB: restore_check
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U restore" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      TARGET_DATABASE_URL: postgres://restore:restore@localhost:5432/restore_check
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir segredos
+        id: cfg
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::Backup NÃO feito: configure BACKUP_DATABASE_URL e BACKUP_PASSPHRASE (docs/BACKUP.md)."
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Instalar cliente PostgreSQL 17
+        if: steps.cfg.outputs.ok == '1'
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Fazer backup
+        if: steps.cfg.outputs.ok == '1'
+        run: |
+          arq="backup-$(date -u +%Y-%m-%dT%H%MZ).sql.gz.enc"
+          echo "ARQ=$arq" >> "$GITHUB_ENV"
+          scripts/backup.sh "$arq"
+      - name: Testar a restauração
+        if: steps.cfg.outputs.ok == '1'
+        run: |
+          scripts/restore.sh "$ARQ"
+          q="SELECT (SELECT count(*) FROM stores)||'/'||(SELECT count(*) FROM orders)||'/'||(SELECT count(*) FROM products)"
+          orig=$(PGOPTIONS='-c app.scope=platform' psql "$DATABASE_URL" -Atc "$q")
+          rest=$(PGOPTIONS='-c app.scope=platform' psql "$TARGET_DATABASE_URL" -Atc "$q")
+          echo "lojas/pedidos/produtos — original: $orig, restaurado: $rest"
+          # Pedidos podem entrar entre o backup e a conferência: o restaurado nunca pode ter MAIS que o original.
+          IFS=/ read -r o1 o2 o3 <<< "$orig"; IFS=/ read -r r1 r2 r3 <<< "$rest"
+          if [ "$r1" -eq 0 ] && [ "$o1" -gt 0 ]; then echo "::error::Restauração vazia"; exit 1; fi
+          if [ "$r1" -gt "$o1" ] || [ "$r2" -gt "$o2" ] || [ "$r3" -gt "$o3" ]; then echo "::error::Contagens não batem"; exit 1; fi
+      - name: Guardar backup (30 dias)
+        if: steps.cfg.outputs.ok == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARQ }}
+          path: ${{ env.ARQ }}
+          retention-days: 30
+          if-no-files-found: error
