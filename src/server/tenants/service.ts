@@ -37,7 +37,7 @@ export async function createTenantWithStore(tx: Tx, userId: string, input: NewSt
 
 /**
  * Cardápio e entrega iniciais de toda loja nova, para o dono não começar do zero:
- * um lanche (categoria Lanches), uma bebida (categoria Bebidas) e um bairro de entrega.
+ * um lanche (categoria Lanches), uma bebida (categoria Bebidas), um bairro de entrega e 10 mesas.
  * São exemplos: o dono troca nome, preço e foto ou apaga. Nada disso é publicado sozinho.
  */
 export const STARTER_MENU = [
@@ -45,6 +45,7 @@ export const STARTER_MENU = [
   { category: 'Bebidas', product: 'Refrigerante lata 350 ml', description: 'Gelado.', priceCents: 600 },
 ] as const;
 export const STARTER_AREA = { name: 'Centro', feeCents: 500, etaMinutes: 40 } as const;
+export const STARTER_TABLES = 10;
 
 export async function seedStarterMenu(tx: Tx, tenantId: string, storeId: string) {
   for (const [i, m] of STARTER_MENU.entries()) {
@@ -54,6 +55,9 @@ export async function seedStarterMenu(tx: Tx, tenantId: string, storeId: string)
   }
   await tx`INSERT INTO delivery_areas (tenant_id, store_id, name, fee_cents, eta_minutes, position)
     VALUES (${tenantId}, ${storeId}, ${STARTER_AREA.name}, ${STARTER_AREA.feeCents}, ${STARTER_AREA.etaMinutes}, 1)`;
+  // Mesas já configuradas (Mesa 1 a Mesa 10); o módulo de mesas começa desligado.
+  await tx`INSERT INTO store_tables (tenant_id, store_id, name, position)
+    SELECT ${tenantId}, ${storeId}, 'Mesa ' || g, g FROM generate_series(1, ${STARTER_TABLES}) g`;
 }
 
 /** Lojas do tenant atual. Rodar em withTenant: o RLS garante o isolamento. */

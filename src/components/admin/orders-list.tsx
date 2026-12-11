@@ -17,7 +17,7 @@ export function OrdersList({ orders, showStore }: { orders: AdminOrder[]; showSt
           <p className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">#{o.number}{showStore && <> · <Link href={`/admin/estabelecimentos/${o.tenant_id}`} className="underline">{o.store_name}</Link></>}</span>
             <span className="flex items-center gap-2">{o.is_test && <Badge tone="brand">teste</Badge>}<Badge tone={o.status === 'cancelado' ? 'danger' : o.status === 'concluido' ? 'success' : 'warning'}>{ORDER_STATUS[o.status as OrderStatus] ?? o.status}</Badge></span></p>
           <p>{when(o.created_at)} · <strong>{formatCents(Number(o.total_cents))}</strong> · {PAYMENT_LABEL[o.payment_method as PaymentMethod]} · {o.fulfillment === 'entrega' ? 'entrega' : 'retirada'}</p>
-          <p>{o.customer_name} · {formatPhone(o.customer_phone)}{o.fulfillment === 'entrega' && o.street ? ` · ${o.street}, ${o.street_number} – ${o.area_name}` : ''}</p>
+          <p>{o.customer_name}{o.customer_phone ? ` · ${formatPhone(o.customer_phone)}` : ""}{o.fulfillment === 'entrega' && o.street ? ` · ${o.street}, ${o.street_number} – ${o.area_name}` : ''}</p>
         </Card></li>
       ))}
     </ul>

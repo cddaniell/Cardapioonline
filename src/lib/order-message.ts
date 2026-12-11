@@ -7,7 +7,7 @@ import { mapsLink } from './geo';
  * (nunca do que o navegador mandou). Abrir o WhatsApp não confirma o pedido: ele já está registrado.
  */
 export interface MessageOrder {
-  storeName: string; number: number; customerName: string; customerPhone: string;
+  storeName: string; number: number; customerName: string; customerPhone: string | null;
   fulfillment: 'entrega' | 'retirada'; areaName: string | null; street: string | null; streetNumber: string | null; complement: string | null; reference: string | null;
   location?: { lat: number; lng: number } | null;
   paymentMethod: PaymentMethod; changeForCents: number | null; notes: string; pixPaid?: boolean;

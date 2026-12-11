@@ -101,7 +101,7 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
 
 export interface TrackedOrder {
   number: number; status: string; fulfillment: 'entrega' | 'retirada'; createdAt: Date; etaMinutes: number | null;
-  customerName: string; customerPhone: string; location: { lat: number; lng: number } | null; areaName: string | null; street: string | null; streetNumber: string | null; complement: string | null; reference: string | null;
+  customerName: string; customerPhone: string | null; location: { lat: number; lng: number } | null; areaName: string | null; street: string | null; streetNumber: string | null; complement: string | null; reference: string | null;
   paymentMethod: 'dinheiro' | 'cartao' | 'pix'; changeForCents: number | null; notes: string; cancelReason: string | null;
   subtotalCents: number; deliveryFeeCents: number; totalCents: number; isTest: boolean;
   /** Pago pelo Pix online: não cobrar de novo na entrega/retirada. */

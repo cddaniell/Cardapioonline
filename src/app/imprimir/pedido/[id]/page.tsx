@@ -63,7 +63,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         {o.notes && <>{line}<p className="font-bold">OBS. DO PEDIDO: {o.notes}</p></>}
         {line}
         <p className="font-bold">{o.customerName}</p>
-        <p>{formatPhone(o.customerPhone)}</p>
+        {o.customerPhone && <p>{formatPhone(o.customerPhone)}</p>}
         {o.fulfillment === 'entrega' && (
           <>
             <p>{o.street}, {o.streetNumber}{o.complement ? ` – ${o.complement}` : ''}</p>

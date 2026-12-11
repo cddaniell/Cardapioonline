@@ -39,7 +39,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const now = new Date();
   const tz = store.timezone;
   const trackUrl = `${await publicOrigin()}/pedido/${trackingToken(o.id)}`;
-  const notify = whatsappLink(o.customerPhone, statusMessage({ ...o, storeName: store.name }, trackUrl));
+  const notify = o.customerPhone ? whatsappLink(o.customerPhone, statusMessage({ ...o, storeName: store.name }, trackUrl)) : null;
   const next = can(access, 'pedidos.atualizar_status') ? nextStatuses(o.status, o.fulfillment) : [];
   const canCancel = can(access, 'pedidos.cancelar') && !isFinal(o.status);
   const stale = isStale(o.status, o.createdAt, now);
@@ -104,8 +104,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             {next.map(to => <StatusButton key={to} id={o.id} seen={o.status} to={to} />)}
             {o.status === 'cancelado' && <p className="rounded-lg bg-red-50 px-4 py-3 text-red-800 dark:bg-red-950 dark:text-red-200">Cancelado. Motivo: {o.cancelReason}</p>}
             {o.status === 'concluido' && <p className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Pedido concluído.</p>}
-            <NotifyCustomer href={notify} label={`Avisar cliente: ${ORDER_STATUS[o.status].toLowerCase()}`} />
-            <p className="text-sm text-stone-600 dark:text-stone-400">Abre o WhatsApp com a mensagem pronta e o link de acompanhamento. A página do cliente já mostra a situação sozinha.</p>
+            {notify && <>
+              <NotifyCustomer href={notify} label={`Avisar cliente: ${ORDER_STATUS[o.status].toLowerCase()}`} />
+              <p className="text-sm text-stone-600 dark:text-stone-400">Abre o WhatsApp com a mensagem pronta e o link de acompanhamento. A página do cliente já mostra a situação sozinha.</p>
+            </>}
             {hasFeature(access.entitlements, 'impressao') && (
               <a href={`/imprimir/pedido/${o.id}`} target="_blank" className="flex h-12 items-center justify-center gap-2 rounded-lg font-semibold ring-1 ring-stone-300 hover:bg-stone-100 dark:ring-stone-700 dark:hover:bg-stone-800">
                 <Printer className="size-5" aria-hidden />Imprimir pedido
@@ -124,7 +126,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <Card className="space-y-2">
             <h2 className="text-lg font-semibold">Cliente</h2>
             <p className="text-lg">{o.customerName}</p>
-            <a href={whatsappLink(o.customerPhone)} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline dark:text-brand-100">{formatPhone(o.customerPhone)}</a>
+            {o.customerPhone ? <a href={whatsappLink(o.customerPhone)} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline dark:text-brand-100">{formatPhone(o.customerPhone)}</a>
+              : <p className="text-sm text-stone-600 dark:text-stone-400">Sem telefone (venda no balcão ou na mesa).</p>}
             <div className="border-t border-stone-200 pt-2 dark:border-stone-800">
               {o.fulfillment === 'entrega' ? (
                 <p className="flex gap-2"><Bike className="mt-0.5 size-5 shrink-0" aria-hidden /><span><strong>Entrega</strong><br />{o.street}, {o.streetNumber}{o.complement ? ` – ${o.complement}` : ''}<br />{o.areaName}{o.reference ? <><br />Referência: {o.reference}</> : null}

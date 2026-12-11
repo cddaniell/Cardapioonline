@@ -86,6 +86,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <Badge tone={statusTone(o.status)}>{ORDER_STATUS[o.status]}</Badge>
                       {o.isTest && <Badge tone="brand">Teste</Badge>}
+                      {o.channel !== 'online' && <Badge>{o.channel === 'balcao' ? 'Balcão' : 'Mesa'}</Badge>}
                       <span className="inline-flex items-center gap-1">{o.fulfillment === 'entrega' ? <><Bike className="size-4" aria-hidden />Entrega · {o.areaName}</> : <><ShoppingBag className="size-4" aria-hidden />Retirada</>}</span>
                     </div>
                     <p className="text-sm text-stone-600 dark:text-stone-400">
