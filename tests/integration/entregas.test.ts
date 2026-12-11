@@ -7,7 +7,7 @@ import * as admin from '@/server/orders/admin';
 import { loadTrackedOrder, placeOrder } from '@/server/orders/checkout';
 import { loadStorefront } from '@/server/storefront/service';
 import { deliveriesToday, listActiveDeliveries } from '@/server/deliveries/service';
-import { STARTER_AREA, STARTER_MENU } from '@/server/tenants/service';
+import { STARTER_AREA, STARTER_COMBO, STARTER_MENU } from '@/server/tenants/service';
 import { checkoutSchema } from '@/lib/order-validation';
 import { orderMessage } from '@/lib/order-message';
 import { listPrivacyRequests, resolvePrivacyRequest, submitPrivacyRequest } from '@/server/privacy/requests';
@@ -40,18 +40,18 @@ const order = (s: Shop, o: { pickup?: boolean; location?: unknown } = {}) => che
 });
 
 describe('cardápio inicial de toda loja nova', () => {
-  it('vem com um lanche em Lanches, uma bebida em Bebidas e o setor Centro, prontos para vender', async () => {
+  it('vem com um lanche em Lanches, uma bebida em Bebidas, um combo em Combos e o setor Centro, prontos para vender', async () => {
     const s = await starterShop('inicial');
     const cats = await withTenant(s.tenantId, tx => menu.listCategories(tx, s.storeId));
-    expect(cats.map(c => c.name)).toEqual(['Lanches', 'Bebidas']);
+    expect(cats.map(c => c.name)).toEqual(['Lanches', 'Bebidas', 'Combos']);
     const prods = await withTenant(s.tenantId, tx => menu.listProducts(tx, s.storeId));
     expect(prods.map(p => [cats.find(c => c.id === p.category_id)!.name, p.name, p.price_cents, p.is_available]).sort())
-      .toEqual(STARTER_MENU.map(m => [m.category, m.product, m.priceCents, true]).sort());
+      .toEqual([...STARTER_MENU.map(m => [m.category, m.product, m.priceCents, true]), [STARTER_COMBO.category, STARTER_COMBO.name, STARTER_COMBO.priceCents, true]].sort());
     const areas = await withTenant(s.tenantId, tx => ops.listAreas(tx, s.storeId));
     expect(areas.map(a => [a.name, a.fee_cents, a.eta_minutes, a.is_active])).toEqual([[STARTER_AREA.name, STARTER_AREA.feeCents, STARTER_AREA.etaMinutes, true]]);
-    // a vitrine mostra as duas categorias e o setor
+    // a vitrine mostra as três categorias e o setor
     const pub = await withPlatform(tx => loadStorefront(tx, s.slug));
-    expect(pub!.categories.map(c => [c.name, c.products.map(p => p.name)])).toEqual([['Lanches', ['X-Burguer']], ['Bebidas', ['Refrigerante lata 350 ml']]]);
+    expect(pub!.categories.map(c => [c.name, c.products.map(p => p.name)])).toEqual([['Lanches', ['X-Burguer']], ['Bebidas', ['Refrigerante lata 350 ml']], ['Combos', ['Combo X-Burguer']]]);
     expect(pub!.areas.map(a => [a.name, a.feeCents])).toEqual([['Centro', 500]]);
   });
 
@@ -59,7 +59,7 @@ describe('cardápio inicial de toda loja nova', () => {
     const s = await starterShop('inicial-edit');
     await withTenant(s.tenantId, tx => menu.setProductArchived(tx, s.storeId, { ...s.who, canChangePrice: true }, s.burger, true));
     const prods = await withTenant(s.tenantId, tx => menu.listProducts(tx, s.storeId));
-    expect(prods.map(p => p.name)).toEqual(['Refrigerante lata 350 ml']);
+    expect(prods.map(p => p.name).sort()).toEqual(['Combo X-Burguer', 'Refrigerante lata 350 ml']);
   });
 });
 

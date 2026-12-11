@@ -19,7 +19,8 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
 }) {
   const [sizeId, setSizeId] = useState<string | null>(product.sizes[0]?.id ?? null);
   const [extraFlavors, setExtraFlavors] = useState<string[]>([]);
-  const [options, setOptions] = useState<CartOption[]>([]);
+  // Etapa obrigatória com uma só opção (ex.: a batata fixa do combo) já vem marcada.
+  const [options, setOptions] = useState<CartOption[]>(() => product.groups.filter(g => g.min >= 1 && g.items.length === 1).map(g => ({ groupId: g.id, itemId: g.items[0].id })));
   const [qty, setQty] = useState(1);
   const [notes, setNotes] = useState('');
   const [tried, setTried] = useState(false);
@@ -52,7 +53,13 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
       <div>
         <h2 id="produto-nome" className="pr-12 text-2xl font-bold">{product.name}</h2>
         {product.description && <p className="mt-2 text-stone-700">{product.description}</p>}
-        {!product.sizes.length && <p className="mt-3 text-xl font-bold text-[var(--loja-destaque)]">{formatCents(product.priceCents)}</p>}
+        {!product.sizes.length && (
+          <p className="mt-3 flex flex-wrap items-baseline gap-2">
+            <span className="text-xl font-bold text-[var(--loja-destaque)]">{formatCents(product.priceCents)}</span>
+            {product.compareAtCents && <s className="text-stone-500">{formatCents(product.compareAtCents)}</s>}
+            {product.compareAtCents && <span className="text-sm font-semibold text-emerald-700">Economize {formatCents(product.compareAtCents - product.priceCents)}</span>}
+          </p>
+        )}
         {!product.available && <p className="mt-3 rounded-xl bg-stone-100 px-4 py-3 font-medium">Esgotado no momento.</p>}
       </div>
 

@@ -4,7 +4,7 @@ import { useFormStatus } from 'react-dom';
 import { ImagePlus, LoaderCircle, Plus, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Field, FormMessage, SubmitButton } from '@/components/ui/form';
-import { quickAction, saveCategoryAction, saveOptionGroupAction, saveProductAction, setPizzaRuleAction } from './actions';
+import { quickAction, saveCategoryAction, saveOptionGroupAction, saveProductAction, setPizzaRuleAction, templateGroupAction } from './actions';
 
 const inputClass = 'block w-full rounded-lg border-0 bg-white px-3 h-11 text-stone-900 ring-1 ring-inset ring-stone-300 placeholder:text-stone-400 focus:ring-2 focus:ring-brand-500 dark:bg-stone-900 dark:text-stone-100 dark:ring-stone-700';
 const err = (m?: string) => m ? <p className="mt-1 text-sm text-red-600 dark:text-red-400">{m}</p> : null;
@@ -135,7 +135,7 @@ export function PizzaRuleForm({ rule }: { rule: 'maior' | 'media' }) {
 // Produto -----------------------------------------------------------------------------------
 
 export interface ProductFormData {
-  id?: string; categoryId?: string; name?: string; description?: string; price?: string; featured?: boolean; available?: boolean;
+  id?: string; categoryId?: string; name?: string; description?: string; price?: string; compareAt?: string; featured?: boolean; available?: boolean;
   imageUrl?: string | null; sizes: { id?: string; name: string; price: string }[]; groupIds: string[];
 }
 
@@ -242,6 +242,13 @@ export function ProductForm({ product, categories, groups, canChangePrice }: {
               <input id="f-price" name="price" inputMode="decimal" placeholder="0,00" defaultValue={state?.values?.price ?? product.price} className={cn(inputClass, 'pl-9 text-right text-lg tabular-nums', f.price && 'ring-red-500')} />
             </div>
             {err(f.price)}
+            <label htmlFor="f-compare" className="mb-1.5 mt-3 block text-sm font-medium">Preço &quot;de&quot; (opcional, para promoção)</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-stone-500">R$</span>
+              <input id="f-compare" name="compareAt" inputMode="decimal" placeholder="0,00" defaultValue={state?.values?.compareAt ?? product.compareAt} className={cn(inputClass, 'pl-9 text-right tabular-nums', f.compareAt && 'ring-red-500')} />
+            </div>
+            <p className="mt-1 text-xs text-stone-500">Aparece riscado na vitrine: &quot;de R$ 30,00 por R$ 25,00&quot;.</p>
+            {err(f.compareAt)}
           </div>
         )}
       </section>
@@ -294,6 +301,23 @@ export function OptionGroupForm({ group }: { group?: { id: string; name: string;
         {err(itemsErr)}
       </div>
       <SubmitButton size="lg" className="w-full sm:w-auto" pendingText="Salvando…">{group ? 'Salvar grupo' : 'Criar grupo'}</SubmitButton>
+    </form>
+  );
+}
+
+/** Botão de um modelo pronto de adicionais (lanchonete): cria o grupo com um toque. */
+export function TemplateButton({ template, name, hint }: { template: string; name: string; hint: string }) {
+  async function action(form: FormData) {
+    const r = await templateGroupAction(undefined, form);
+    emit(r?.error ?? r?.message, r?.error ? 'erro' : 'ok');
+  }
+  return (
+    <form action={action}>
+      <input type="hidden" name="template" value={template} />
+      <QuickSubmit title={`Criar ${name}`} className="flex w-full min-h-14 flex-col items-start justify-center rounded-lg p-3 text-left ring-1 ring-stone-300 hover:bg-brand-50 hover:ring-brand-400 dark:ring-stone-700">
+        <span className="flex items-center gap-1 font-medium"><Plus className="size-4" aria-hidden />{name}</span>
+        <span className="text-xs text-stone-500">{hint}</span>
+      </QuickSubmit>
     </form>
   );
 }

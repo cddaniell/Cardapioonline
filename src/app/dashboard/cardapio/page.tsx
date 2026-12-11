@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Pencil, Plus, Star, Archive, ArchiveRestore, ImageOff } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Pencil, Plus, Star, Archive, ArchiveRestore, ImageOff, Layers } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button';
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/card';
 import { withTenant } from '@/server/db';
@@ -39,7 +39,12 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Cardápio" description={`${products.length} ${archived ? 'arquivados' : 'produtos'} · ${categories.length} categorias`}
-        actions={edit && !archived && categories.length > 0 ? <ButtonLink href="/dashboard/cardapio/produto/novo" size="lg"><Plus className="size-5" aria-hidden />Novo produto</ButtonLink> : undefined} />
+        actions={edit && !archived && categories.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/dashboard/cardapio/combo/novo" size="lg" variant="secondary"><Layers className="size-5" aria-hidden />Novo combo</ButtonLink>
+            <ButtonLink href="/dashboard/cardapio/produto/novo" size="lg"><Plus className="size-5" aria-hidden />Novo produto</ButtonLink>
+          </div>
+        ) : undefined} />
       <ToastHost />
       <MenuTabs active={archived ? 'arquivados' : 'produtos'} />
       {sp.salvo && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Produto salvo.</p>}
@@ -71,7 +76,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                   )}
                 </div>
                 {items.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-stone-300 p-4 text-sm text-stone-500 dark:border-stone-700">Nenhum produto nesta categoria.{edit && <> <Link href={`/dashboard/cardapio/produto/novo?categoria=${c.id}`} className="font-medium text-brand-700 underline dark:text-brand-200">Adicionar produto</Link></>}</p>
+                  <p className="rounded-xl border border-dashed border-stone-300 p-4 text-sm text-stone-500 dark:border-stone-700">Nenhum produto nesta categoria.{edit && <> <Link href={`/dashboard/cardapio/produto/novo?categoria=${c.id}`} className="font-medium text-brand-700 underline dark:text-brand-200">Adicionar produto</Link>{c.kind === 'normal' && <> ou <Link href={`/dashboard/cardapio/combo/novo?categoria=${c.id}`} className="font-medium text-brand-700 underline dark:text-brand-200">montar combo</Link></>}</>}</p>
                 ) : (
                   <ul className="divide-y divide-stone-100 overflow-hidden rounded-xl border border-stone-200 bg-white dark:divide-stone-800 dark:border-stone-800 dark:bg-stone-900">
                     {items.map((p, pi) => (
@@ -80,8 +85,8 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                           {p.imageUrl ? <img src={p.imageUrl} alt="" width={64} height={64} loading="lazy" className="size-full object-cover" /> : <div className="grid size-full place-items-center text-stone-400"><ImageOff className="size-5" aria-hidden /></div>}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className={cn('font-medium', !p.is_available && 'text-stone-500')}>{p.is_featured && <Star className="mr-1 inline size-4 fill-amber-400 text-amber-500" aria-label="Destaque" />}{p.name}</p>
-                          <p className="text-sm tabular-nums text-stone-600 dark:text-stone-400">{priceLabel(p)}{p.sizes.length > 1 && ` · ${p.sizes.length} tamanhos`}{p.group_ids.length > 0 && ` · ${p.group_ids.length} grupo(s) de adicionais`}</p>
+                          <p className={cn('font-medium', !p.is_available && 'text-stone-500')}>{p.is_featured && <Star className="mr-1 inline size-4 fill-amber-400 text-amber-500" aria-label="Destaque" />}{p.name}{p.kind === 'combo' && <Badge tone="warning" className="ml-2">Combo</Badge>}{p.compare_at_cents && <Badge tone="success" className="ml-2">Promoção</Badge>}</p>
+                          <p className="text-sm tabular-nums text-stone-600 dark:text-stone-400">{p.compare_at_cents && <s className="mr-1 text-stone-400">{formatCents(p.compare_at_cents)}</s>}{priceLabel(p)}{p.sizes.length > 1 && ` · ${p.sizes.length} tamanhos`}{p.kind === 'combo' ? ` · ${p.group_ids.length} etapa(s)` : p.group_ids.length > 0 && ` · ${p.group_ids.length} grupo(s) de adicionais`}</p>
                         </div>
                         {edit && !archived && <AvailabilityToggle id={p.id} available={p.is_available} />}
                         {edit && (
@@ -94,7 +99,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                                 <Quick op="prod-down" id={p.id} title="Descer" className={cn(iconBtn, pi === items.length - 1 && 'invisible')}><ArrowDown className="size-4" aria-hidden /></Quick>
                                 <Quick op={p.is_featured ? 'prod-unfeature' : 'prod-feature'} id={p.id} title={p.is_featured ? 'Tirar destaque' : 'Destacar'} className={iconBtn}><Star className={cn('size-4', p.is_featured && 'fill-amber-400 text-amber-500')} aria-hidden /></Quick>
                                 <Quick op="prod-duplicate" id={p.id} title="Duplicar" className={iconBtn}><Copy className="size-4" aria-hidden /></Quick>
-                                <Link href={`/dashboard/cardapio/produto/${p.id}`} className={iconBtn} aria-label={`Editar ${p.name}`} title="Editar"><Pencil className="size-4" aria-hidden /></Link>
+                                <Link href={`/dashboard/cardapio/${p.kind === 'combo' ? 'combo' : 'produto'}/${p.id}`} className={iconBtn} aria-label={`Editar ${p.name}`} title="Editar"><Pencil className="size-4" aria-hidden /></Link>
                                 <Quick op="prod-archive" id={p.id} title="Arquivar" confirm={`Arquivar "${p.name}"? Ele sai do cardápio, mas pode ser restaurado.`} className={iconBtn}><Archive className="size-4" aria-hidden /></Quick>
                               </>
                             )}

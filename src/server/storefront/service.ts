@@ -11,6 +11,8 @@ import { storeState, type SpecialDay, type StoreState, type WeeklyShift } from '
  */
 export interface PublicProduct {
   id: string; name: string; description: string; priceCents: number; available: boolean; featured: boolean;
+  /** Preço "de" (riscado), quando há promoção. */
+  compareAtCents: number | null; combo: boolean;
   imageUrl: string | null; imageLargeUrl: string | null;
   sizes: { id: string; name: string; priceCents: number }[];
   groups: { id: string; name: string; min: number; max: number; items: { id: string; name: string; priceCents: number }[] }[];
@@ -104,13 +106,16 @@ async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Pro
   const cats = await tx<{ id: string; name: string; description: string; kind: 'normal' | 'pizza'; pizza_max_flavors: number }[]>`
     SELECT id, name, description, kind, pizza_max_flavors FROM menu_categories
     WHERE store_id = ${s.id} AND archived_at IS NULL AND is_visible ORDER BY position, created_at`;
-  const products = await tx<{ id: string; category_id: string; name: string; description: string; price_cents: number; is_available: boolean; is_featured: boolean; image: MediaRef | null; sizes: { id: string; name: string; price_cents: number }[]; groups: { id: string; name: string; min: number; max: number; items: { id: string; name: string; price_cents: number }[] }[] }[]>`
-    SELECT p.id, p.category_id, p.name, p.description, p.price_cents, p.is_available, p.is_featured,
+  const products = await tx<{ id: string; category_id: string; name: string; description: string; price_cents: number; compare_at_cents: number | null; kind: 'produto' | 'combo'; is_available: boolean; is_featured: boolean; image: MediaRef | null; sizes: { id: string; name: string; price_cents: number }[]; groups: { id: string; name: string; min: number; max: number; items: { id: string; name: string; price_cents: number }[] }[] }[]>`
+    SELECT p.id, p.category_id, p.name, p.description, p.price_cents, p.compare_at_cents, p.kind, p.is_available, p.is_featured,
       (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = p.image_id AND m.store_id = p.store_id) AS image,
       coalesce((SELECT json_agg(json_build_object('id', z.id, 'name', z.name, 'price_cents', z.price_cents) ORDER BY z.position) FROM product_sizes z WHERE z.product_id = p.id AND z.store_id = p.store_id), '[]') AS sizes,
       coalesce((SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'min', g.min_choices, 'max', g.max_choices,
-          'items', coalesce((SELECT json_agg(json_build_object('id', i.id, 'name', i.name, 'price_cents', i.price_cents) ORDER BY i.position)
-            FROM option_items i WHERE i.group_id = g.id AND i.store_id = g.store_id AND i.archived_at IS NULL AND i.is_available), '[]')) ORDER BY pg.position)
+          'items', coalesce((SELECT json_agg(json_build_object('id', i.id, 'name', coalesce(lp.name, i.name), 'price_cents', i.price_cents) ORDER BY i.position)
+            FROM option_items i LEFT JOIN products lp ON lp.id = i.product_id AND lp.store_id = i.store_id
+            WHERE i.group_id = g.id AND i.store_id = g.store_id AND i.archived_at IS NULL AND i.is_available
+              -- Opção de combo segue o produto: esgotado ou arquivado some da escolha.
+              AND (i.product_id IS NULL OR (lp.id IS NOT NULL AND lp.is_available AND lp.archived_at IS NULL))), '[]')) ORDER BY pg.position)
         FROM product_option_groups pg JOIN option_groups g ON g.id = pg.group_id AND g.store_id = pg.store_id AND g.archived_at IS NULL
         WHERE pg.product_id = p.id AND pg.store_id = p.store_id), '[]') AS groups
     FROM products p
@@ -120,7 +125,9 @@ async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Pro
   const categories: PublicCategory[] = cats.map(c => ({
     id: c.id, name: c.name, description: c.description, kind: c.kind, maxFlavors: c.pizza_max_flavors,
     products: products.filter(p => p.category_id === c.id).map(p => ({
-      id: p.id, name: p.name, description: p.description, priceCents: p.price_cents, available: p.is_available, featured: p.is_featured,
+      id: p.id, name: p.name, description: p.description, priceCents: p.price_cents, compareAtCents: p.compare_at_cents, combo: p.kind === 'combo',
+      // Etapa obrigatória sem opção disponível (ex.: todas as bebidas do combo esgotadas) = produto esgotado.
+      available: p.is_available && !p.groups.some(g => g.items.length < g.min), featured: p.is_featured,
       imageUrl: mediaUrl(p.image, 'small'), imageLargeUrl: mediaUrl(p.image, 'large'),
       sizes: p.sizes.map(z => ({ id: z.id, name: z.name, priceCents: z.price_cents })),
       // Grupo opcional sem nenhuma opção disponível some; obrigatório continua (e trava a compra até a loja corrigir).

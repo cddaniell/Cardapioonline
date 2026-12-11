@@ -88,6 +88,8 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
 
 **Critérios**: cenários 4, 5, 6, 7, 14, 15; preço sempre recalculado no servidor; pedido com cópia de nome e preço; status só muda por transições válidas; fluxo completo no navegador em tela de celular.
 
+Também pedido em 11/12/2026: combos e cardápio completo para lanchonete (feito) e zonas de entrega desenhadas no mapa.
+
 Liberado pelo dono em 11/12/2026, em partes: Entregas (feito), PDV, mesas e comandas, funcionários (feito), estoque, clientes, financeiro e relatórios.
 
 Continua fora de escopo até haver de 5 a 10 lojas vendendo: ficha técnica, compras e fornecedores, fidelidade, cashback, aplicativo, totem, IA e API oficial do WhatsApp.

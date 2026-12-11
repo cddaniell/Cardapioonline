@@ -36,6 +36,7 @@
 | `/admin/financeiro`, `/admin/configuracoes` | Superadmin e suporte | + MFA; salvar configurações: só superadmin | Admin |
 | `/dashboard/pagamentos` (Pix online) | Estabelecimento | `integracoes.gerenciar` | Etapa 6 |
 | `/dashboard/entregas` (entregas em andamento, mapa, setores) | Estabelecimento | `entregas.gerenciar` (avançar pedido: `pedidos.atualizar_status`) | Entregas e mapa |
+| `/dashboard/cardapio/combo/novo`, `/dashboard/cardapio/combo/[id]` (montar combo) | Estabelecimento | `cardapio.editar`; preços: `precos.alterar` | Combos |
 | `/dashboard/pdv` (venda no balcão) | Estabelecimento | `pedidos.criar` + plano com PDV | PDV e mesas |
 | `/dashboard/mesas`, `/dashboard/mesas/[id]` (comanda) | Estabelecimento | `mesas.operar`; ligar/desligar e configurar mesas: `loja.configurar` | PDV e mesas |
 | `/dashboard/funcionarios` | Estabelecimento | `funcionarios.gerenciar` + plano com funcionários; gerente só pelo proprietário | PDV e mesas |

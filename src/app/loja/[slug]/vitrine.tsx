@@ -119,7 +119,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
                     <button key={p.id} onClick={() => show(p)} className="w-40 shrink-0 overflow-hidden rounded-2xl bg-white text-left shadow-sm ring-1 ring-stone-200">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {p.imageUrl && <img src={p.imageUrl} alt="" className="aspect-square w-full object-cover" />}
-                      <span className="block p-3"><span className="line-clamp-2 font-semibold">{p.name}</span><span className="mt-1 block font-bold text-[var(--loja-destaque)]">{priceLabel(p)}</span></span>
+                      <span className="block p-3"><span className="line-clamp-2 font-semibold">{p.name}</span><span className="mt-1 block font-bold text-[var(--loja-destaque)]">{priceLabel(p)}{p.compareAtCents && <s className="ml-2 text-sm font-normal text-stone-500">{formatCents(p.compareAtCents)}</s>}</span></span>
                     </button>
                   ))}
                 </div>
@@ -150,6 +150,9 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
                           {p.description && <span className="mt-0.5 line-clamp-2 block text-[15px] text-stone-600">{p.description}</span>}
                           <span className="mt-2 flex flex-wrap items-center gap-2">
                             <span className="font-bold text-[var(--loja-destaque)]">{priceLabel(p)}</span>
+                            {p.compareAtCents && <s className="text-sm text-stone-500" aria-label={`antes ${formatCents(p.compareAtCents)}`}>{formatCents(p.compareAtCents)}</s>}
+                            {p.compareAtCents && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-sm font-semibold text-emerald-800">-{Math.round((1 - p.priceCents / p.compareAtCents) * 100)}%</span>}
+                            {p.combo && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900">Combo</span>}
                             {!p.available && <span className="rounded-full bg-stone-200 px-2 py-0.5 text-sm font-medium text-stone-700">Esgotado</span>}
                           </span>
                         </span>

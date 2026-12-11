@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { z } from 'zod';
 import { PageHeader } from '@/components/ui/card';
 import { AppError } from '@/server/errors';
@@ -13,6 +13,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
   const d = await productFormData(id.data).catch(e => { if (e instanceof AppError && e.code === 'nao_encontrado') notFound(); throw e; });
+  if (d.isCombo) redirect(`/dashboard/cardapio/combo/${id.data}`);
   return (
     <div className="mx-auto max-w-2xl">
       <Link href="/dashboard/cardapio" className="text-sm text-brand-700 hover:underline dark:text-brand-200">← Voltar ao cardápio</Link>

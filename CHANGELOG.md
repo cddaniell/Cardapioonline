@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.14.0] — 2026-12-11 — Combos e cardápio completo para lanchonete
+
+### Adicionado
+- Migration 0015: `products.kind` (produto ou combo) e `compare_at_cents` (preço "de"); `option_groups.owner_product_id` (etapa de um combo); `option_items.product_id` (opção que é um produto do cardápio).
+- Combos em `/dashboard/cardapio/combo/novo` e `/combo/[id]`: etapas ("Escolha o lanche", "Escolha a bebida"...) com produtos do cardápio, valor a mais por troca e cálculo de "comprando separado".
+- Opção de combo segue o produto: esgotado ou arquivado some da escolha; etapa obrigatória sem opção deixa o combo esgotado na vitrine.
+- Preço promocional "de/por" em produtos e combos: riscado, % de desconto e "Economize" na vitrine.
+- Modelos prontos de adicionais para lanchonete (Adicionais, Ponto da carne, Retirar ingredientes, Molhos, Turbine seu lanche, Tipo de pão).
+- Loja nova ganha a categoria Combos com o "Combo X-Burguer" (X-Burguer + refrigerante, R$ 29,90, de R$ 31,00).
+- Etapa obrigatória com uma opção só já vem marcada para o cliente.
+- Testes: integração `tests/integration/combos.test.ts` e E2E `tests/e2e/combos.ts`.
+
 ## [0.13.0] — 2026-12-11 — PDV, mesas e comandas, funcionários
 
 ### Adicionado
