@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.27.0] — 2026-12-11 — Pizza com preço fixo e reajuste de preços em massa
+
+### Adicionado
+- **Regra de pizza "Preço fixo"** (migration 0023): a pizza meio a meio custa o preço do primeiro sabor escolhido. O cliente vê a regra na vitrine e no produto. Agora são três regras: maior sabor, média dos sabores e preço fixo.
+- **Reajustar preços de vários produtos** (Cardápio → "Reajustar preços de vários produtos", exige `precos.alterar`): aumentar ou diminuir, em porcentagem ou em reais, todos os produtos ou só uma categoria, com confirmação antes de aplicar.
+  - Reajusta também os preços dos tamanhos; produto com tamanhos não tem o preço base mexido.
+  - Recusa tudo se algum preço ficaria negativo (nada é salvo pela metade).
+  - Promoção "de/por" que deixaria de fazer sentido (preço "de" menor ou igual ao novo) é retirada.
+  - Fica na auditoria (`cardapio.precos_em_massa`) com quantos produtos mudaram.
+- Testes: unidade e integração `precos-massa`, E2E `tests/e2e/precos-massa.ts`.
+
 ## [0.26.0] — 2026-12-11 — Política de conteúdo (CSP) e acessibilidade
 
 ### Segurança

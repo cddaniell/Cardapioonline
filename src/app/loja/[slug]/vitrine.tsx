@@ -1,4 +1,5 @@
 'use client';
+import { PIZZA_RULES } from '@/lib/cart';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -235,7 +236,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
                   </div>
                   {c.description && <p className="text-stone-600">{c.description}</p>}
                   {c.kind === 'pizza' && c.maxFlavors > 1 && (
-                    <p className="mt-2 flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[15px] text-amber-950 ring-1 ring-amber-200"><Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden />Dá para montar com até {c.maxFlavors} sabores. Cobra-se {store.pizzaRule === 'maior' ? 'o valor do sabor mais caro' : 'a média dos sabores'}.</p>
+                    <p className="mt-2 flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[15px] text-amber-950 ring-1 ring-amber-200"><Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden />Dá para montar com até {c.maxFlavors} sabores. Cobra-se {PIZZA_RULES[store.pizzaRule]}.</p>
                   )}
                   <ul className="mt-3 space-y-3">
                     {c.products.map(p => {

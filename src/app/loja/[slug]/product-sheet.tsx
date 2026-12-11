@@ -1,4 +1,5 @@
 'use client';
+import { PIZZA_RULES } from '@/lib/cart';
 import { useMemo, useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import type { PublicCategory, PublicProduct, PublicStore } from '@/server/storefront/service';
@@ -83,7 +84,7 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
       {product.available && isPizza && (
         <fieldset>
           <legend className="font-bold">Quer mais sabores?</legend>
-          <p className="text-sm text-stone-600">Opcional · até {category.maxFlavors - 1} além de {product.name}. Cobra-se {store.pizzaRule === 'maior' ? 'o sabor mais caro' : 'a média dos sabores'}.</p>
+          <p className="text-sm text-stone-600">Opcional · até {category.maxFlavors - 1} além de {product.name}. Cobra-se {PIZZA_RULES[store.pizzaRule]}.</p>
           <div className="mt-2 divide-y divide-stone-200 overflow-hidden rounded-xl ring-1 ring-stone-200">
             {flavorChoices.map(f => {
               const on = extraFlavors.includes(f.id);

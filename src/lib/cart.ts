@@ -23,7 +23,10 @@ interface OptionItem extends Item { productId?: string | null }
 interface Group { id: string; name: string; min: number; max: number; items: OptionItem[] }
 interface Product { id: string; name: string; priceCents: number; available: boolean; sizes: Item[]; groups: Group[] }
 interface Category { kind: 'normal' | 'pizza'; maxFlavors: number; products: Product[] }
-export interface PricingStore { pizzaRule: 'maior' | 'media'; categories: Category[] }
+/** Pizza com vários sabores: o sabor mais caro, a média (proporcional para frações iguais) ou preço fixo (a pizza escolhida primeiro). */
+export type PizzaRule = 'maior' | 'media' | 'fixo';
+export const PIZZA_RULES: Record<PizzaRule, string> = { maior: 'o valor do sabor mais caro', media: 'a média dos sabores', fixo: 'o preço da pizza escolhida (os outros sabores não mudam o valor)' };
+export interface PricingStore { pizzaRule: PizzaRule; categories: Category[] }
 
 export interface PricedLine {
   productId: string; name: string; sizeName: string | null; unitCents: number; quantity: number; lineCents: number; notes: string;
@@ -34,10 +37,11 @@ export const MAX_QTY = 50;
 export const MAX_LINES = 50;
 export const MAX_NOTES = 140;
 
-/** Pizza com vários sabores: o mais caro ou a média (arredondada para cima no centavo). */
-export function pizzaPrice(flavorPrices: number[], rule: 'maior' | 'media'): number {
+/** Pizza com vários sabores: o mais caro, a média (arredondada para cima no centavo) ou o primeiro sabor (preço fixo). */
+export function pizzaPrice(flavorPrices: number[], rule: PizzaRule): number {
   if (flavorPrices.length === 0) throw new Error('Pizza sem sabor.');
   if (rule === 'maior') return Math.max(...flavorPrices);
+  if (rule === 'fixo') return flavorPrices[0];
   const sum = flavorPrices.reduce((s, p) => s + p, 0);
   return Math.ceil(sum / flavorPrices.length);
 }

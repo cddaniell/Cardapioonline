@@ -1,10 +1,11 @@
 'use client';
+import type { PizzaRule } from '@/lib/cart';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { ImagePlus, LoaderCircle, Plus, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Field, FormMessage, SubmitButton } from '@/components/ui/form';
-import { quickAction, saveCategoryAction, saveOptionGroupAction, saveProductAction, setPizzaRuleAction, templateGroupAction } from './actions';
+import { quickAction, saveCategoryAction, saveOptionGroupAction, saveProductAction, setPizzaRuleAction, templateGroupAction, bulkPriceAction } from './actions';
 
 const inputClass = 'block w-full rounded-lg border-0 bg-white px-3 h-11 text-stone-900 ring-1 ring-inset ring-stone-300 placeholder:text-stone-400 focus:ring-2 focus:ring-brand-500 dark:bg-stone-900 dark:text-stone-100 dark:ring-stone-700';
 const err = (m?: string) => m ? <p className="mt-1 text-sm text-red-600 dark:text-red-400">{m}</p> : null;
@@ -114,20 +115,51 @@ export function CategoryDrawer({ category, label, className }: { category?: Para
   );
 }
 
-export function PizzaRuleForm({ rule }: { rule: 'maior' | 'media' }) {
+export function PizzaRuleForm({ rule }: { rule: PizzaRule }) {
   const [state, action] = useActionState(setPizzaRuleAction, undefined);
   return (
     <form action={action} className="space-y-3">
       <FormMessage state={state} />
       <p className="text-sm text-stone-600 dark:text-stone-400">Quando o cliente escolhe mais de um sabor no mesmo tamanho, cobrar:</p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {[['maior', 'O sabor mais caro'], ['media', 'A média dos sabores']].map(([v, l]) => (
+      <div className="grid gap-2 sm:grid-cols-3">
+        {[['maior', 'O sabor mais caro'], ['media', 'A média dos sabores (proporcional)'], ['fixo', 'Preço fixo: o da pizza escolhida']].map(([v, l]) => (
           <label key={v} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm ring-1 ring-stone-300 has-[:checked]:bg-brand-50 has-[:checked]:ring-brand-500 dark:ring-stone-700 dark:has-[:checked]:bg-brand-700/20">
             <input type="radio" name="rule" value={v} defaultChecked={rule === v} className="size-5 accent-brand-600" />{l}
           </label>
         ))}
       </div>
       <SubmitButton size="sm" variant="secondary" pendingText="Salvando…">Salvar regra</SubmitButton>
+    </form>
+  );
+}
+
+/** Reajuste de preços em massa: categoria (ou tudo), aumentar/diminuir, percentual ou valor. Pede confirmação. */
+export function BulkPriceForm({ categories }: { categories: { id: string; name: string }[] }) {
+  const [state, action] = useActionState(bulkPriceAction, undefined);
+  const sel = 'block h-11 w-full rounded-lg border-0 bg-white px-3 ring-1 ring-inset ring-stone-300 dark:bg-stone-900 dark:ring-stone-700';
+  return (
+    <form action={action} data-testid="form-precos-massa" className="grid gap-3 sm:grid-cols-2"
+      onSubmit={e => { if (!window.confirm('Reajustar os preços agora? Os pedidos já feitos não mudam.')) e.preventDefault(); }}>
+      <label className="block text-sm font-medium">Produtos
+        <select name="categoryId" defaultValue={state?.values?.categoryId ?? ''} className={`${sel} mt-1.5`}>
+          <option value="">Cardápio inteiro</option>
+          {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm font-medium">O que fazer
+        <select name="direction" defaultValue={state?.values?.direction ?? 'aumentar'} className={`${sel} mt-1.5`}>
+          <option value="aumentar">Aumentar</option><option value="diminuir">Diminuir</option>
+        </select>
+      </label>
+      <label className="block text-sm font-medium">Como
+        <select name="mode" defaultValue={state?.values?.mode ?? 'percentual'} className={`${sel} mt-1.5`}>
+          <option value="percentual">Em porcentagem (%)</option><option value="valor">Em reais (R$)</option>
+        </select>
+      </label>
+      <Field label="Quanto" name="amount" state={state} inputMode="decimal" placeholder="Ex.: 10 (10% ou R$ 10,00)" />
+      <p className="text-sm text-stone-600 sm:col-span-2 dark:text-stone-400">Vale para o preço e para cada tamanho. Adicionais não mudam. Pedidos já feitos guardam o preço da hora.</p>
+      <div className="sm:col-span-2"><SubmitButton variant="secondary" pendingText="Reajustando…">Reajustar preços</SubmitButton></div>
+      <div className="sm:col-span-2"><FormMessage state={state} /></div>
     </form>
   );
 }

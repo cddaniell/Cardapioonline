@@ -1,3 +1,4 @@
+import type { PizzaRule } from '@/lib/cart';
 import type { Tx } from '../db';
 import { AppError } from '../errors';
 import { audit } from '../audit';
@@ -16,7 +17,7 @@ const notFound = (what: string) => new AppError('nao_encontrado', `${what} não 
 
 /** Loja principal do tenant (hoje cada estabelecimento tem uma loja). */
 export async function currentStore(tx: Tx) {
-  const [s] = await tx<{ id: string; name: string; slug: string; pizza_price_rule: 'maior' | 'media' }[]>`
+  const [s] = await tx<{ id: string; name: string; slug: string; pizza_price_rule: PizzaRule }[]>`
     SELECT id, name, slug, pizza_price_rule FROM stores WHERE deleted_at IS NULL ORDER BY created_at LIMIT 1`;
   if (!s) throw notFound('Loja');
   return s;
@@ -377,9 +378,57 @@ export async function saveCombo(tx: Tx, storeId: string, a: Actor, d: ComboInput
 
 // Pizza ---------------------------------------------------------------------------------------
 
-export async function setPizzaRule(tx: Tx, storeId: string, a: Actor, rule: 'maior' | 'media') {
+export async function setPizzaRule(tx: Tx, storeId: string, a: Actor, rule: PizzaRule) {
   await tx`UPDATE stores SET pizza_price_rule = ${rule} WHERE id = ${storeId}`;
   await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'cardapio.regra_pizza', targetType: 'store', targetId: storeId, metadata: { regra: rule }, ip: a.ip });
+}
+
+// Preços em massa ---------------------------------------------------------------------------
+
+export interface BulkPrice { categoryId: string | null; direction: 'aumentar' | 'diminuir'; mode: 'percentual' | 'valor'; amount: number }
+
+/** Novo preço (centavos). Percentual em centésimos de % (1000 = 10%), arredondado no centavo. Nunca abaixo de 0. */
+export function adjustedPrice(cents: number, b: Omit<BulkPrice, 'categoryId'>) {
+  const sign = b.direction === 'aumentar' ? 1 : -1;
+  const delta = b.mode === 'percentual' ? Math.round((cents * b.amount) / 10_000) : b.amount;
+  return cents + sign * delta;
+}
+
+/**
+ * Reajusta o preço de todos os produtos (e tamanhos) de uma categoria, ou do cardápio todo.
+ * Combos entram (têm preço próprio). Adicionais não mudam. Preço que ficaria negativo: recusa tudo.
+ * Promoção ("de") que deixaria de ser maior que o novo preço é retirada. Auditado.
+ */
+export async function adjustPrices(tx: Tx, storeId: string, a: Actor, b: BulkPrice) {
+  if (!a.canChangePrice) throw new AppError('proibido', 'Você não tem permissão para alterar preços.');
+  if (b.categoryId) {
+    const [c] = await tx`SELECT id FROM menu_categories WHERE id = ${b.categoryId} AND store_id = ${storeId} AND archived_at IS NULL`;
+    if (!c) throw new AppError('nao_encontrado', 'Categoria não encontrada.');
+  }
+  const products = await tx<{ id: string; name: string; price_cents: number; compare_at_cents: number | null }[]>`
+    SELECT id, name, price_cents, compare_at_cents FROM products
+    WHERE store_id = ${storeId} AND archived_at IS NULL AND (${b.categoryId}::uuid IS NULL OR category_id = ${b.categoryId}) FOR UPDATE`;
+  if (!products.length) throw new AppError('invalido', 'Nenhum produto nessa categoria.');
+  const ids = products.map(p => p.id);
+  const sizes = await tx<{ id: string; product_id: string; price_cents: number }[]>`
+    SELECT id, product_id, price_cents FROM product_sizes WHERE store_id = ${storeId} AND product_id = ANY(${ids}::uuid[]) FOR UPDATE`;
+  // Produto com tamanhos: o preço que vale é o de cada tamanho (o preço-base fica como está).
+  const sized = new Set(sizes.map(z => z.product_id));
+  const next = (p: { id: string; price_cents: number }) => sized.has(p.id) ? p.price_cents : adjustedPrice(p.price_cents, b);
+  const bad = [...products.filter(p => next(p) < 0).map(p => p.name),
+    ...sizes.filter(z => adjustedPrice(z.price_cents, b) < 0).map(z => products.find(p => p.id === z.product_id)!.name)];
+  if (bad.length) throw new AppError('invalido', `O preço ficaria negativo em: ${[...new Set(bad)].slice(0, 5).join(', ')}. Use um valor menor.`);
+  let promoOff = 0;
+  for (const p of products) {
+    const price = next(p);
+    const keepPromo = p.compare_at_cents !== null && p.compare_at_cents > price;
+    if (p.compare_at_cents !== null && !keepPromo) promoOff++;
+    await tx`UPDATE products SET price_cents = ${price}, compare_at_cents = ${keepPromo ? p.compare_at_cents : null} WHERE id = ${p.id} AND store_id = ${storeId}`;
+  }
+  for (const z of sizes) await tx`UPDATE product_sizes SET price_cents = ${adjustedPrice(z.price_cents, b)} WHERE id = ${z.id} AND store_id = ${storeId}`;
+  await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'cardapio.precos_em_massa', targetType: 'store', targetId: storeId,
+    metadata: { produtos: products.length, tamanhos: sizes.length, direcao: b.direction, modo: b.mode, valor: b.amount, categoria: b.categoryId, promocoes_retiradas: promoOff }, ip: a.ip });
+  return { products: products.length, sizes: sizes.length, promoOff };
 }
 
 /** Preço da pizza com vários sabores: regra única em src/lib/cart.ts (usada no celular e no servidor). */

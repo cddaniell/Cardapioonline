@@ -1,3 +1,4 @@
+import type { PizzaRule } from '@/lib/cart';
 import type { ZoneShape } from '@/lib/zones';
 import { zoneShape } from '../stores/settings';
 import type { Tx } from '../db';
@@ -29,7 +30,7 @@ export interface PublicStore {
   /** bairros: o cliente escolhe na lista. mapa: o cliente marca no mapa e a zona sai sozinha. */
   deliveryMode: 'bairros' | 'mapa';
   areas: { id: string; name: string; feeCents: number; minOrderCents: number; etaMinutes: number; zone: ZoneShape | null; color: string | null }[];
-  pizzaRule: 'maior' | 'media'; categories: PublicCategory[]; preview: boolean;
+  pizzaRule: PizzaRule; categories: PublicCategory[]; preview: boolean;
   /** Loja de demonstração: mostra o cardápio, mas não recebe pedidos. */
   demo: boolean;
   /** Aceita Pix online pelo Asaas (pagar agora, pelo celular). */
@@ -42,7 +43,7 @@ interface StoreRow {
   primary_color: string; secondary_color: string; timezone: string; orders_paused: boolean; paused_until: Date | null;
   delivery_mode: 'bairros' | 'mapa'; accepts_delivery: boolean; accepts_pickup: boolean; pickup_eta_minutes: number; pay_cash: boolean; pay_card: boolean; pay_pix: boolean;
   latitude: string | null; longitude: string | null;
-  pizza_price_rule: 'maior' | 'media'; logo: MediaRef | null; cover: MediaRef | null; is_demo: boolean;
+  pizza_price_rule: PizzaRule; logo: MediaRef | null; cover: MediaRef | null; is_demo: boolean;
 }
 
 const storeColumns = (tx: Tx) => tx`

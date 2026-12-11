@@ -74,8 +74,8 @@ Nenhuma falha crítica de segurança encontrada (isolamento, permissões, preço
 |---|---|---|
 | P2-1 | Sem Content-Security-Policy | **feito (0.26.0)**: CSP restritiva (sem nonce em scripts por enquanto) com teste E2E que falha em bloqueio |
 | P2-2 | Sem robots/sitemap | **feito nesta entrega** |
-| P2-3 | Pizza só "maior" e "média" | adicionar proporcional e preço fixo |
-| P2-4 | Produtos sem edição em massa/importação/agenda por horário | planejado |
+| P2-3 | Pizza só "maior" e "média" | **feito (0.27.0)**: regra "preço fixo" (o primeiro sabor escolhido). "Proporcional" é igual à média em pizza de sabores com partes iguais |
+| P2-4 | Produtos sem edição em massa/importação/agenda por horário | reajuste em massa **feito (0.27.0)** (porcentagem ou valor, por categoria, tudo-ou-nada, auditado). Importação e agenda por horário: planejado |
 | P2-5 | Sem testes automatizados de acessibilidade e de carga | acessibilidade **feita (0.26.0)**: axe WCAG 2.1 A/AA em 15 telas, zero problemas sérios. Carga: planejado (k6) antes de afirmar capacidade |
 | P2-6 | Novos pedidos chegam por consulta periódica (pulso), não por push | aceitável no volume atual |
 

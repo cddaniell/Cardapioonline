@@ -9,7 +9,7 @@ import { can, requirePermission } from '@/server/authz/access';
 import { clientIp, requireTenant } from '@/server/auth/next';
 import { saveImage } from '@/server/media/storage';
 import * as menu from '@/server/menu/service';
-import { categorySchema, comboSchema, optionGroupSchema, productSchema, readRows } from '@/lib/menu-validation';
+import { categorySchema, comboSchema, optionGroupSchema, productSchema, readRows, bulkPriceSchema } from '@/lib/menu-validation';
 import { OPTION_TEMPLATE_KEYS } from '@/lib/menu-templates';
 
 /** Contexto comum: sessão → tenant → permissão → loja. Nada disso vem do navegador. */
@@ -148,9 +148,20 @@ export async function setPizzaRuleAction(_: ActionState, form: FormData): Promis
   return runAction(form, async () => {
     const { actor } = await ctx();
     if (!actor.canChangePrice) throw new AppError('proibido', 'Você não tem permissão para alterar preços.');
-    const rule = z.enum(['maior', 'media']).parse(form.get('rule'));
+    const rule = z.enum(['maior', 'media', 'fixo']).parse(form.get('rule'));
     await withTenant(actor.tenantId, async tx => menu.setPizzaRule(tx, (await menu.currentStore(tx)).id, actor, rule));
     done();
     return { ok: true, message: 'Regra da pizza salva.' };
+  });
+}
+
+/** Reajuste de preços em massa (categoria ou cardápio todo). Exige `cardapio.editar` e `precos.alterar`. */
+export async function bulkPriceAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const { actor } = await ctx();
+    const d = bulkPriceSchema.parse(Object.fromEntries(form));
+    const r = await withTenant(actor.tenantId, async tx => menu.adjustPrices(tx, (await menu.currentStore(tx)).id, actor, d));
+    done();
+    return { ok: true, message: `Preços reajustados: ${r.products} produto(s)${r.sizes ? ` e ${r.sizes} tamanho(s)` : ''}.${r.promoOff ? ` ${r.promoOff} promoção(ões) retirada(s), porque o preço "de" ficou menor que o novo preço.` : ''}` };
   });
 }
