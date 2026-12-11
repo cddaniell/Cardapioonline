@@ -24,6 +24,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'entregas', label: 'Entregas', href: '/dashboard/entregas', icon: 'Bike', permission: 'entregas.gerenciar', phase: 1 },
   { key: 'mesas', label: 'Mesas e comandas', href: '/dashboard/mesas', icon: 'Armchair', permission: 'mesas.operar', phase: 1 },
   { key: 'funcionarios', label: 'Funcionários', href: '/dashboard/funcionarios', icon: 'UserCog', permission: 'funcionarios.gerenciar', feature: 'funcionarios', phase: 1 },
+  { key: 'whatsapp', label: 'Robô do WhatsApp', href: '/dashboard/whatsapp', icon: 'MessageCircle', permission: 'clientes.visualizar', feature: 'whatsapp_api', phase: 1 },
   { key: 'pagamentos', label: 'Pix online', href: '/dashboard/pagamentos', icon: 'QrCode', permission: 'integracoes.gerenciar', phase: 1 },
   { key: 'integracoes', label: 'Integrações', href: '/dashboard/integracoes', icon: 'Plug', permission: 'integracoes.gerenciar', phase: 6 },
   { key: 'configuracoes', label: 'Configurações da loja', href: '/dashboard/configuracoes', icon: 'Settings', permission: 'loja.configurar', phase: 1 },

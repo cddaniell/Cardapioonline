@@ -1,0 +1,111 @@
+/**
+ * Robô do WhatsApp no navegador: conectar o número (WhatsApp falso no lugar da Meta),
+ * confirmar o endereço de aviso, cliente manda "oi" e pede atendente, painel avisa e devolve ao robô.
+ * O sistema precisa estar rodando com WHATSAPP_GRAPH_URL=http://127.0.0.1:3198.
+ */
+import { chromium, devices, type Browser, type Page } from 'playwright';
+import postgres from 'postgres';
+import { FakeWhatsapp, incoming } from '../support/fake-whatsapp';
+
+const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3100';
+const SHOTS = process.env.E2E_SCREENSHOTS;
+const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+const platform = <T,>(fn: (tx: postgres.TransactionSql) => Promise<T>) => sql.begin(async tx => { await tx`SELECT set_config('app.scope', 'platform', true)`; return fn(tx); }) as Promise<T>;
+const run = Date.now().toString(36);
+function ok(c: unknown, m: string): asserts c { if (!c) throw new Error('FALHOU: ' + m); console.log('  ✓ ' + m); }
+let step = 0;
+const shot = async (p: Page, n: string) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/whatsapp-${String(++step).padStart(2, '0')}-${n}.png`, fullPage: true }); };
+const seen = (l: ReturnType<Page['getByText']>, timeout = 10000) => l.first().waitFor({ timeout }).then(() => true, () => false);
+const tablet = { viewport: { width: 1280, height: 900 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' };
+const phone = { ...devices['iPhone 13'], locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' };
+
+async function signupWithStore(browser: Browser, label: string) {
+  const page = await (await browser.newContext(tablet)).newPage();
+  await page.goto(`${BASE}/cadastro`);
+  await page.getByLabel('Nome completo').fill(`Pessoa ${label}`);
+  await page.getByLabel('E-mail').fill(`${label}-${run}@exemplo.test`);
+  await page.getByLabel('Telefone').fill('(11) 98888-7777');
+  await page.getByLabel('WhatsApp').fill('11988887777');
+  await page.getByLabel('Senha', { exact: true }).fill('senha-forte-123');
+  await page.getByLabel('Confirme a senha').fill('senha-forte-123');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.waitForURL('**/onboarding**');
+  await page.getByLabel('Nome fantasia').fill(`Lanchonete ${label} ${run}`);
+  await page.getByText('Endereço disponível.').waitFor();
+  await page.getByLabel('Segmento').selectOption('Lanchonete');
+  await page.getByLabel('WhatsApp de atendimento').fill('11977776666');
+  await page.getByRole('button', { name: 'Criar estabelecimento' }).click();
+  await page.waitForURL('**/dashboard?boas-vindas=1');
+  const [s] = await platform(tx => tx`SELECT id, slug, tenant_id FROM stores WHERE name = ${`Lanchonete ${label} ${run}`}`);
+  return { page, store: s as { id: string; slug: string; tenant_id: string } };
+}
+
+await sql`DELETE FROM rate_limits`;
+const fake = await new FakeWhatsapp().start(Number(process.env.E2E_WHATSAPP_PORT ?? 3198));
+const browser = await chromium.launch();
+try {
+  const { page: a, store } = await signupWithStore(browser, 'robo');
+  await platform(tx => tx`UPDATE stores SET is_published = true WHERE id = ${store.id}`);
+  const phoneId = `77${Date.now()}`, token = `token-${run}-abcdefghijklmnop`, secret = 'abcdef0123456789abcdef0123456789';
+  fake.addNumber(phoneId, token, '+55 11 4000-1234', 'Lanchonete Robô');
+
+  console.log('Conectar o número');
+  await a.goto(`${BASE}/dashboard/whatsapp`);
+  ok(await seen(a.getByTestId('previa-robo').getByText('Falar com atendente')), 'prévia de como o cliente vê');
+  const form = a.getByTestId('form-whatsapp');
+  await form.getByLabel('Identificação do número (Phone number ID)').fill(phoneId);
+  await form.getByLabel('Token de acesso permanente').fill('token-errado-1234567890');
+  await form.getByLabel('Chave secreta do app (App secret)').fill(secret);
+  await form.getByRole('button', { name: 'Conectar WhatsApp' }).click();
+  ok(await seen(form.getByText(/Token do WhatsApp inválido/)), 'token errado recusado');
+  await form.getByLabel('Token de acesso permanente').fill(token);
+  await form.getByLabel('Chave secreta do app (App secret)').fill(secret);
+  await form.getByRole('button', { name: 'Conectar WhatsApp' }).click();
+  ok(await seen(a.getByTestId('numero-whatsapp').getByText('+55 11 4000-1234')), 'número conectado');
+  ok(await seen(a.getByText('Falta salvar o aviso na Meta')), 'avisa que falta o passo na Meta');
+  const hookUrl = (await a.getByTestId('url-webhook').textContent())!;
+  const verify = (await a.getByTestId('token-verificacao').textContent())!;
+  const hookPath = new URL(hookUrl).pathname;
+
+  console.log('A Meta confirma o endereço');
+  const v = await fetch(`${BASE}${hookPath}?hub.mode=subscribe&hub.verify_token=${encodeURIComponent(verify)}&hub.challenge=424242`);
+  ok(v.status === 200 && (await v.text()) === '424242', 'endereço confirmado com o token');
+  const bad = await fetch(`${BASE}${hookPath}?hub.mode=subscribe&hub.verify_token=errado&hub.challenge=1`);
+  ok(bad.status === 403, 'token de verificação errado recusado');
+
+  console.log('Cliente conversa com o robô');
+  const post = async (msg: { text?: string; button?: string }) => {
+    const m = incoming(phoneId, secret, '5511912345678', msg, { name: 'Maria Cliente' });
+    return fetch(`${BASE}${hookPath}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': m.signature }, body: m.raw });
+  };
+  ok((await post({ text: 'oi' })).status === 200, 'aviso aceito');
+  ok(fake.sent.at(-1)?.type === 'interactive' && fake.sent.at(-1)!.buttons.includes('Ver cardápio'), 'robô respondeu com o menu e os botões');
+  await post({ button: 'cardapio' });
+  ok(fake.sent.at(-1)!.body.includes(`/loja/${store.slug}`), 'robô mandou o link do cardápio');
+  const forged = incoming(phoneId, 'f'.repeat(32), '5511912345678', { text: 'oi' });
+  ok((await fetch(`${BASE}${hookPath}`, { method: 'POST', headers: { 'X-Hub-Signature-256': forged.signature }, body: forged.raw })).status === 401, 'aviso com assinatura falsa recusado');
+  await post({ button: 'atendente' });
+  ok(fake.sent.at(-1)!.body.includes('Avisei a equipe'), 'cliente pediu atendente');
+
+  console.log('Painel');
+  await a.goto(`${BASE}/dashboard`);
+  ok(await seen(a.getByTestId('aviso-whatsapp-inicio')), 'aviso no início do painel');
+  await a.getByTestId('aviso-whatsapp-inicio').click();
+  await a.waitForURL('**/dashboard/whatsapp');
+  ok(await seen(a.getByTestId('aviso-atendente')), 'aviso de atendente na tela do robô');
+  ok(await seen(a.getByText('Aviso confirmado pela Meta')), 'endereço aparece como confirmado');
+  const list = a.getByTestId('conversas-whatsapp');
+  ok(await seen(list.getByText('Maria Cliente')) && await seen(list.getByText('Pediu atendente')), 'conversa marcada');
+  await shot(a, 'painel');
+  await list.getByRole('button', { name: 'Devolver ao robô' }).click();
+  await a.getByTestId('aviso-atendente').waitFor({ state: 'detached', timeout: 10000 });
+  ok(!(await list.getByText('Pediu atendente').count()), 'devolvido ao robô: selo e aviso somem');
+  await post({ text: 'oi de novo' });
+  ok(fake.sent.at(-1)!.type === 'interactive', 'robô volta a responder o cliente');
+  console.log('Robô do WhatsApp OK');
+} finally {
+  await browser.close();
+  await fake.stop();
+  await sql.end();
+}

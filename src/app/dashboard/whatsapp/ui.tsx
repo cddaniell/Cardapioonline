@@ -1,0 +1,101 @@
+'use client';
+import { useActionState, useId, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
+import { FormMessage, SubmitButton } from '@/components/ui/form';
+import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, toggleBotAction } from './actions';
+
+const input = 'h-11 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700';
+
+export function ConnectForm({ reconnect }: { reconnect?: boolean }) {
+  const [state, action] = useActionState(connectWhatsappAction, undefined);
+  const uid = useId();
+  return (
+    <form action={action} className="space-y-3" data-testid="form-whatsapp">
+      <div>
+        <label htmlFor={`${uid}-id`} className="block text-sm font-medium">Identificação do número (Phone number ID)</label>
+        <input id={`${uid}-id`} name="phoneNumberId" inputMode="numeric" autoComplete="off" required className={input} defaultValue={state?.values?.phoneNumberId} key={state?.values?.phoneNumberId} />
+        <p className="mt-1 text-xs text-stone-500">Na Meta: WhatsApp → Configuração da API. É um número comprido, diferente do seu telefone.</p>
+      </div>
+      <div>
+        <label htmlFor={`${uid}-token`} className="block text-sm font-medium">Token de acesso permanente</label>
+        <input id={`${uid}-token`} name="token" type="password" autoComplete="off" required className={input} />
+        <p className="mt-1 text-xs text-stone-500">Gerado em Configurações do negócio → Usuários do sistema. O token temporário de 24 horas para de funcionar amanhã.</p>
+      </div>
+      <div>
+        <label htmlFor={`${uid}-secret`} className="block text-sm font-medium">Chave secreta do app (App secret)</label>
+        <input id={`${uid}-secret`} name="appSecret" type="password" autoComplete="off" required className={input} />
+        <p className="mt-1 text-xs text-stone-500">No app da Meta: Configurações do app → Básico → Chave secreta do app → Mostrar. Serve para conferir que a mensagem veio mesmo da Meta.</p>
+      </div>
+      <p className="text-xs text-stone-500">Token e chave ficam guardados com criptografia e nunca aparecem de novo aqui.</p>
+      <SubmitButton pendingText="Conferindo com o WhatsApp…">{reconnect ? 'Trocar os dados' : 'Conectar WhatsApp'}</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function CopyField({ label, value, testId }: { label: string; value: string; testId?: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div>
+      <p className="text-sm font-medium">{label}</p>
+      <div className="mt-1 flex items-stretch gap-2">
+        <code data-testid={testId} className="flex min-h-11 min-w-0 flex-1 items-center break-all rounded-lg bg-stone-100 px-3 py-2 text-sm dark:bg-stone-800">{value}</code>
+        <button type="button" aria-label={`Copiar ${label}`} onClick={() => { void navigator.clipboard?.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+          className="inline-flex min-w-24 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium ring-1 ring-stone-300 hover:bg-stone-50 dark:ring-stone-700 dark:hover:bg-stone-800">
+          {copied ? <><Check className="size-4" aria-hidden />Copiado</> : <><Copy className="size-4" aria-hidden />Copiar</>}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function ToggleForm({ enabled }: { enabled: boolean }) {
+  const [state, action] = useActionState(toggleBotAction, undefined);
+  return (
+    <form action={action}>
+      <input type="hidden" name="enabled" value={enabled ? '0' : '1'} />
+      <SubmitButton variant={enabled ? 'secondary' : 'primary'}>{enabled ? 'Desligar robô' : 'Ligar robô'}</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function GreetingForm({ greeting, placeholder }: { greeting: string; placeholder: string }) {
+  const [state, action] = useActionState(saveGreetingAction, undefined);
+  const uid = useId();
+  return (
+    <form action={action} className="space-y-2">
+      <label htmlFor={`${uid}-g`} className="block text-sm font-medium">Mensagem de boas-vindas (opcional)</label>
+      <textarea id={`${uid}-g`} name="greeting" maxLength={500} rows={3} defaultValue={greeting} placeholder={placeholder}
+        className="w-full rounded-lg border-0 px-3 py-2 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700" />
+      <p className="text-xs text-stone-500">Em branco, usamos a mensagem padrão. A situação da loja (aberta ou fechada) e os botões entram sozinhos.</p>
+      <SubmitButton size="sm" variant="secondary">Salvar mensagem</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function DisconnectForm() {
+  const [state, action] = useActionState(disconnectWhatsappAction, undefined);
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer py-2 text-stone-600 underline dark:text-stone-400">Desconectar o WhatsApp…</summary>
+      <form action={action} className="space-y-2">
+        <p>O robô para de responder. Seu número continua funcionando normalmente na Meta.</p>
+        <SubmitButton size="sm" variant="danger">Desconectar</SubmitButton>
+        <FormMessage state={state} />
+      </form>
+    </details>
+  );
+}
+
+export function ReleaseForm({ id }: { id: string }) {
+  const [state, action] = useActionState(releaseConversationAction, undefined);
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      <SubmitButton size="sm" variant="secondary" pendingText="Devolvendo…">Devolver ao robô</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}

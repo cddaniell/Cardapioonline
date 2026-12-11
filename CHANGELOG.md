@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.20.0] — 2026-12-11 — Robô do WhatsApp (autoatendimento)
+
+### Adicionado
+- `/dashboard/whatsapp` (**Robô do WhatsApp**): a loja conecta o próprio número pela API oficial da Meta (WhatsApp Cloud API) com passo a passo, recebe o endereço de aviso e o token de verificação para colar na Meta, liga/desliga o robô e personaliza a mensagem de boas-vindas.
+- O robô responde sozinho com botões: **Ver cardápio** (link da loja), **Meu pedido** (situação do último pedido daquele número e link de acompanhamento) e **Falar com atendente** (o robô fica quieto por 2 horas com aquele cliente). Perguntas de horário e endereço também são respondidas. Mostra se a loja está aberta ou fechada.
+- Painel: lista de conversas recentes com botão para responder no WhatsApp e "Devolver ao robô"; aviso quando alguém pede atendente (na tela do robô e no início do painel); prévia de como o cliente vê.
+- LGPD: pedido de exclusão também apaga as conversas do WhatsApp daquele número; mensagens e conversas paradas são apagadas depois de 90 dias.
+- Migration 0020: `whatsapp_accounts`, `whatsapp_conversations`, `whatsapp_messages` com RLS.
+- `docs/WHATSAPP.md`: guia para a loja criar o app na Meta e conectar.
+- Testes: unitário `robo-whatsapp.test.ts`; integração `robo-whatsapp.test.ts` (WhatsApp falso, assinatura, repetidos, isolamento entre lojas); E2E `tests/e2e/robo-whatsapp.ts`.
+
+### Segurança
+- Aviso da Meta só é aceito com assinatura `X-Hub-Signature-256` válida (chave secreta do app da loja) e para o número daquela loja; endereço de aviso próprio por loja; aviso repetido ignorado; mensagem com mais de 15 min não é respondida; no máximo 6 respostas por minuto por conversa.
+- Token de acesso, chave secreta e token de verificação guardados com criptografia (AES-256-GCM); token e chave nunca voltam para a tela. Auditoria `whatsapp.*` sem o conteúdo das mensagens.
+
 ## [0.19.0] — 2026-12-11 — Link do cardápio editável e hospedagem grátis
 
 ### Adicionado

@@ -1,0 +1,150 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { withPlatform, withTenant } from '@/server/db';
+import * as wa from '@/server/whatsapp/service';
+import * as pos from '@/server/pos/service';
+import { counterSaleSchema } from '@/lib/pos-validation';
+import { newOwnerWithStore } from '../support/factory';
+import { FakeWhatsapp, incoming } from '../support/fake-whatsapp';
+
+process.env.APP_ENCRYPTION_KEY ??= 'chave-de-desenvolvimento-com-mais-de-32-caracteres';
+const fake = new FakeWhatsapp();
+beforeAll(async () => { await fake.start(); process.env.WHATSAPP_GRAPH_URL = fake.url; });
+afterAll(() => fake.stop());
+
+const SECRET = '0123456789abcdef0123456789abcdef';
+let seq = 0;
+async function shop(label: string, publish = true) {
+  const s = await newOwnerWithStore(label, { starterMenu: true });
+  if (publish) await withPlatform(tx => tx`UPDATE stores SET is_published = true WHERE id = ${s.storeId}`);
+  const phoneId = `${Date.now()}${++seq}`;
+  const token = `token-${randomUUID()}`;
+  fake.addNumber(phoneId, token);
+  const who = { tenantId: s.tenantId, userId: s.userId, ip: null };
+  await wa.connectAccount(who, s.storeId, { phoneNumberId: phoneId, token, appSecret: SECRET });
+  const hookId = (await withPlatform(tx => tx`SELECT hook_id FROM whatsapp_accounts WHERE store_id = ${s.storeId}`))[0].hook_id as string;
+  return { ...s, who, phoneId, token, hookId };
+}
+type Shop = Awaited<ReturnType<typeof shop>>;
+const send = (s: Shop, from: string, msg: { text?: string; button?: string }, opts: { id?: string; at?: Date } = {}) => {
+  const m = incoming(s.phoneId, SECRET, from, msg, opts);
+  return wa.handleWebhook(s.hookId, m.signature, m.raw);
+};
+const sentTo = (s: Shop, to: string) => fake.sent.filter(m => m.phoneId === s.phoneId && m.to === to);
+
+describe('robô do WhatsApp', () => {
+  it('conecta conferindo o número na Meta e recusa token errado ou número de outra loja', async () => {
+    const s = await shop('wa-con');
+    const st = await withTenant(s.tenantId, tx => wa.accountStatus(tx, s.storeId));
+    expect(st).toMatchObject({ connected: true, displayPhone: '+55 11 4000-0000', enabled: true, webhookVerifiedAt: null });
+    expect(st.verifyToken).toMatch(/^[\w-]{20,}$/);
+    // segredos não ficam em texto puro
+    const [row] = await withPlatform(tx => tx`SELECT access_token_enc, app_secret_enc FROM whatsapp_accounts WHERE store_id = ${s.storeId}`);
+    expect(row.access_token_enc).not.toContain(s.token);
+    expect(row.app_secret_enc).not.toContain(SECRET);
+    const other = await newOwnerWithStore('wa-con2');
+    await expect(wa.connectAccount({ tenantId: other.tenantId, userId: other.userId }, other.storeId, { phoneNumberId: s.phoneId, token: s.token, appSecret: SECRET }))
+      .rejects.toThrow(/já está ligado a outra loja/);
+    await expect(wa.connectAccount({ tenantId: other.tenantId, userId: other.userId }, other.storeId, { phoneNumberId: s.phoneId, token: 'token-errado-123456789012', appSecret: SECRET }))
+      .rejects.toThrow(/Token do WhatsApp inválido/);
+    await expect(wa.connectAccount({ tenantId: other.tenantId, userId: other.userId }, other.storeId, { phoneNumberId: '999999999', token: s.token, appSecret: SECRET }))
+      .rejects.toThrow(/Identificação do número não encontrada/);
+  });
+
+  it('confirma o endereço só com o token certo', async () => {
+    const s = await shop('wa-ver');
+    const st = await withTenant(s.tenantId, tx => wa.accountStatus(tx, s.storeId));
+    expect(await wa.verifyWebhook(s.hookId, 'subscribe', 'errado', '123')).toBeNull();
+    expect(await wa.verifyWebhook(randomUUID(), 'subscribe', st.verifyToken, '123')).toBeNull();
+    expect(await wa.verifyWebhook(s.hookId, 'subscribe', st.verifyToken, '98765')).toBe('98765');
+    expect((await withTenant(s.tenantId, tx => wa.accountStatus(tx, s.storeId))).webhookVerifiedAt).not.toBeNull();
+  });
+
+  it('responde com o menu, recusa assinatura falsa e ignora aviso repetido', async () => {
+    const s = await shop('wa-menu');
+    const from = '5511912345678';
+    const forged = incoming(s.phoneId, 'f'.repeat(32), from, { text: 'oi' });
+    expect(await wa.handleWebhook(s.hookId, forged.signature, forged.raw)).toMatchObject({ status: 401 });
+    expect(await wa.handleWebhook(s.hookId, null, forged.raw)).toMatchObject({ status: 401 });
+    expect(sentTo(s, from)).toHaveLength(0);
+
+    const r = await send(s, from, { text: 'Boa noite' }, { id: 'wamid.repetido.1' });
+    expect(r).toEqual({ status: 200, result: 'respondidas:1' });
+    const [menu] = sentTo(s, from);
+    expect(menu.type).toBe('interactive');
+    expect(menu.body).toContain('Loja wa-menu');
+    expect(menu.buttons).toEqual(['Ver cardápio', 'Meu pedido', 'Falar com atendente']);
+    expect(await send(s, from, { text: 'Boa noite' }, { id: 'wamid.repetido.1' })).toEqual({ status: 200, result: 'respondidas:0' });
+    expect(sentTo(s, from)).toHaveLength(1);
+
+    await send(s, from, { button: 'cardapio' });
+    expect(sentTo(s, from).at(-1)!.body).toContain(`/loja/${s.slug}`);
+    // mensagem antiga (site estava fora do ar) não recebe resposta
+    await send(s, from, { text: 'oi' }, { at: new Date(Date.now() - 60 * 60_000) });
+    expect(sentTo(s, from)).toHaveLength(2);
+    const [conv] = await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId));
+    expect(conv).toMatchObject({ waId: from, name: 'Ana Cliente' });
+  });
+
+  it('"Meu pedido" mostra o último pedido do número', async () => {
+    const s = await shop('wa-ped');
+    const from = '5511977776666';
+    await send(s, from, { button: 'pedido' });
+    expect(sentTo(s, from).at(-1)!.body).toMatch(/Não encontrei pedido/);
+    const [p] = await withPlatform(tx => tx`SELECT id FROM products WHERE store_id = ${s.storeId} AND name = 'Refrigerante lata 350 ml'`);
+    await withTenant(s.tenantId, tx => pos.createCounterSale(tx, s.storeId, s.who, counterSaleSchema.parse({
+      idempotencyKey: randomUUID(), expectedTotalCents: 600, items: [{ productId: p.id, options: [], quantity: 1 }],
+      customerName: 'Ana', phone: '(11) 97777-6666', payment: 'dinheiro', changeFor: '', notes: '', sendToKitchen: false,
+    })));
+    await send(s, from, { text: 'cadê meu pedido?' });
+    const body = sentTo(s, from).at(-1)!.body;
+    expect(body).toMatch(/Seu último pedido: \*#1\* — /);
+    expect(body).toMatch(/\/pedido\/[0-9a-f-]{36}\.[\w-]{32}/);
+  });
+
+  it('atendente: robô fica quieto, painel avisa e a equipe devolve ao robô', async () => {
+    const s = await shop('wa-hum');
+    const from = '5511955554444';
+    await send(s, from, { button: 'atendente' });
+    expect(sentTo(s, from).at(-1)!.body).toMatch(/Avisei a equipe/);
+    expect(await withTenant(s.tenantId, tx => wa.waitingHuman(tx, s.storeId))).toBe(1);
+    await send(s, from, { text: 'alô?' });
+    expect(sentTo(s, from)).toHaveLength(1);
+    const [conv] = await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId));
+    await withTenant(s.tenantId, tx => wa.releaseConversation(tx, s.storeId, s.who, conv.id));
+    expect(await withTenant(s.tenantId, tx => wa.waitingHuman(tx, s.storeId))).toBe(0);
+    await send(s, from, { text: 'oi' });
+    expect(sentTo(s, from)).toHaveLength(2);
+  });
+
+  it('robô desligado ou loja não publicada não respondem', async () => {
+    const s = await shop('wa-off');
+    await withTenant(s.tenantId, tx => wa.setBotEnabled(tx, s.storeId, s.who, false));
+    await send(s, '5511933332222', { text: 'oi' });
+    expect(sentTo(s, '5511933332222')).toHaveLength(0);
+    const u = await shop('wa-unpub', false);
+    await send(u, '5511933332222', { text: 'oi' });
+    expect(sentTo(u, '5511933332222')).toHaveLength(0);
+  });
+
+  it('LGPD: pedido de exclusão apaga as conversas do número', async () => {
+    const s = await shop('wa-lgpd');
+    await send(s, '5511944443333', { text: 'oi' });
+    expect(await withTenant(s.tenantId, tx => wa.forgetPhone(tx, s.storeId, '11944443333'))).toBe(1);
+    expect(await withPlatform(tx => tx`SELECT id FROM whatsapp_messages WHERE store_id = ${s.storeId}`)).toEqual([]);
+  });
+
+  it('uma loja não vê nem mexe no WhatsApp da outra', async () => {
+    const a = await shop('wa-a');
+    const b = await shop('wa-b');
+    await send(a, '5511922221111', { text: 'oi' });
+    expect(await withTenant(b.tenantId, tx => tx`SELECT id FROM whatsapp_conversations`)).toEqual([]);
+    expect(await withTenant(b.tenantId, tx => tx`SELECT id FROM whatsapp_messages`)).toEqual([]);
+    expect(await withTenant(b.tenantId, tx => tx`SELECT id FROM whatsapp_accounts WHERE store_id = ${a.storeId}`)).toEqual([]);
+    const [conv] = await withTenant(a.tenantId, tx => wa.listConversations(tx, a.storeId));
+    await expect(withTenant(b.tenantId, tx => wa.releaseConversation(tx, a.storeId, b.who, conv.id))).rejects.toThrow(/não encontrada/);
+    // aviso assinado com a chave certa, mas mandado para o endereço da outra loja: número não bate, nada é respondido
+    const m = incoming(a.phoneId, SECRET, '5511922221111', { text: 'oi' });
+    expect(await wa.handleWebhook(b.hookId, m.signature, m.raw)).toEqual({ status: 200, result: 'sem_mensagem' });
+  });
+});
