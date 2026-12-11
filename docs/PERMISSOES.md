@@ -1,6 +1,6 @@
 # Matriz de permissões
 
-Fonte da verdade: `db/migrations/0003_dados_base.sql`. ● = concedida.
+Fonte da verdade: `db/migrations/0003_dados_base.sql` (entregador ajustado na `0014_pdv_mesas.sql`). ● = concedida.
 
 | Permissão | Proprietário | Gerente | Caixa | Atendente | Cozinha | Garçom | Entregador | Financeiro | Estoque |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -12,12 +12,12 @@ Fonte da verdade: `db/migrations/0003_dados_base.sql`. ● = concedida.
 | precos.alterar | ● | ● | | | | | | | |
 | pedidos.visualizar | ● | ● | ● | ● | ● | ● | | ● | |
 | pedidos.criar | ● | ● | ● | ● | | ● | | | |
-| pedidos.atualizar_status | ● | ● | ● | ● | | | | | |
+| pedidos.atualizar_status | ● | ● | ● | ● | | | ● | | |
 | pedidos.cancelar | ● | ● | | | | | | | |
 | descontos.aplicar | ● | ● | ● | | | | | | |
 | cozinha.operar | ● | ● | | | ● | | | | |
 | entregas.minhas | ● | ● | | | | | ● | | |
-| entregas.gerenciar | ● | ● | | | | | | | |
+| entregas.gerenciar | ● | ● | | | | | ● | | |
 | mesas.operar | ● | ● | ● | | | ● | | | |
 | estoque.visualizar | ● | ● | | | | | | | ● |
 | estoque.gerenciar | ● | ● | | | | | | | ● |

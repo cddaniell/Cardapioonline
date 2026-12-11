@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.13.0] — 2026-12-11 — PDV, mesas e comandas, funcionários
+
+### Adicionado
+- Migration 0014: `store_tables` (mesas, com RLS), `stores.tables_enabled` (liga/desliga), `orders.table_id`, `tab_open` e `created_by`; telefone do cliente opcional fora do canal online; entregador passa a ver e avançar entregas.
+- `/dashboard/pdv`: venda no balcão com os produtos do cardápio, forma de pagamento, troco, nome e telefone opcionais e "mandar para a cozinha". Não paga taxa da plataforma.
+- `/dashboard/mesas`: toda loja já vem com Mesa 1 a Mesa 10, desligado; botão "Ligar/Desligar mesas e comandas". Abrir comanda, lançar e retirar itens, fechar a conta com pagamento e troco, ou cancelar. Sem taxa da plataforma.
+- `/dashboard/funcionarios`: cadastrar acesso com e-mail, senha inicial e papel; trocar papel; desativar e reativar. Gerente só é criado ou alterado pelo proprietário.
+- `/dashboard/conta`: trocar a própria senha (as outras sessões são encerradas).
+- Pedidos do painel mostram a origem (Balcão ou Mesa).
+- Testes: integração `tests/integration/pdv-mesas.test.ts` e E2E `tests/e2e/pdv-mesas.ts`.
+
+### Alterado
+- Comanda aberta não aparece em "Pedidos em aberto" e não muda de status pela tela de pedidos.
+
 ## [0.12.0] — 2026-12-11 — Entregas, mapa e cardápio inicial
 
 ### Adicionado

@@ -28,6 +28,8 @@
 | Pedido de teste e loja de demonstração | Pedido de teste só pelo painel (sessão + `pedidos.atualizar_status`), telefone fixo garantido por CHECK, nunca gera taxa; loja de demonstração recusa pedido no servidor, não só na tela; só o superadmin liga, com auditoria |
 | Painel do administrador | Só superadmin/suporte com MFA; modo suporte só para superadmin, 60 min, motivo obrigatório, faixa visível e auditoria de entrada/saída; abrir pedidos e clientes registra `admin.viu_*` (sem copiar dados pessoais para a auditoria); configurações mostram só a situação das integrações, nunca valores de chaves |
 | Pix online (Asaas) | Chave de API da loja criptografada (`APP_ENCRYPTION_KEY`) e nunca devolvida ao navegador (nem em erro: `runAction` não ecoa campos `key`/`token`/`secret`); aviso com URL e token próprios por loja, token guardado só como SHA-256 e comparado em tempo constante; o pagamento é sempre conferido na API do Asaas, nunca só pelo corpo do aviso; cada aviso gravado com chave única (sem processamento duplo); aviso de uma loja não mexe em cobrança de outra; "Já paguei" limitado a 6 por minuto por pedido e só com o link assinado; CPF vai só para o Asaas; `ASAAS_BASE_URL` (teste) é ignorado no Render |
+| Funcionários | Acesso criado pelo dono ou gerente com senha inicial guardada em scrypt; e-mail que já tem conta é só vinculado (senha não muda); ninguém mexe no proprietário nem em si mesmo; gerente só pelo proprietário; desativar encerra o acesso à loja; auditoria `funcionario.*` sem nome nem e-mail |
+| Troca de senha logada | Pede a senha atual, até 5 tentativas em 15 min, encerra as outras sessões e registra `usuario.senha_trocada` |
 | Confirmação de e-mail | Exigida para publicar só quando o envio está ativo (`emailDeliveryActive`), para não travar contas sem e-mail configurado |
 
 ## Pendente (com fase)
@@ -35,7 +37,6 @@
 - CSP com nonce (fase 2, junto com o cardápio completo).
 - Webhooks: assinatura HMAC do provedor, idempotência por `(provider, external_id)`, rejeição de replays antigos (fase 2).
 - Acesso assistido de suporte com justificativa, prazo e aviso ao estabelecimento (fase 2).
-- Convite de funcionários e troca de senha logada (fase 3).
 - Alertas de erro por e-mail ou celular (o registro de erros já existe; ver abaixo).
 - Backups testados com restauração periódica (antes do lançamento comercial; passo a passo em `docs/PRODUCAO.md`).
 

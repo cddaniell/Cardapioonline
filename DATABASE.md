@@ -149,6 +149,14 @@ erDiagram
 - `orders.customer_lat`/`customer_lng`: ponto marcado pelo cliente no checkout (opcional). CHECK de faixa, `orders_localizacao_completa` e `orders_localizacao_so_entrega` (retirada não guarda ponto).
 - Cardápio inicial (`seedStarterMenu` em `src/server/tenants/service.ts`): toda loja criada pelo cadastro ganha Lanches (X-Burguer, R$ 25,00), Bebidas (Refrigerante lata 350 ml, R$ 6,00) e o setor de entrega Centro (R$ 5,00, 40 min). Linhas comuns, editáveis e apagáveis.
 
+### PDV, mesas e funcionários (migration 0014)
+
+- `orders.customer_phone` passa a aceitar nulo; CHECK `orders_telefone_online` exige telefone no canal online.
+- `stores.tables_enabled` (padrão desligado): botão de ligar e desligar mesas e comandas.
+- `store_tables` (`tenant_id`, `store_id`, `name`, `position`, `archived_at`): mesas da loja, com RLS (ENABLE + FORCE), FK composta com o tenant e nome único entre as ativas. Lojas existentes e novas ganham Mesa 1 a Mesa 10.
+- `orders.table_id`, `tab_open`, `created_by`: comanda é um pedido do canal `mesa` com `tab_open = true` (status `confirmado`). CHECKs `orders_mesa_tem_mesa` e `orders_comanda_aberta`; índice único `orders_uma_comanda_por_mesa` garante uma comanda aberta por mesa.
+- Papel entregador ganha `entregas.gerenciar` e `pedidos.atualizar_status`.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

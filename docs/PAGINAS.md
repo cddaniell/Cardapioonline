@@ -36,6 +36,10 @@
 | `/admin/financeiro`, `/admin/configuracoes` | Superadmin e suporte | + MFA; salvar configurações: só superadmin | Admin |
 | `/dashboard/pagamentos` (Pix online) | Estabelecimento | `integracoes.gerenciar` | Etapa 6 |
 | `/dashboard/entregas` (entregas em andamento, mapa, setores) | Estabelecimento | `entregas.gerenciar` (avançar pedido: `pedidos.atualizar_status`) | Entregas e mapa |
+| `/dashboard/pdv` (venda no balcão) | Estabelecimento | `pedidos.criar` + plano com PDV | PDV e mesas |
+| `/dashboard/mesas`, `/dashboard/mesas/[id]` (comanda) | Estabelecimento | `mesas.operar`; ligar/desligar e configurar mesas: `loja.configurar` | PDV e mesas |
+| `/dashboard/funcionarios` | Estabelecimento | `funcionarios.gerenciar` + plano com funcionários; gerente só pelo proprietário | PDV e mesas |
+| `/dashboard/conta` (trocar a própria senha) | Qualquer usuário logado | Sessão; até 5 tentativas em 15 min | PDV e mesas |
 | `/api/pagamentos/asaas/[hookId]` | Aviso do Asaas (webhook) | Token próprio da loja no cabeçalho `asaas-access-token` (comparado pelo hash); até 100 KB; cada aviso processado uma vez | Etapa 6 |
 | `/admin/suporte`, `/configuracoes` | Superadmin | + MFA | Fase 2 |
 | `/admin/financeiro`, `/relatorios` | Superadmin | + MFA | Fase 4 |
