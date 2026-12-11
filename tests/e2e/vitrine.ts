@@ -145,7 +145,7 @@ try {
   const html = await c.content();
   ok(!html.includes(storeA.tenant_id), 'página pública não mostra o id interno da loja');
   ok(await c.locator(`meta[property="og:image"]`).getAttribute('content').then(v => !!v && v.includes('/midia/')), 'link compartilhado usa a capa da loja');
-  ok(await seen(c.getByText('Entrega a partir de R$ 5,00')), 'resumo da entrega');
+  ok(await seen(c.getByTestId('resumo-loja').getByText('a partir de R$ 5,00')), 'resumo da entrega');
   ok(await c.getByRole('button', { name: /Açaí 1 litro.*esgotado/ }).isVisible(), 'produto esgotado aparece marcado');
   await shot(c, 'cliente-vitrine');
 
@@ -164,6 +164,12 @@ try {
   await shot(c, 'cliente-produto');
   await dlg.getByRole('button', { name: 'Voltar ao cardápio' }).click();
   ok(await c.getByRole('link', { name: 'Falar com a loja no WhatsApp' }).getAttribute('href').then(h => !!h?.startsWith('https://wa.me/5511977776666?text=')), 'botão do WhatsApp com o número da loja');
+  ok(await seen(c.getByTestId('dica-como-pedir')), 'dica de como pedir na primeira visita');
+  ok(!(await c.getByRole('button', { name: 'Pôr Açaí 1 litro no carrinho' }).count()), 'produto esgotado não tem o botão +');
+  await c.getByRole('button', { name: 'Pôr Água mineral no carrinho' }).click();
+  ok(await seen(c.getByRole('link', { name: /Ver carrinho \(1\)/ })), 'botão + põe produto simples direto no carrinho');
+  ok(await seen(c.getByText('1 no carrinho')), 'cartão do produto mostra quantos já estão no carrinho');
+  ok(!(await c.getByTestId('dica-como-pedir').count()), 'dica some depois do primeiro item');
   await c.getByText(/Bairros atendidos e taxas/).click();
   ok(await seen(c.getByText('R$ 8,50 · 60 min · mínimo R$ 30,00')), 'bairros com taxa, tempo e mínimo');
   ok(await seen(c.getByText('Dinheiro · Pix')), 'formas de pagamento (sem cartão)');

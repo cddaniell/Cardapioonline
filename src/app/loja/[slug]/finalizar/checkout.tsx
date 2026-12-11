@@ -159,13 +159,16 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
                   {store.areas.map(a => <option key={a.id} value={a.id}>{a.name} – {a.feeCents ? formatCents(a.feeCents) : 'grátis'} · {a.etaMinutes} min</option>)}
                 </select>{err('areaId')}
               </label>}
-              {area && area.minOrderCents > 0 && <p className="text-[15px] text-stone-600">Pedido mínimo para {area.name}: {formatCents(area.minOrderCents)}.</p>}
+              {area && area.minOrderCents > 0 && (subtotal < area.minOrderCents
+                ? <p data-testid="falta-minimo" className="rounded-xl bg-amber-50 px-4 py-3 text-[15px] font-medium text-amber-950 ring-1 ring-amber-200">Faltam {formatCents(area.minOrderCents - subtotal)} para o pedido mínimo de {formatCents(area.minOrderCents)} em {area.name}. Adicione mais itens{store.pickup ? ' ou escolha retirar na loja' : ''}.</p>
+                : <p className="text-[15px] text-stone-600">Pedido mínimo para {area.name}: {formatCents(area.minOrderCents)}.</p>)}
               <label className="block font-medium">Rua<input className={input} value={f.street} onChange={e => set('street', e.target.value)} autoComplete="address-line1" maxLength={160} />{err('street')}</label>
               <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
                 <label className="block font-medium">Número<input className={input} value={f.streetNumber} onChange={e => set('streetNumber', e.target.value)} maxLength={20} />{err('streetNumber')}</label>
                 <label className="block font-medium">Complemento<input className={input} value={f.complement} onChange={e => set('complement', e.target.value)} placeholder="Apto, bloco" maxLength={80} /></label>
               </div>
-              <label className="block font-medium">Ponto de referência<input className={input} value={f.reference} onChange={e => set('reference', e.target.value)} placeholder="Ex.: perto da padaria" maxLength={120} /></label>
+              <label className="block font-medium">Ponto de referência<input className={input} value={f.reference} onChange={e => set('reference', e.target.value)} placeholder="Ex.: portão azul, perto da padaria" maxLength={120} />
+                <span className="mt-1 block text-sm font-normal text-stone-500">Dica: uma referência ajuda o entregador a chegar mais rápido.</span></label>
               {!byMap && <div>
                 <p className="font-medium">Sua localização no mapa <span className="font-normal text-stone-600">(opcional, ajuda o entregador)</span></p>
                 <div className="mt-2"><MapPicker value={location} onChange={setLocation} center={store.location} label="Mapa para marcar o local da entrega" testId="mapa-entrega" /></div>
@@ -199,6 +202,7 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
           <p className="flex justify-between"><span>Produtos</span><span>{formatCents(subtotal)}</span></p>
           {f.fulfillment === 'entrega' && <p className="flex justify-between"><span>Entrega{area ? ` (${area.name})` : ''}</span><span>{area ? (fee ? formatCents(fee) : 'grátis') : '—'}</span></p>}
           <p className="flex justify-between pt-1 text-xl font-bold"><span>Total</span><span data-testid="total">{formatCents(total)}</span></p>
+          <p className="pt-2 text-sm text-stone-500">Confira tudo antes de enviar. O pedido chega na hora para a loja e você acompanha cada etapa na próxima tela.</p>
         </section>
       </form>
 
