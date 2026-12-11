@@ -7,7 +7,7 @@
 | `/cadastro`, `/login`, `/recuperar-senha`, `/redefinir-senha/[token]`, `/verificar-email/[token]` | Autenticação | Público | Fase 1 |
 | `/onboarding` | Estabelecimento | Logado | Fase 1 (dados essenciais); completo na fase 2 |
 | `/dashboard` | Estabelecimento | `loja.visualizar` | Fase 1 |
-| `/dashboard/configuracoes` (dados, logo, capa), `/horarios`, `/entrega` | Estabelecimento | `loja.configurar` (pausa: `pedidos.atualizar_status`) | Etapa 2 |
+| `/dashboard/configuracoes` (dados, logo, capa), `/horarios`, `/entrega` (bairros, zonas no mapa, jeito de cobrar) | Estabelecimento | `loja.configurar` (pausa: `pedidos.atualizar_status`) | Etapa 2 |
 | `/dashboard/cobranca` (`?mes=AAAA-MM-01`) | Estabelecimento | `assinatura.gerenciar` | Fase 1 (taxa e exemplos); extrato e faturas na Etapa 5 |
 | `/dashboard/pdv`, `/cozinha`, `/estoque`, `/compras`, `/funcionarios` | Estabelecimento | permissão + plano | Fase 3 |
 | `/dashboard/financeiro`, `/relatorios` | Estabelecimento | permissão + plano | Fase 4 |

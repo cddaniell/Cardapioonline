@@ -26,3 +26,7 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Nome da zona de entrega por cima do mapa (Leaflet). */
+.zona-nome { background: rgb(255 255 255 / 0.85); border: 0; box-shadow: none; font-weight: 600; color: #1c1917; padding: 1px 6px; }
+.zona-nome::before { display: none; }

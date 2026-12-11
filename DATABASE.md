@@ -164,6 +164,13 @@ erDiagram
 - `option_items.product_id`: opção que é um produto do cardápio. Nome e disponibilidade seguem o produto; `price_cents` é o valor a mais. O pedido guarda a cópia do nome e do preço, como em qualquer adicional.
 - Sem tabela nova: o RLS das tabelas existentes vale para tudo.
 
+### Zonas de entrega (migration 0016)
+
+- `stores.delivery_mode`: `bairros` (cliente escolhe o bairro numa lista) ou `mapa` (a taxa sai da zona onde cai o ponto marcado).
+- `delivery_areas.zone_kind`: `bairro` (como antes), `raio` (círculo a partir da localização da loja, `radius_m` de 100 a 50.000) ou `poligono` (`polygon`, lista de 3 a 80 pontos `[lat, lng]`). `color` é a cor no mapa.
+- Bairros e zonas ficam na mesma tabela (o pedido continua guardando `delivery_area_id`), mas cada modo só usa o seu tipo. Nome não repete entre bairros e zonas da loja.
+- Sem tabela nova: o RLS de `delivery_areas` e `stores` vale para tudo.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

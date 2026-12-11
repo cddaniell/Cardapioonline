@@ -30,6 +30,7 @@
 | Pix online (Asaas) | Chave de API da loja criptografada (`APP_ENCRYPTION_KEY`) e nunca devolvida ao navegador (nem em erro: `runAction` não ecoa campos `key`/`token`/`secret`); aviso com URL e token próprios por loja, token guardado só como SHA-256 e comparado em tempo constante; o pagamento é sempre conferido na API do Asaas, nunca só pelo corpo do aviso; cada aviso gravado com chave única (sem processamento duplo); aviso de uma loja não mexe em cobrança de outra; "Já paguei" limitado a 6 por minuto por pedido e só com o link assinado; CPF vai só para o Asaas; `ASAAS_BASE_URL` (teste) é ignorado no Render |
 | Funcionários | Acesso criado pelo dono ou gerente com senha inicial guardada em scrypt; e-mail que já tem conta é só vinculado (senha não muda); ninguém mexe no proprietário nem em si mesmo; gerente só pelo proprietário; desativar encerra o acesso à loja; auditoria `funcionario.*` sem nome nem e-mail |
 | Troca de senha logada | Pede a senha atual, até 5 tentativas em 15 min, encerra as outras sessões e registra `usuario.senha_trocada` |
+| Zonas de entrega | No modo por zona a taxa sai da zona calculada no servidor pela localização do pedido; a zona enviada pelo navegador é ignorada; fora de todas as zonas a entrega é recusada; polígono e raio validados (limites de pontos, área e distância); até 50 zonas por loja; auditoria `loja.zona_*` e `loja.modo_entrega` |
 | Confirmação de e-mail | Exigida para publicar só quando o envio está ativo (`emailDeliveryActive`), para não travar contas sem e-mail configurado |
 
 ## Pendente (com fase)

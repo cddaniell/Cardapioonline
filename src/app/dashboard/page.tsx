@@ -12,7 +12,7 @@ import { describeProfile } from '@/server/billing/commission';
 import { ShareTools } from './share';
 import { emailConfirmationRequired } from '@/server/mailer';
 import { PublishToggle } from './publish';
-import { currentState, listAreas } from '@/server/stores/settings';
+import { activeDeliveryAreas, currentState } from '@/server/stores/settings';
 import { stateLabel } from '@/lib/hours';
 import { PauseControl } from './configuracoes/ui';
 import { daySummary, pulse } from '@/server/orders/admin';
@@ -32,7 +32,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
     const first = list[0];
     const setup = first ? {
       ...(await currentState(tx, first.id, now)),
-      areas: (await listAreas(tx, first.id)).filter(a => a.is_active).length,
+      areas: (await activeDeliveryAreas(tx, first.id)).filter(a => a.is_active).length,
       checklist: await storeSetup(tx, first.id),
       privacy: can(access, 'loja.configurar') ? await countPendingPrivacy(tx, first.id) : 0,
     } : null;

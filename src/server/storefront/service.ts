@@ -1,3 +1,5 @@
+import type { ZoneShape } from '@/lib/zones';
+import { zoneShape } from '../stores/settings';
 import type { Tx } from '../db';
 import { mediaUrl, type MediaRef } from '../media/storage';
 import { storeAcceptsPixOnline } from '../payments/pix';
@@ -24,7 +26,9 @@ export interface PublicStore {
   logoUrl: string | null; coverUrl: string | null; coverLargeUrl: string | null;
   timezone: string; weekly: WeeklyShift[]; status: StoreState | null;
   delivery: boolean; pickup: boolean; pickupEta: number; payments: { cash: boolean; card: boolean; pix: boolean };
-  areas: { id: string; name: string; feeCents: number; minOrderCents: number; etaMinutes: number }[];
+  /** bairros: o cliente escolhe na lista. mapa: o cliente marca no mapa e a zona sai sozinha. */
+  deliveryMode: 'bairros' | 'mapa';
+  areas: { id: string; name: string; feeCents: number; minOrderCents: number; etaMinutes: number; zone: ZoneShape | null; color: string | null }[];
   pizzaRule: 'maior' | 'media'; categories: PublicCategory[]; preview: boolean;
   /** Loja de demonstração: mostra o cardápio, mas não recebe pedidos. */
   demo: boolean;
@@ -36,14 +40,14 @@ interface StoreRow {
   id: string; name: string; slug: string; segment: string; description: string; whatsapp: string | null; instagram: string | null;
   street: string | null; number: string | null; district: string | null; city: string | null; state: string | null;
   primary_color: string; secondary_color: string; timezone: string; orders_paused: boolean; paused_until: Date | null;
-  accepts_delivery: boolean; accepts_pickup: boolean; pickup_eta_minutes: number; pay_cash: boolean; pay_card: boolean; pay_pix: boolean;
+  delivery_mode: 'bairros' | 'mapa'; accepts_delivery: boolean; accepts_pickup: boolean; pickup_eta_minutes: number; pay_cash: boolean; pay_card: boolean; pay_pix: boolean;
   latitude: string | null; longitude: string | null;
   pizza_price_rule: 'maior' | 'media'; logo: MediaRef | null; cover: MediaRef | null; is_demo: boolean;
 }
 
 const storeColumns = (tx: Tx) => tx`
   s.id, s.name, s.slug, s.segment, s.description, s.whatsapp, s.instagram, s.street, s.number, s.district, s.city, s.state,
-  s.primary_color, s.secondary_color, s.timezone, s.orders_paused, s.paused_until, s.accepts_delivery, s.accepts_pickup,
+  s.primary_color, s.secondary_color, s.timezone, s.orders_paused, s.paused_until, s.delivery_mode, s.accepts_delivery, s.accepts_pickup,
   s.pickup_eta_minutes, s.pay_cash, s.pay_card, s.pay_pix, s.pizza_price_rule, s.is_demo, s.latitude, s.longitude,
   (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = s.logo_image_id AND m.store_id = s.id) AS logo,
   (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = s.cover_image_id AND m.store_id = s.id) AS cover`;
@@ -98,10 +102,11 @@ async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Pro
   const state = storeState(now, s.timezone, weekly, specials, { paused: s.orders_paused, until: s.paused_until });
   const status = hasHours || state.state === 'pausada' ? state : null;
 
-  const areas = (await tx<{ id: string; name: string; fee_cents: number; min_order_cents: number; eta_minutes: number }[]>`
-    SELECT id, name, fee_cents, min_order_cents, eta_minutes FROM delivery_areas
-    WHERE store_id = ${s.id} AND archived_at IS NULL AND is_active ORDER BY position, name`)
-    .map(a => ({ id: a.id, name: a.name, feeCents: a.fee_cents, minOrderCents: a.min_order_cents, etaMinutes: a.eta_minutes }));
+  // Só os bairros ou só as zonas, conforme o jeito de cobrar a entrega da loja.
+  const areas = (await tx<{ id: string; name: string; fee_cents: number; min_order_cents: number; eta_minutes: number; zone_kind: string; radius_m: number | null; polygon: [number, number][] | null; color: string | null }[]>`
+    SELECT id, name, fee_cents, min_order_cents, eta_minutes, zone_kind, radius_m, polygon, color FROM delivery_areas
+    WHERE store_id = ${s.id} AND archived_at IS NULL AND is_active AND (zone_kind = 'bairro') = ${s.delivery_mode === 'bairros'} ORDER BY position, name`)
+    .map(a => ({ id: a.id, name: a.name, feeCents: a.fee_cents, minOrderCents: a.min_order_cents, etaMinutes: a.eta_minutes, zone: zoneShape(a), color: a.color }));
 
   const cats = await tx<{ id: string; name: string; description: string; kind: 'normal' | 'pizza'; pizza_max_flavors: number }[]>`
     SELECT id, name, description, kind, pizza_max_flavors FROM menu_categories
@@ -141,7 +146,7 @@ async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Pro
     address, location: toLatLng(s.latitude, s.longitude), city: s.city, state: s.state, primaryColor: s.primary_color, secondaryColor: s.secondary_color,
     logoUrl: mediaUrl(s.logo, 'large'), coverUrl: mediaUrl(s.cover, 'small'), coverLargeUrl: mediaUrl(s.cover, 'large'),
     timezone: s.timezone, weekly, status,
-    delivery: s.accepts_delivery, pickup: s.accepts_pickup, pickupEta: s.pickup_eta_minutes,
+    deliveryMode: s.delivery_mode, delivery: s.accepts_delivery, pickup: s.accepts_pickup, pickupEta: s.pickup_eta_minutes,
     payments: { cash: s.pay_cash, card: s.pay_card, pix: s.pay_pix }, areas,
     pizzaRule: s.pizza_price_rule, categories, preview: s.preview, demo: s.is_demo,
     pixOnline: !s.preview && !s.is_demo && s.pay_pix && await storeAcceptsPixOnline(tx, s.id),

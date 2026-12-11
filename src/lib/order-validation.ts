@@ -49,7 +49,7 @@ export const checkoutSchema = z.object({
     if (!isValidCpf(d.cpf)) ctx.addIssue({ code: 'custom', path: ['cpf'], message: 'Informe um CPF válido (o banco pede para gerar o Pix).' });
   }
   if (d.fulfillment === 'entrega') {
-    if (!d.areaId) ctx.addIssue({ code: 'custom', path: ['areaId'], message: 'Escolha o bairro.' });
+    if (!d.areaId && !d.location) ctx.addIssue({ code: 'custom', path: ['areaId'], message: 'Escolha o bairro.' });
     if (!d.street) ctx.addIssue({ code: 'custom', path: ['street'], message: 'Informe a rua.' });
     if (!d.streetNumber) ctx.addIssue({ code: 'custom', path: ['streetNumber'], message: 'Informe o número (ou "s/n").' });
   }

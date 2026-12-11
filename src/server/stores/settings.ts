@@ -2,6 +2,8 @@ import type { Tx } from '../db';
 import { AppError } from '../errors';
 import { audit } from '../audit';
 import { mediaUrl } from '../media/storage';
+import type { ZoneInput } from '@/lib/zone-validation';
+import type { ZoneShape } from '@/lib/zones';
 import { isTimezone, localDate, storeState, weeklyProblem, type SpecialDay, type WeeklyShift } from '@/lib/hours';
 
 /**
@@ -98,14 +100,16 @@ export interface FulfillmentInput {
 export function listAreas(tx: Tx, storeId: string) {
   return tx<{ id: string; name: string; fee_cents: number; min_order_cents: number; eta_minutes: number; is_active: boolean }[]>`
     SELECT id, name, fee_cents, min_order_cents, eta_minutes, is_active FROM delivery_areas
-    WHERE store_id = ${storeId} AND archived_at IS NULL ORDER BY position, name`;
+    WHERE store_id = ${storeId} AND archived_at IS NULL AND zone_kind = 'bairro' ORDER BY position, name`;
 }
 
 /** Salva tudo da tela "Entrega e pagamento". Bairro removido é arquivado; mudança de taxa fica na auditoria. */
 export async function saveFulfillment(tx: Tx, storeId: string, w: Who, d: FulfillmentInput) {
   if (!d.delivery && !d.pickup) throw new AppError('invalido', 'Ligue a entrega, a retirada ou as duas.');
   if (!d.cash && !d.card && !d.pix) throw new AppError('invalido', 'Escolha pelo menos uma forma de pagamento.');
-  if (d.delivery && !d.areas.some(a => a.active)) throw new AppError('invalido', 'Para entregar, cadastre pelo menos um bairro ativo.');
+  const mode = await deliveryMode(tx, storeId);
+  if (d.delivery && mode === 'bairros' && !d.areas.some(a => a.active)) throw new AppError('invalido', 'Para entregar, cadastre pelo menos um bairro ativo.');
+  if (d.delivery && mode === 'mapa' && (await listZones(tx, storeId)).every(z => !z.is_active)) throw new AppError('invalido', 'Para entregar, cadastre pelo menos uma zona ativa no mapa.');
   const names = d.areas.map(a => a.name.trim().toLocaleLowerCase('pt-BR'));
   if (new Set(names).size !== names.length) throw new AppError('invalido', 'Há bairros com o mesmo nome.');
   if (d.areas.length > 200) throw new AppError('limite', 'Limite de 200 bairros.');
@@ -114,7 +118,7 @@ export async function saveFulfillment(tx: Tx, storeId: string, w: Who, d: Fulfil
       pay_cash = ${d.cash}, pay_card = ${d.card}, pay_pix = ${d.pix} WHERE id = ${storeId} AND deleted_at IS NULL`;
   if (r.count === 0) throw new AppError('nao_encontrado', 'Loja não encontrada.');
 
-  const old = await tx<{ id: string; name: string; fee_cents: number }[]>`SELECT id, name, fee_cents FROM delivery_areas WHERE store_id = ${storeId} AND archived_at IS NULL FOR UPDATE`;
+  const old = await tx<{ id: string; name: string; fee_cents: number }[]>`SELECT id, name, fee_cents FROM delivery_areas WHERE store_id = ${storeId} AND archived_at IS NULL AND zone_kind = 'bairro' FOR UPDATE`;
   const kept = new Set<string>();
   const feeChanges: { bairro: string; antes: number | null; depois: number }[] = [];
   // Primeiro arquiva os removidos, para um nome removido poder ser reaproveitado.
@@ -160,7 +164,91 @@ export async function loadStoreLocation(tx: Tx, storeId: string) {
 
 /** Ponto da loja no mapa: aparece no cardápio ("Como chegar") e centraliza o mapa do cliente. */
 export async function saveStoreLocation(tx: Tx, storeId: string, w: Who, loc: { lat: number; lng: number } | null) {
+  if (!loc && (await listZones(tx, storeId)).some(z => z.zone_kind === 'raio'))
+    throw new AppError('conflito', 'Há zonas de entrega por raio, que medem a distância a partir da loja. Apague essas zonas antes de tirar a localização.');
   const r = await tx`UPDATE stores SET latitude = ${loc?.lat ?? null}, longitude = ${loc?.lng ?? null} WHERE id = ${storeId} AND deleted_at IS NULL`;
   if (r.count === 0) throw new AppError('nao_encontrado', 'Loja não encontrada.');
   await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'loja.localizacao', targetType: 'store', targetId: storeId, metadata: { marcada: !!loc }, ip: w.ip });
+}
+
+// Zonas de entrega no mapa ---------------------------------------------------------------------
+
+export interface ZoneRow {
+  id: string; name: string; fee_cents: number; min_order_cents: number; eta_minutes: number; is_active: boolean;
+  zone_kind: 'raio' | 'poligono'; radius_m: number | null; polygon: [number, number][] | null; color: string | null;
+}
+export const zoneShape = (z: { zone_kind: string; radius_m: number | null; polygon: [number, number][] | null }): ZoneShape | null =>
+  z.zone_kind === 'raio' ? { kind: 'raio', radiusM: z.radius_m! } : z.zone_kind === 'poligono' ? { kind: 'poligono', polygon: z.polygon! } : null;
+
+export async function deliveryMode(tx: Tx, storeId: string): Promise<'bairros' | 'mapa'> {
+  const [s] = await tx`SELECT delivery_mode FROM stores WHERE id = ${storeId}`;
+  return (s?.delivery_mode ?? 'bairros') as 'bairros' | 'mapa';
+}
+
+export function listZones(tx: Tx, storeId: string) {
+  return tx<ZoneRow[]>`
+    SELECT id, name, fee_cents, min_order_cents, eta_minutes, is_active, zone_kind, radius_m, polygon, color FROM delivery_areas
+    WHERE store_id = ${storeId} AND archived_at IS NULL AND zone_kind <> 'bairro' ORDER BY position, name`;
+}
+
+/** Bairros ou zonas, conforme o jeito de cobrar a entrega que está valendo. */
+export async function activeDeliveryAreas(tx: Tx, storeId: string) {
+  return (await deliveryMode(tx, storeId)) === 'mapa' ? listZones(tx, storeId) : listAreas(tx, storeId);
+}
+
+/** Cria ou altera uma zona. Mudança de taxa fica na auditoria. */
+export async function saveZone(tx: Tx, storeId: string, w: Who, d: ZoneInput) {
+  const [store] = await tx`SELECT latitude FROM stores WHERE id = ${storeId} AND deleted_at IS NULL FOR UPDATE`;
+  if (!store) throw new AppError('nao_encontrado', 'Loja não encontrada.');
+  if (d.kind === 'raio' && store.latitude == null) throw new AppError('conflito', 'Para usar raio, marque antes a localização da loja no mapa (logo abaixo).');
+  const clash = await tx`SELECT 1 FROM delivery_areas WHERE store_id = ${storeId} AND archived_at IS NULL AND lower(name) = lower(${d.name}) AND id IS DISTINCT FROM ${d.id ?? null}`;
+  if (clash.length) throw new AppError('invalido', `Já existe um bairro ou zona chamado "${d.name}".`);
+  const polygon = d.polygon ? tx.json(d.polygon) : null;
+  let id = d.id;
+  let before: number | null = null;
+  if (id) {
+    const [old] = await tx`SELECT fee_cents FROM delivery_areas WHERE id = ${id} AND store_id = ${storeId} AND archived_at IS NULL AND zone_kind <> 'bairro' FOR UPDATE`;
+    if (!old) throw new AppError('nao_encontrado', 'Zona não encontrada.');
+    before = old.fee_cents;
+    if (!d.active) await ensureOtherActiveZone(tx, storeId, id);
+    await tx`UPDATE delivery_areas SET name = ${d.name}, fee_cents = ${d.fee}, min_order_cents = ${d.minOrder}, eta_minutes = ${d.eta}, is_active = ${d.active},
+      zone_kind = ${d.kind}, radius_m = ${d.radiusM}, polygon = ${polygon}, color = ${d.color} WHERE id = ${id}`;
+  } else {
+    const [{ n }] = await tx`SELECT count(*)::int AS n FROM delivery_areas WHERE store_id = ${storeId} AND archived_at IS NULL AND zone_kind <> 'bairro'`;
+    if (n >= 50) throw new AppError('limite', 'Limite de 50 zonas.');
+    const [z] = await tx`INSERT INTO delivery_areas (tenant_id, store_id, name, fee_cents, min_order_cents, eta_minutes, is_active, zone_kind, radius_m, polygon, color, position)
+      VALUES (${w.tenantId}, ${storeId}, ${d.name}, ${d.fee}, ${d.minOrder}, ${d.eta}, ${d.active}, ${d.kind}, ${d.radiusM}, ${polygon}, ${d.color}, ${n + 1}) RETURNING id`;
+    id = z.id as string;
+  }
+  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'loja.zona_salva', targetType: 'delivery_area', targetId: id,
+    metadata: { tipo: d.kind, taxa_antes: before, taxa: d.fee, ativa: d.active }, ip: w.ip });
+  return id!;
+}
+
+/** No modo mapa com entrega ligada, não deixa ficar sem nenhuma zona ativa. */
+async function ensureOtherActiveZone(tx: Tx, storeId: string, id: string) {
+  const [s] = await tx`SELECT delivery_mode, accepts_delivery FROM stores WHERE id = ${storeId}`;
+  if (s.delivery_mode !== 'mapa' || !s.accepts_delivery) return;
+  const [{ n }] = await tx`SELECT count(*)::int AS n FROM delivery_areas WHERE store_id = ${storeId} AND archived_at IS NULL AND zone_kind <> 'bairro' AND is_active AND id <> ${id}`;
+  if (n === 0) throw new AppError('conflito', 'Esta é a única zona ativa. Crie outra zona ou volte a cobrar por bairro antes.');
+}
+
+/** Apagar = arquivar (pedidos antigos guardam a cópia do nome e da taxa). */
+export async function archiveZone(tx: Tx, storeId: string, w: Who, id: string) {
+  await ensureOtherActiveZone(tx, storeId, id);
+  const r = await tx`UPDATE delivery_areas SET archived_at = now() WHERE id = ${id} AND store_id = ${storeId} AND archived_at IS NULL AND zone_kind <> 'bairro'`;
+  if (r.count === 0) throw new AppError('nao_encontrado', 'Zona não encontrada.');
+  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'loja.zona_apagada', targetType: 'delivery_area', targetId: id, ip: w.ip });
+}
+
+/** Troca o jeito de cobrar a entrega: lista de bairros ou zonas no mapa. */
+export async function setDeliveryMode(tx: Tx, storeId: string, w: Who, mode: 'bairros' | 'mapa') {
+  const [s] = await tx`SELECT accepts_delivery FROM stores WHERE id = ${storeId} AND deleted_at IS NULL FOR UPDATE`;
+  if (!s) throw new AppError('nao_encontrado', 'Loja não encontrada.');
+  if (s.accepts_delivery) {
+    if (mode === 'mapa' && (await listZones(tx, storeId)).every(z => !z.is_active)) throw new AppError('conflito', 'Crie pelo menos uma zona no mapa antes de ligar a cobrança por zona.');
+    if (mode === 'bairros' && (await listAreas(tx, storeId)).every(a => !a.is_active)) throw new AppError('conflito', 'Cadastre pelo menos um bairro ativo antes de voltar para a lista de bairros.');
+  }
+  await tx`UPDATE stores SET delivery_mode = ${mode} WHERE id = ${storeId}`;
+  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'loja.modo_entrega', targetType: 'store', targetId: storeId, metadata: { modo: mode }, ip: w.ip });
 }

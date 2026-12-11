@@ -10,6 +10,7 @@ import { priceCart, priceSelection } from '@/lib/cart';
 import { placeOrderAction } from '../actions';
 import { loadCustomer, saveCustomer, useCart } from '../cart';
 import { MapPicker, type LatLng } from '@/components/map-picker';
+import { findZone } from '@/lib/zones';
 
 /**
  * Finalizar pedido sem criar conta. Uma coluna, campos grandes, o total sempre visível.
@@ -35,9 +36,13 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
   const [location, setLocation] = useState<LatLng | null>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(x => ({ ...x, [k]: v }));
 
-  const totals = useMemo(() => priceCart(store, cart.lines, f.fulfillment, f.areaId || null), [store, cart.lines, f.fulfillment, f.areaId]);
+  // Modo mapa: a zona sai do ponto marcado (prévia; o servidor confere de novo).
+  const byMap = store.deliveryMode === 'mapa';
+  const zone = byMap && location ? findZone(store.areas, location, store.location) : null;
+  const areaId = byMap ? zone?.id ?? '' : f.areaId;
+  const totals = useMemo(() => priceCart(store, cart.lines, f.fulfillment, areaId || null), [store, cart.lines, f.fulfillment, areaId]);
   const subtotal = cart.lines.reduce((n, l) => { const r = priceSelection(store, l); return n + (r.ok ? r.value.lineCents : 0); }, 0);
-  const area = store.areas.find(a => a.id === f.areaId);
+  const area = store.areas.find(a => a.id === areaId);
   const fee = f.fulfillment === 'entrega' ? area?.feeCents ?? 0 : 0;
   const total = subtotal + fee;
   const canOrder = !status || status.kind === 'aberta';
@@ -46,19 +51,21 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null); setFields({});
+    if (byMap && f.fulfillment === 'entrega' && !location) { setError('Marque no mapa onde entregar: a taxa depende do local.'); return; }
+    if (byMap && f.fulfillment === 'entrega' && !zone) { setError('Este endereço está fora da área de entrega da loja. Confira o ponto no mapa ou escolha retirar.'); return; }
     if (!totals.ok) { setError(totals.error); return; }
     start(async () => {
       const r = await placeOrderAction(store.slug, {
         idempotencyKey: key, expectedTotalCents: totals.value.totalCents,
         items: cart.lines.map(({ key: _k, ...sel }) => ({ ...sel, notes: sel.notes ?? '' })),
-        name: f.name, phone: f.phone.replace(/\D/g, ''), fulfillment: f.fulfillment, areaId: f.fulfillment === 'entrega' ? f.areaId || null : null,
+        name: f.name, phone: f.phone.replace(/\D/g, ''), fulfillment: f.fulfillment, areaId: f.fulfillment === 'entrega' ? areaId || null : null,
         street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference,
         location: f.fulfillment === 'entrega' ? location : null,
         payment: f.payment, changeFor: f.payment === 'dinheiro' && f.needChange ? f.changeFor : '', notes: f.notes,
         pixOnline: payNow, cpf: payNow ? f.cpf.replace(/\D/g, '') : '',
       });
       if (r.ok) {
-        saveCustomer({ name: f.name, phone: f.phone, areaId: f.areaId, street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference });
+        saveCustomer({ name: f.name, phone: f.phone, areaId: byMap ? '' : f.areaId, street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference });
         cart.clear();
         router.push(`/pedido/${r.token}?novo=1`);
         return;
@@ -136,12 +143,22 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
           {store.pickup && <label className={radio}><input type="radio" name="fulfillment" checked={f.fulfillment === 'retirada'} onChange={() => set('fulfillment', 'retirada')} className="size-6 accent-[var(--loja-destaque)]" /><ShoppingBag className="size-5" aria-hidden />Retirar na loja ({store.pickupEta} min)</label>}
           {f.fulfillment === 'entrega' && (
             <div className="space-y-4 pt-2">
-              <label className="block font-medium">Bairro
+              {byMap && (
+                <div>
+                  <p className="font-medium">Onde entregar? Marque no mapa</p>
+                  <p className="text-[15px] text-stone-600">Use sua localização ou toque no mapa. A taxa depende da zona.</p>
+                  <div className="mt-2"><MapPicker value={location} onChange={setLocation} center={store.location} zones={store.areas} label="Mapa para marcar o local da entrega" testId="mapa-entrega" /></div>
+                  {location && (zone
+                    ? <p role="status" data-testid="zona-entrega" className="mt-2 rounded-xl bg-emerald-50 px-4 py-3 font-medium text-emerald-900">Zona {zone.name}: entrega {zone.feeCents ? formatCents(zone.feeCents) : 'grátis'} · {zone.etaMinutes} min{zone.minOrderCents ? ` · mínimo ${formatCents(zone.minOrderCents)}` : ''}</p>
+                    : <p role="alert" data-testid="zona-entrega" className="mt-2 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-800">Fora da área de entrega. Confira o ponto ou escolha retirar na loja.</p>)}
+                </div>
+              )}
+              {!byMap && <label className="block font-medium">Bairro
                 <select className={input} value={f.areaId} onChange={e => set('areaId', e.target.value)}>
                   <option value="">Escolha o bairro</option>
                   {store.areas.map(a => <option key={a.id} value={a.id}>{a.name} – {a.feeCents ? formatCents(a.feeCents) : 'grátis'} · {a.etaMinutes} min</option>)}
                 </select>{err('areaId')}
-              </label>
+              </label>}
               {area && area.minOrderCents > 0 && <p className="text-[15px] text-stone-600">Pedido mínimo para {area.name}: {formatCents(area.minOrderCents)}.</p>}
               <label className="block font-medium">Rua<input className={input} value={f.street} onChange={e => set('street', e.target.value)} autoComplete="address-line1" maxLength={160} />{err('street')}</label>
               <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
@@ -149,10 +166,10 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
                 <label className="block font-medium">Complemento<input className={input} value={f.complement} onChange={e => set('complement', e.target.value)} placeholder="Apto, bloco" maxLength={80} /></label>
               </div>
               <label className="block font-medium">Ponto de referência<input className={input} value={f.reference} onChange={e => set('reference', e.target.value)} placeholder="Ex.: perto da padaria" maxLength={120} /></label>
-              <div>
+              {!byMap && <div>
                 <p className="font-medium">Sua localização no mapa <span className="font-normal text-stone-600">(opcional, ajuda o entregador)</span></p>
                 <div className="mt-2"><MapPicker value={location} onChange={setLocation} center={store.location} label="Mapa para marcar o local da entrega" testId="mapa-entrega" /></div>
-              </div>
+              </div>}
             </div>
           )}
         </section>
