@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.23.0] — 2026-12-11 — Caixa
+
+### Adicionado
+- `/dashboard/caixa` (**Caixa**): abrir com fundo de troco, sangria (tirar dinheiro) e suprimento (pôr dinheiro) com motivo, e fechar contando o dinheiro da gaveta. O sistema calcula o esperado (fundo + suprimentos − sangrias + vendas em dinheiro concluídas com o caixa aberto) e grava esperado, contado e diferença; sobra ou falta exige explicação.
+- Resumo das outras formas de pagamento do período (cartão, Pix na loja, Pix online) e lista de caixas fechados com detalhe.
+- PDV avisa quando o caixa está fechado, com atalho para abrir.
+- Migration 0022: `cash_sessions` (um aberto por loja, garantido pelo banco) e `cash_movements`, com RLS.
+- Testes: integração `caixa.test.ts` e E2E `tests/e2e/caixa.ts`.
+
+### Segurança
+- Abrir, sangria e suprimento: `caixa.operar`; fechar e ver o valor esperado: `caixa.fechar` (gerente e dono). Quem só opera não vê o esperado (conferência cega).
+- Valores sempre calculados no servidor; sangria não passa do esperado; caixa fechado não aceita movimento. Auditoria `caixa.*` só com valores.
+
 ## [0.22.0] — 2026-12-11 — Edição de pedidos
 
 ### Adicionado

@@ -37,6 +37,7 @@
 | Estoque | Ações exigem `estoque.gerenciar` e o recurso do plano; produto conferido na loja da sessão; baixa calculada no servidor (nunca pelo navegador), com trava por produto; pedido online recusado quando falta; movimentações com RLS; auditoria `estoque.*` só com quantidade |
 | Relatórios, clientes e financeiro | Exportar clientes (nome e WhatsApp) só com `clientes.exportar`; planilhas protegidas contra fórmula; exportações auditadas só com a contagem; despesas com RLS e auditoria `financeiro.*` (valor e categoria, sem a descrição); financeiro exige o recurso do plano também nas ações |
 | Edição de pedido | Permissão por parte (itens `pedidos.criar`, valores `descontos.aplicar`, demais `pedidos.atualizar_status`); pedido travado (`FOR UPDATE`) e versão conferida (sem salvar por cima); preço de item novo do cardápio do banco; total conferido pelo banco; Pix pago não muda de valor nem forma; só pedido em andamento; histórico `order_changes` com RLS e auditoria `pedido.editado` sem dados pessoais. Desconto reduz a base da taxa da plataforma: fica registrado com motivo e quem deu |
+| Caixa | `caixa.operar` para abrir e movimentar; `caixa.fechar` para fechar e ver o esperado (conferência cega para o operador); esperado calculado no servidor; um caixa aberto por loja garantido pelo banco; RLS; auditoria `caixa.*` só com valores |
 | Confirmação de e-mail | Exigida para publicar só quando o envio está ativo (`emailDeliveryActive`), para não travar contas sem e-mail configurado |
 
 ## Pendente (com fase)

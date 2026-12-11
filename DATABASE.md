@@ -199,6 +199,12 @@ erDiagram
 - `orders`: `discount_cents`, `surcharge_cents` (≥ 0), `version` (sobe a cada edição; a tela manda a versão vista e o servidor recusa se mudou) e `edited_at`. A checagem antiga `orders_check` foi trocada por `orders_total_confere`: `total = subtotal + entrega − desconto + acréscimo` e `total ≥ 0`.
 - `order_changes`: uma linha por edição (`version` única por pedido, `kind` itens/valores/pagamento/entrega/cliente, resumo sem dados pessoais, motivo, total antes e depois, quem fez). RLS ligado e forçado, FKs compostas com loja e pedido, índice por pedido.
 
+### Caixa (migration 0022)
+
+- `cash_sessions`: abertura (`opening_cents`, quem, quando) e fechamento (`expected_cents`, `counted_cents`, `difference_cents` = contado − esperado, observação). Índice único parcial `cash_sessions_um_aberto` (um caixa aberto por loja). Checagens de consistência entre fechado/contado/esperado.
+- `cash_movements`: sangrias e suprimentos (valor > 0, motivo, quem). FK composta com o caixa.
+- RLS ligado e forçado nas duas.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid
