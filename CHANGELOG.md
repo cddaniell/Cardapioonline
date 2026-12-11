@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.17.0] — 2026-12-11 — Relatórios, clientes e financeiro
+
+### Adicionado
+- `/dashboard/relatorios`: vendas, ticket médio, taxas de entrega e cancelados por período (hoje, 7 dias, 30 dias, este mês, mês passado); vendas por dia, movimento por horário, produtos mais vendidos, canais e formas de pagamento; dica do horário de pico; planilha CSV das vendas (sem dados do cliente).
+- `/dashboard/clientes`: clientes agrupados pelo WhatsApp com total gasto, último pedido e grupos (novo, ativo, frequente, sumido); busca por nome ou número; botão de WhatsApp; dica para chamar quem sumiu; planilha CSV (só proprietário).
+- `/dashboard/financeiro`: entrou (vendas), taxas da plataforma, despesas pagas e quanto sobrou; despesas e contas a pagar com categoria, vencimento, "Paguei", editar e apagar; avisos de conta vencida e de contas da semana.
+- Migration 0017: tabela `expenses` (despesas) com RLS.
+- Módulos Relatórios, Clientes e Financeiro liberados no menu.
+- Testes: integração `relatorios-clientes.test.ts` e `financeiro.test.ts` (inclui isolamento entre lojas); E2E `tests/e2e/gestao.ts`.
+
+### Segurança
+- Planilhas com proteção contra fórmula (célula que começa com `=`, `+`, `-`, `@` vira texto).
+- Exportações registradas na auditoria (`relatorio.exportado`, `clientes.exportados`) só com a quantidade de linhas.
+
 ## [0.16.0] — 2026-12-11 — Cardápio do cliente com cara nova, avisos e dicas
 
 ### Adicionado

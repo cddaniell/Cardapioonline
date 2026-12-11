@@ -171,6 +171,11 @@ erDiagram
 - Bairros e zonas ficam na mesma tabela (o pedido continua guardando `delivery_area_id`), mas cada modo só usa o seu tipo. Nome não repete entre bairros e zonas da loja.
 - Sem tabela nova: o RLS de `delivery_areas` e `stores` vale para tudo.
 
+### Despesas (migration 0017)
+
+- `expenses`: contas a pagar e despesas da loja (descrição, categoria, valor em centavos, vencimento, data do pagamento). Apagar = arquivar (`archived_at`). RLS ligado e forçado, FK composta com a loja e índices por vencimento e por pagamento.
+- Relatórios e clientes não têm tabela própria: saem de `orders` e `order_items` (pedidos reais, sem cancelados, sem Pix aguardando e sem comanda aberta). Cliente = pedidos agrupados pelo WhatsApp; anonimizados (LGPD) e de teste ficam fora.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

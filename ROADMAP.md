@@ -90,7 +90,7 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
 
 Também pedido em 11/12/2026: combos e cardápio completo para lanchonete (feito) e zonas de entrega desenhadas no mapa (feito). Cardápio do cliente com cara nova, avisos e dicas (feito).
 
-Liberado pelo dono em 11/12/2026, em partes: Entregas (feito), PDV, mesas e comandas, funcionários (feito), estoque, clientes, financeiro e relatórios.
+Liberado pelo dono em 11/12/2026, em partes: Entregas (feito), PDV, mesas e comandas, funcionários (feito), relatórios, clientes e financeiro (feito), estoque.
 
 Continua fora de escopo até haver de 5 a 10 lojas vendendo: ficha técnica, compras e fornecedores, fidelidade, cashback, aplicativo, totem, IA e API oficial do WhatsApp.
 
