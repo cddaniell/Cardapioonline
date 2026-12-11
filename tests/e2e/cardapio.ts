@@ -98,6 +98,13 @@ try {
   console.log('Loja A cadastra o cardápio pelo celular');
   await signupWithStore(a, 'cardapio-a');
   await a.goto(`${BASE}/dashboard/cardapio`);
+  ok(await a.getByText('Refrigerante lata 350 ml').isVisible(), 'loja nova já vem com o cardápio inicial');
+  // Este teste monta o cardápio do zero: apaga o inicial e confere a orientação do cardápio vazio.
+  await platform(async tx => {
+    const [s] = await tx`SELECT id FROM stores WHERE name = ${`Lanchonete cardapio-a ${run}`}`;
+    await tx`DELETE FROM products WHERE store_id = ${s.id}`; await tx`DELETE FROM menu_categories WHERE store_id = ${s.id}`;
+  });
+  await a.reload();
   ok(await a.getByText('Comece criando uma categoria').isVisible(), 'cardápio vazio orienta o primeiro passo');
   await newCategory(a, 'Lanches');
   await newCategory(a, 'Pizzas', true);
@@ -186,7 +193,7 @@ try {
   const b = await ctxB.newPage();
   await signupWithStore(b, 'cardapio-b');
   await b.goto(`${BASE}/dashboard/cardapio`);
-  ok(!(await b.getByText('X-Burguer').count()), 'B não vê produtos de A');
+  ok(!(await b.getByText('X-Bacon').count()) && !(await b.getByText('Marmita do dia').count()), 'B não vê produtos de A (só o próprio cardápio inicial)');
   const edit = await b.goto(`${BASE}/dashboard/cardapio/produto/${xbId.id}`);
   ok(edit?.status() === 404 || await b.getByText('Página não encontrada').count() > 0, 'B não abre o produto de A pelo endereço');
   await b.goto(`${BASE}/dashboard/cardapio`);

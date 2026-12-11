@@ -21,7 +21,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'marketing', label: 'Marketing e cupons', href: '/dashboard/marketing', icon: 'Megaphone', permission: 'marketing.gerenciar', phase: 5 },
   { key: 'financeiro', label: 'Financeiro', href: '/dashboard/financeiro', icon: 'Wallet', permission: 'financeiro.visualizar', feature: 'financeiro', phase: 4 },
   { key: 'relatorios', label: 'Relatórios', href: '/dashboard/relatorios', icon: 'BarChart3', permission: 'relatorios.exportar', phase: 4 },
-  { key: 'entregas', label: 'Entregas', href: '/dashboard/entregas', icon: 'Bike', permission: 'entregas.gerenciar', phase: 5 },
+  { key: 'entregas', label: 'Entregas', href: '/dashboard/entregas', icon: 'Bike', permission: 'entregas.gerenciar', phase: 1 },
   { key: 'mesas', label: 'Mesas e comandas', href: '/dashboard/mesas', icon: 'Armchair', permission: 'mesas.operar', phase: 5 },
   { key: 'funcionarios', label: 'Funcionários', href: '/dashboard/funcionarios', icon: 'UserCog', permission: 'funcionarios.gerenciar', phase: 3 },
   { key: 'pagamentos', label: 'Pix online', href: '/dashboard/pagamentos', icon: 'QrCode', permission: 'integracoes.gerenciar', phase: 1 },

@@ -35,6 +35,7 @@
 | `/admin/pedidos`, `/admin/clientes` | Superadmin e suporte | + MFA; abrir registra `admin.viu_*` na auditoria | Admin |
 | `/admin/financeiro`, `/admin/configuracoes` | Superadmin e suporte | + MFA; salvar configurações: só superadmin | Admin |
 | `/dashboard/pagamentos` (Pix online) | Estabelecimento | `integracoes.gerenciar` | Etapa 6 |
+| `/dashboard/entregas` (entregas em andamento, mapa, setores) | Estabelecimento | `entregas.gerenciar` (avançar pedido: `pedidos.atualizar_status`) | Entregas e mapa |
 | `/api/pagamentos/asaas/[hookId]` | Aviso do Asaas (webhook) | Token próprio da loja no cabeçalho `asaas-access-token` (comparado pelo hash); até 100 KB; cada aviso processado uma vez | Etapa 6 |
 | `/admin/suporte`, `/configuracoes` | Superadmin | + MFA | Fase 2 |
 | `/admin/financeiro`, `/relatorios` | Superadmin | + MFA | Fase 4 |

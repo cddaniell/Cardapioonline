@@ -8,6 +8,7 @@ import type { CheckoutInput } from '@/lib/order-validation';
 import { trackingToken } from './token';
 import { estimateFee } from '../billing/fees';
 import { PIX_MINUTES } from '@/lib/cpf';
+import { toLatLng } from '@/lib/geo';
 
 /**
  * Grava um pedido online feito pela vitrine. Roda em escopo de plataforma (cliente sem conta),
@@ -71,10 +72,11 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   const delivery = d.fulfillment === 'entrega';
   const [o] = await tx`
     INSERT INTO orders (tenant_id, store_id, number, channel, fulfillment, customer_name, customer_phone, delivery_area_id, area_name,
-      street, street_number, complement, reference, payment_method, change_for_cents, notes, subtotal_cents, delivery_fee_cents, total_cents,
+      street, street_number, complement, reference, customer_lat, customer_lng, payment_method, change_for_cents, notes, subtotal_cents, delivery_fee_cents, total_cents,
       eta_minutes, idempotency_key, request_hash, status)
     VALUES (${tenantId}, ${storeId}, ${number}, 'online', ${d.fulfillment}, ${d.name}, ${d.phone}, ${delivery ? t.area!.id : null}, ${delivery ? t.area!.name : null},
       ${delivery ? d.street : null}, ${delivery ? d.streetNumber : null}, ${delivery ? d.complement : null}, ${delivery ? d.reference : null},
+      ${delivery && d.location ? d.location.lat : null}, ${delivery && d.location ? d.location.lng : null},
       ${d.payment}, ${d.payment === 'dinheiro' ? d.changeFor : null}, ${d.notes}, ${t.subtotalCents}, ${t.deliveryFeeCents}, ${t.totalCents},
       ${delivery ? t.area!.etaMinutes : store.pickupEta}, ${d.idempotencyKey}, ${hash}, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'})
     RETURNING id`;
@@ -99,7 +101,7 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
 
 export interface TrackedOrder {
   number: number; status: string; fulfillment: 'entrega' | 'retirada'; createdAt: Date; etaMinutes: number | null;
-  customerName: string; customerPhone: string; areaName: string | null; street: string | null; streetNumber: string | null; complement: string | null; reference: string | null;
+  customerName: string; customerPhone: string; location: { lat: number; lng: number } | null; areaName: string | null; street: string | null; streetNumber: string | null; complement: string | null; reference: string | null;
   paymentMethod: 'dinheiro' | 'cartao' | 'pix'; changeForCents: number | null; notes: string; cancelReason: string | null;
   subtotalCents: number; deliveryFeeCents: number; totalCents: number; isTest: boolean;
   /** Pago pelo Pix online: não cobrar de novo na entrega/retirada. */
@@ -123,7 +125,7 @@ export async function loadTrackedOrder(tx: Tx, orderId: string): Promise<Tracked
   const history = await tx`SELECT to_status, created_at FROM order_status_history WHERE order_id = ${orderId} AND store_id = ${o.store_id} ORDER BY created_at, id`;
   return {
     number: o.number, status: o.status, fulfillment: o.fulfillment, createdAt: o.created_at, etaMinutes: o.eta_minutes,
-    customerName: o.customer_name, customerPhone: o.customer_phone, areaName: o.area_name, street: o.street, streetNumber: o.street_number,
+    customerName: o.customer_name, customerPhone: o.customer_phone, location: toLatLng(o.customer_lat, o.customer_lng), areaName: o.area_name, street: o.street, streetNumber: o.street_number,
     complement: o.complement, reference: o.reference, paymentMethod: o.payment_method, pixPaid: o.pix_paid, changeForCents: o.change_for_cents, notes: o.notes, cancelReason: o.cancel_reason,
     subtotalCents: o.subtotal_cents, deliveryFeeCents: o.delivery_fee_cents, totalCents: o.total_cents, isTest: o.is_test,
     store: { name: o.s_name, slug: o.s_slug, whatsapp: o.s_whatsapp, primaryColor: o.s_color, timezone: o.s_tz },

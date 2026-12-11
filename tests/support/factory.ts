@@ -5,7 +5,8 @@ import { createTenantWithStore } from '@/server/tenants/service';
 
 process.env.DATABASE_URL ??= process.env.TEST_DATABASE_URL;
 
-export async function newOwnerWithStore(label: string) {
+/** Loja de teste. Por padrão sem o cardápio inicial, para cada teste montar o seu. */
+export async function newOwnerWithStore(label: string, opts: { starterMenu?: boolean } = {}) {
   const suffix = randomUUID().slice(0, 8);
   return withPlatform(async tx => {
     const userId = await registerUser(tx, {
@@ -13,7 +14,7 @@ export async function newOwnerWithStore(label: string) {
     });
     const { tenantId, storeId } = await createTenantWithStore(tx, userId, {
       name: `Loja ${label}`, slug: `${label}-${suffix}`, segment: 'Lanchonete', whatsapp: '11988887777',
-    });
+    }, { starterMenu: opts.starterMenu ?? false });
     return { userId, tenantId, storeId, slug: `${label}-${suffix}` };
   });
 }

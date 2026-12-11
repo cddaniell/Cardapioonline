@@ -5,7 +5,8 @@ import { FormMessage, SubmitButton } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { TIMEZONES, WEEKDAYS, weeklyProblem, type WeeklyShift } from '@/lib/hours';
-import { addSpecialDayAction, pauseAction, removeSpecialDayAction, saveFulfillmentAction, saveHoursAction, storeImageAction } from './actions';
+import { MapPicker, type LatLng } from '@/components/map-picker';
+import { addSpecialDayAction, pauseAction, removeSpecialDayAction, saveFulfillmentAction, saveLocationAction, saveHoursAction, storeImageAction } from './actions';
 
 const inputClass = 'block w-full rounded-lg border-0 bg-white px-3 h-11 text-stone-900 ring-1 ring-inset ring-stone-300 placeholder:text-stone-400 focus:ring-2 focus:ring-brand-500 dark:bg-stone-900 dark:text-stone-100 dark:ring-stone-700';
 const ghostBtn = 'inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-brand-700 ring-1 ring-brand-300 hover:bg-brand-50 dark:text-brand-200 dark:ring-brand-700';
@@ -220,8 +221,8 @@ export function FulfillmentForm({ initial }: { initial: { delivery: boolean; pic
         {check('pix', 'Pix (chave da loja, na entrega ou retirada)', initial.pix)}
       </section>
       <section className={cn('space-y-3', !delivery && 'opacity-60')}>
-        <h2 className="font-semibold">Bairros atendidos</h2>
-        <p className="text-sm text-stone-600 dark:text-stone-400">Cada bairro tem a sua taxa de entrega, pedido mínimo (0 = sem mínimo) e tempo estimado.</p>
+        <h2 className="font-semibold">Setores de entrega (bairros atendidos)</h2>
+        <p className="text-sm text-stone-600 dark:text-stone-400">Cada setor (bairro ou região) tem a sua taxa de entrega, pedido mínimo (0 = sem mínimo) e tempo estimado. O cliente escolhe o setor ao fazer o pedido e a taxa entra sozinha.</p>
         <ul className="space-y-3">
           {areas.map((a, i) => (
             <li key={a.key} className="rounded-xl p-3 ring-1 ring-stone-200 dark:ring-stone-800">
@@ -244,6 +245,21 @@ export function FulfillmentForm({ initial }: { initial: { delivery: boolean; pic
       <div className="sticky bottom-0 -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
         <SubmitButton pendingText="Salvando…" className="w-full sm:w-auto">Salvar entrega e pagamento</SubmitButton>
       </div>
+    </form>
+  );
+}
+
+// Localização da loja ---------------------------------------------------------------------------
+
+export function StoreLocationForm({ initial }: { initial: LatLng | null }) {
+  const [state, action] = useActionState(saveLocationAction, undefined);
+  const [loc, setLoc] = useState<LatLng | null>(initial);
+  return (
+    <form action={action} className="space-y-3" data-testid="form-localizacao">
+      <input type="hidden" name="location" value={loc ? JSON.stringify(loc) : ''} />
+      <MapPicker value={loc} onChange={setLoc} label="Mapa com a localização da loja" testId="mapa-loja" />
+      <FormMessage state={state} />
+      <SubmitButton>Salvar localização</SubmitButton>
     </form>
   );
 }

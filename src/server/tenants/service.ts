@@ -15,7 +15,7 @@ export async function isSlugAvailable(tx: Tx, slug: string) {
  * Cria a conta do estabelecimento (tenant), a primeira loja, o vínculo de proprietário
  * e o registro de cobrança (perfil de taxa padrão). Executar em escopo de plataforma.
  */
-export async function createTenantWithStore(tx: Tx, userId: string, input: NewStoreInput) {
+export async function createTenantWithStore(tx: Tx, userId: string, input: NewStoreInput, opts: { starterMenu?: boolean } = {}) {
   const problem = slugProblem(input.slug);
   if (problem) throw new AppError('invalido', problem);
   if (!(await isSlugAvailable(tx, input.slug))) throw new AppError('conflito', 'Este endereço já está em uso. Escolha outro.');
@@ -30,8 +30,30 @@ export async function createTenantWithStore(tx: Tx, userId: string, input: NewSt
   await tx`
     INSERT INTO subscriptions(tenant_id, plan_id, status)
     SELECT ${tenant.id}, id, 'ativa' FROM plans WHERE code = 'completo'`;
+  if (opts.starterMenu ?? true) await seedStarterMenu(tx, tenant.id, store.id);
   await audit(tx, { tenantId: tenant.id, actorUserId: userId, action: 'tenant.criado', targetType: 'store', targetId: store.id, metadata: { slug: input.slug } });
   return { tenantId: tenant.id, storeId: store.id };
+}
+
+/**
+ * Cardápio e entrega iniciais de toda loja nova, para o dono não começar do zero:
+ * um lanche (categoria Lanches), uma bebida (categoria Bebidas) e um bairro de entrega.
+ * São exemplos: o dono troca nome, preço e foto ou apaga. Nada disso é publicado sozinho.
+ */
+export const STARTER_MENU = [
+  { category: 'Lanches', product: 'X-Burguer', description: 'Pão, hambúrguer de 150 g, queijo, alface e tomate.', priceCents: 2500 },
+  { category: 'Bebidas', product: 'Refrigerante lata 350 ml', description: 'Gelado.', priceCents: 600 },
+] as const;
+export const STARTER_AREA = { name: 'Centro', feeCents: 500, etaMinutes: 40 } as const;
+
+export async function seedStarterMenu(tx: Tx, tenantId: string, storeId: string) {
+  for (const [i, m] of STARTER_MENU.entries()) {
+    const [c] = await tx`INSERT INTO menu_categories (tenant_id, store_id, name, position) VALUES (${tenantId}, ${storeId}, ${m.category}, ${i + 1}) RETURNING id`;
+    await tx`INSERT INTO products (tenant_id, store_id, category_id, name, description, price_cents, position)
+      VALUES (${tenantId}, ${storeId}, ${c.id}, ${m.product}, ${m.description}, ${m.priceCents}, 1)`;
+  }
+  await tx`INSERT INTO delivery_areas (tenant_id, store_id, name, fee_cents, eta_minutes, position)
+    VALUES (${tenantId}, ${storeId}, ${STARTER_AREA.name}, ${STARTER_AREA.feeCents}, ${STARTER_AREA.etaMinutes}, 1)`;
 }
 
 /** Lojas do tenant atual. Rodar em withTenant: o RLS garante o isolamento. */

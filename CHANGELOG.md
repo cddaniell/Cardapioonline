@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.12.0] — 2026-12-11 — Entregas, mapa e cardápio inicial
+
+### Adicionado
+- Migration 0013: regras para `stores.latitude/longitude` e `orders.customer_lat/customer_lng` (ponto do cliente, só na entrega).
+- Toda loja nova nasce com Lanches (X-Burguer), Bebidas (Refrigerante lata) e o setor de entrega Centro, editáveis.
+- Checkout: mapa (OpenStreetMap, Leaflet) para o cliente marcar o local da entrega pelo GPS ou tocando no mapa; opcional.
+- Configurações → Entrega: localização da loja no mapa; a vitrine mostra "Como chegar".
+- Módulo `/dashboard/entregas`: entregas em andamento com endereço, abrir no mapa, WhatsApp, quanto cobrar e botões de avanço; setores com taxa, mínimo e tempo; entregas e taxas de hoje por setor.
+- Pedido no painel e mensagem do WhatsApp com o link do ponto no mapa.
+- Testes: integração `tests/integration/entregas.test.ts` e E2E `tests/e2e/entregas.ts`.
+
+### Alterado
+- "Bairros atendidos" agora se chama "Setores de entrega (bairros atendidos)".
+
 ## [0.11.0] — 2026-12-10 — Painel do administrador completo
 
 ### Adicionado

@@ -9,6 +9,7 @@ import { formatCents, parseMoney } from '@/lib/money';
 import { priceCart, priceSelection } from '@/lib/cart';
 import { placeOrderAction } from '../actions';
 import { loadCustomer, saveCustomer, useCart } from '../cart';
+import { MapPicker, type LatLng } from '@/components/map-picker';
 
 /**
  * Finalizar pedido sem criar conta. Uma coluna, campos grandes, o total sempre visível.
@@ -31,6 +32,7 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
     payment: (store.payments.pix ? 'pix' : store.payments.cash ? 'dinheiro' : 'cartao') as 'dinheiro' | 'cartao' | 'pix', needChange: false, changeFor: '', notes: '', pixNow: false, cpf: '',
   });
   useEffect(() => { setKey(crypto.randomUUID()); const c = loadCustomer(); setF(v => ({ ...v, ...Object.fromEntries(Object.entries(c).filter(([k, x]) => typeof x === 'string' && (k !== 'areaId' || store.areas.some(a => a.id === x)))) })); }, [store.areas]);
+  const [location, setLocation] = useState<LatLng | null>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(x => ({ ...x, [k]: v }));
 
   const totals = useMemo(() => priceCart(store, cart.lines, f.fulfillment, f.areaId || null), [store, cart.lines, f.fulfillment, f.areaId]);
@@ -51,6 +53,7 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
         items: cart.lines.map(({ key: _k, ...sel }) => ({ ...sel, notes: sel.notes ?? '' })),
         name: f.name, phone: f.phone.replace(/\D/g, ''), fulfillment: f.fulfillment, areaId: f.fulfillment === 'entrega' ? f.areaId || null : null,
         street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference,
+        location: f.fulfillment === 'entrega' ? location : null,
         payment: f.payment, changeFor: f.payment === 'dinheiro' && f.needChange ? f.changeFor : '', notes: f.notes,
         pixOnline: payNow, cpf: payNow ? f.cpf.replace(/\D/g, '') : '',
       });
@@ -146,6 +149,10 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
                 <label className="block font-medium">Complemento<input className={input} value={f.complement} onChange={e => set('complement', e.target.value)} placeholder="Apto, bloco" maxLength={80} /></label>
               </div>
               <label className="block font-medium">Ponto de referência<input className={input} value={f.reference} onChange={e => set('reference', e.target.value)} placeholder="Ex.: perto da padaria" maxLength={120} /></label>
+              <div>
+                <p className="font-medium">Sua localização no mapa <span className="font-normal text-stone-600">(opcional, ajuda o entregador)</span></p>
+                <div className="mt-2"><MapPicker value={location} onChange={setLocation} center={store.location} label="Mapa para marcar o local da entrega" testId="mapa-entrega" /></div>
+              </div>
             </div>
           )}
         </section>

@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
-import { ArrowLeft, Bike, Printer, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, Bike, MapPin, Printer, ShoppingBag } from 'lucide-react';
+import { mapsLink } from '@/lib/geo';
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/card';
 import { requireTenant } from '@/server/auth/next';
 import { can } from '@/server/authz/access';
@@ -126,7 +127,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <a href={whatsappLink(o.customerPhone)} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline dark:text-brand-100">{formatPhone(o.customerPhone)}</a>
             <div className="border-t border-stone-200 pt-2 dark:border-stone-800">
               {o.fulfillment === 'entrega' ? (
-                <p className="flex gap-2"><Bike className="mt-0.5 size-5 shrink-0" aria-hidden /><span><strong>Entrega</strong><br />{o.street}, {o.streetNumber}{o.complement ? ` – ${o.complement}` : ''}<br />{o.areaName}{o.reference ? <><br />Referência: {o.reference}</> : null}</span></p>
+                <p className="flex gap-2"><Bike className="mt-0.5 size-5 shrink-0" aria-hidden /><span><strong>Entrega</strong><br />{o.street}, {o.streetNumber}{o.complement ? ` – ${o.complement}` : ''}<br />{o.areaName}{o.reference ? <><br />Referência: {o.reference}</> : null}
+                  {o.location && <><br /><a href={mapsLink(o.location.lat, o.location.lng)} target="_blank" rel="noopener noreferrer" data-testid="ver-no-mapa" className="mt-1 inline-flex items-center gap-1 font-medium text-brand-700 underline dark:text-brand-100"><MapPin className="size-4" aria-hidden />Ver localização no mapa</a></>}</span></p>
               ) : <p className="flex gap-2"><ShoppingBag className="size-5" aria-hidden /><strong>Retirada na loja</strong></p>}
             </div>
             <div className="border-t border-stone-200 pt-2 dark:border-stone-800">

@@ -9,6 +9,7 @@ import { clientIp, requireTenant } from '@/server/auth/next';
 import { saveImage } from '@/server/media/storage';
 import { currentStore } from '@/server/menu/service';
 import * as ops from '@/server/stores/settings';
+import { latLngSchema } from '@/lib/geo';
 import { fulfillmentSchema, hoursSchema, specialDaySchema } from '@/lib/store-validation';
 
 type Perm = 'loja.configurar' | 'pedidos.atualizar_status';
@@ -90,5 +91,16 @@ export async function pauseAction(_: ActionState, form: FormData): Promise<Actio
     await inStore(who, (tx, storeId) => ops.setPause(tx, storeId, who, v === 'off' ? { off: true } : { minutes: v === 'manual' ? null : Number(v) }));
     done();
     return { ok: true, message: v === 'off' ? 'Pedidos retomados.' : 'Pedidos pausados.' };
+  });
+}
+
+export async function saveLocationAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const who = await ctx();
+    const raw = String(form.get('location') ?? '');
+    const loc = latLngSchema.parse(raw ? JSON.parse(raw) : null);
+    await inStore(who, (tx, storeId) => ops.saveStoreLocation(tx, storeId, who, loc));
+    done();
+    return { ok: true, message: loc ? 'Localização da loja salva.' : 'Localização removida.' };
   });
 }
