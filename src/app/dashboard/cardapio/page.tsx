@@ -9,7 +9,7 @@ import { requireTenant } from '@/server/auth/next';
 import { currentStore, listCategories, listProducts } from '@/server/menu/service';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/cn';
-import { AvailabilityToggle, CategoryDrawer, PizzaRuleForm, Quick, ToastHost } from './ui';
+import { AvailabilityToggle, BulkPriceForm, CategoryDrawer, PizzaRuleForm, Quick, ToastHost } from './ui';
 import { MenuTabs } from './tabs';
 import { menuTips } from '@/lib/menu-tips';
 
@@ -132,6 +132,12 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           {archived && products.length === 0 && <EmptyState title="Nenhum produto arquivado." />}
           {edit && !archived && (
             <CategoryDrawer label={<><Plus className="size-5" aria-hidden />Nova categoria</>} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-stone-300 font-medium text-stone-600 hover:border-brand-400 hover:text-brand-700 dark:border-stone-700 dark:text-stone-300" />
+          )}
+          {edit && !archived && can(access, 'precos.alterar') && products.length > 0 && (
+            <details className="rounded-xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
+              <summary className="cursor-pointer px-5 py-4 font-semibold">Reajustar preços de vários produtos</summary>
+              <div className="px-5 pb-5"><BulkPriceForm categories={categories.filter(c => !c.archived_at).map(c => ({ id: c.id, name: c.name }))} /></div>
+            </details>
           )}
           {edit && !archived && hasPizza && (
             <Card><h2 className="mb-2 font-semibold">Pizza com mais de um sabor</h2><PizzaRuleForm rule={store.pizza_price_rule} /></Card>

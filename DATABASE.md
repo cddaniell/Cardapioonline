@@ -205,6 +205,10 @@ erDiagram
 - `cash_movements`: sangrias e suprimentos (valor > 0, motivo, quem). FK composta com o caixa.
 - RLS ligado e forçado nas duas.
 
+### Pizza com preço fixo (migration 0023)
+
+- `stores.pizza_price_rule` aceita `maior`, `media` e `fixo` (checagem `stores_pizza_price_rule_check` recriada).
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

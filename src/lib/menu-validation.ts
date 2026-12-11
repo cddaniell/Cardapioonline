@@ -125,3 +125,17 @@ export const comboSchema = z.object({
   return { ...d, priceCents, compareAtCents, steps };
 });
 export type ComboInput = z.output<typeof comboSchema>;
+
+/** Reajuste de preços em massa. Percentual vira centésimos de % (10,5% → 1050); valor vira centavos. */
+export const bulkPriceSchema = z.object({
+  categoryId: z.string().optional().transform(v => v || null).pipe(z.uuid().nullable()),
+  direction: z.enum(['aumentar', 'diminuir'], { error: 'Escolha aumentar ou diminuir.' }),
+  mode: z.enum(['percentual', 'valor'], { error: 'Escolha percentual ou valor.' }),
+  amount: z.string(),
+}).transform((d, ctx) => {
+  const n = Number(d.amount.trim().replace(/\./g, '').replace(',', '.'));
+  if (!Number.isFinite(n) || n <= 0) { ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Informe um valor maior que zero.' }); return z.NEVER; }
+  if (d.mode === 'percentual' && (n > 300 || (d.direction === 'diminuir' && n >= 100))) { ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Percentual fora do limite (até 300% para aumentar, menos de 100% para diminuir).' }); return z.NEVER; }
+  if (d.mode === 'valor' && n > 1000) { ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Use até R$ 1.000,00 por vez.' }); return z.NEVER; }
+  return { categoryId: d.categoryId, direction: d.direction, mode: d.mode, amount: Math.round(n * 100) };
+});
