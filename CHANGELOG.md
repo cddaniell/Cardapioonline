@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.25.0] — 2026-12-11 — Tela da cozinha (KDS)
+
+### Adicionado
+- `/dashboard/cozinha` (**Cozinha**): pedidos confirmados em duas colunas (A preparar / Em preparo), com itens, adicionais, observações em destaque, tempo desde a confirmação (amarelo com 10 min, vermelho com 20 min) e atualização sozinha a cada 10 s.
+- Botões **Começar preparo** e **Pronto**: entrega fica "Pronto" (o balcão despacha), retirada e balcão vão para "Pronto para retirar".
+- **Estações**: filtro por categoria do cardápio (ex.: uma tela só para Bebidas); o ticket avisa quando há itens de outra estação.
+- Pedido alterado depois de feito aparece com faixa **ALTERADO** e o que mudou.
+- Papel **Cozinheiro** passa a ter a tela (já tinha `cozinha.operar`). Ícone novo do Caixa no menu.
+- Testes: integração `cozinha.test.ts` e E2E `tests/e2e/cozinha.ts` (tablet).
+
+### Limites
+- Comandas de mesa abertas não aparecem na cozinha (os itens entram aos poucos); continuam pela impressão.
+
 ## [0.24.0] — 2026-12-11 — App instalável e PDV sem internet
 
 ### Adicionado
