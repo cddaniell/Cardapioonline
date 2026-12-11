@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0] — 2026-12-11 — Zonas de entrega desenhadas no mapa
+
+### Adicionado
+- Migration 0016: `stores.delivery_mode` (`bairros` ou `mapa`); em `delivery_areas`, `zone_kind` (`bairro`, `raio`, `poligono`), `radius_m`, `polygon` e `color`.
+- Em `/dashboard/configuracoes/entrega`: "Como cobrar a entrega" (por bairro ou por zona no mapa) e "Zonas de entrega no mapa": desenhar a área ponto a ponto ou usar um raio a partir da loja, com nome, cor, taxa, pedido mínimo e tempo. Até 50 zonas. Tocar no mapa mostra qual zona atende aquele ponto.
+- No checkout, com cobrança por zona, o cliente marca o endereço no mapa e vê as zonas com o nome; a taxa sai da zona. Fora de todas as zonas o pedido de entrega não é aceito.
+- Se o ponto cai em duas zonas, vale a menor.
+- Testes: integração `tests/integration/zonas.test.ts` e E2E `tests/e2e/zonas.ts`.
+
+### Segurança
+- No modo por zona o servidor calcula a zona pela localização do pedido e ignora a zona enviada pelo navegador.
+
 ## [0.14.0] — 2026-12-11 — Combos e cardápio completo para lanchonete
 
 ### Adicionado

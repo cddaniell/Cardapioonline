@@ -11,6 +11,7 @@ import { currentStore } from '@/server/menu/service';
 import * as ops from '@/server/stores/settings';
 import { latLngSchema } from '@/lib/geo';
 import { fulfillmentSchema, hoursSchema, specialDaySchema } from '@/lib/store-validation';
+import { zoneSchema } from '@/lib/zone-validation';
 
 type Perm = 'loja.configurar' | 'pedidos.atualizar_status';
 /** Sessão → tenant → permissão → loja. Nada disso vem do navegador. */
@@ -102,5 +103,36 @@ export async function saveLocationAction(_: ActionState, form: FormData): Promis
     await inStore(who, (tx, storeId) => ops.saveStoreLocation(tx, storeId, who, loc));
     done();
     return { ok: true, message: loc ? 'Localização da loja salva.' : 'Localização removida.' };
+  });
+}
+
+// Zonas de entrega no mapa
+export async function saveZoneAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const who = await ctx();
+    const d = zoneSchema.parse(Object.fromEntries(form));
+    await inStore(who, (tx, storeId) => ops.saveZone(tx, storeId, who, d));
+    done();
+    return { ok: true, message: d.id ? 'Zona salva.' : `Zona "${d.name}" criada.` };
+  });
+}
+
+export async function archiveZoneAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const who = await ctx();
+    const id = z.uuid().parse(form.get('id'));
+    await inStore(who, (tx, storeId) => ops.archiveZone(tx, storeId, who, id));
+    done();
+    return { ok: true, message: 'Zona apagada.' };
+  });
+}
+
+export async function deliveryModeAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const who = await ctx();
+    const mode = z.enum(['bairros', 'mapa']).parse(form.get('mode'));
+    await inStore(who, (tx, storeId) => ops.setDeliveryMode(tx, storeId, who, mode));
+    done();
+    return { ok: true, message: mode === 'mapa' ? 'Pronto: a taxa agora sai da zona no mapa.' : 'Pronto: o cliente volta a escolher o bairro na lista.' };
   });
 }

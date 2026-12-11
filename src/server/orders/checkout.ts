@@ -1,3 +1,4 @@
+import { findZone } from '@/lib/zones';
 import { createHash } from 'node:crypto';
 import type { Tx } from '../db';
 import { AppError } from '../errors';
@@ -60,7 +61,15 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   if (!payOk) throw new AppError('invalido', 'Esta forma de pagamento não é aceita pela loja.');
   if (d.pixOnline && !store.pixOnline) throw new AppError('conflito', 'O Pix online desta loja não está disponível agora. Escolha pagar na entrega ou retirada.');
 
-  const priced = priceCart(store, d.items, d.fulfillment, d.areaId ?? null);
+  // Entrega por zona no mapa: a zona sai do ponto marcado pelo cliente (o bairro enviado pelo navegador não vale).
+  let areaId = d.areaId ?? null;
+  if (d.fulfillment === 'entrega' && store.deliveryMode === 'mapa') {
+    if (!d.location) throw new AppError('invalido', 'Marque no mapa onde entregar: a taxa depende do local.');
+    const zone = findZone(store.areas, d.location, store.location);
+    if (!zone) throw new AppError('conflito', 'Este endereço está fora da área de entrega da loja. Confira o ponto no mapa ou escolha retirar.');
+    areaId = zone.id;
+  }
+  const priced = priceCart(store, d.items, d.fulfillment, areaId);
   if (!priced.ok) throw new AppError('conflito', priced.error);
   const t = priced.value;
   if (t.totalCents !== d.expectedTotalCents)

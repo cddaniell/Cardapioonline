@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { LocateFixed, MapPin, X } from 'lucide-react';
-import type { Map as LMap, Marker } from 'leaflet';
+import type { LayerGroup, Map as LMap, Marker } from 'leaflet';
+import type { ZoneShape } from '@/lib/zones';
 import 'leaflet/dist/leaflet.css';
 
 export interface LatLng { lat: number; lng: number }
+export interface MapZone { name: string; color: string | null; zone: ZoneShape | null }
 
 /** Centro do Brasil, usado quando não há nenhum ponto de partida. */
 const BRASIL: LatLng = { lat: -14.235, lng: -51.925 };
@@ -13,9 +15,12 @@ const BRASIL: LatLng = { lat: -14.235, lng: -51.925 };
  * Mapa (OpenStreetMap) para marcar um ponto: toque no mapa, arraste o alfinete ou use o GPS.
  * O Leaflet só carrega no navegador. O valor sai arredondado em 6 casas (≈ 10 cm).
  */
-export function MapPicker({ value, onChange, center, label = 'Marcar no mapa', testId = 'mapa' }: {
+export function MapPicker({ value, onChange, center, label = 'Marcar no mapa', testId = 'mapa', zones }: {
   value: LatLng | null; onChange: (v: LatLng | null) => void; center?: LatLng | null; label?: string; testId?: string;
+  /** Zonas de entrega desenhadas por cima (raio conta a partir de `center`, a loja). */
+  zones?: MapZone[];
 }) {
+  const overlay = useRef<LayerGroup | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<LMap | null>(null);
   const pin = useRef<Marker | null>(null);
@@ -58,6 +63,21 @@ export function MapPicker({ value, onChange, center, label = 'Marcar no mapa', t
     })();
   }, [value, ready]);
 
+  useEffect(() => {
+    (async () => {
+      const m = map.current;
+      if (!m || !zones?.length) return;
+      const L = (await import('leaflet')).default;
+      overlay.current?.remove();
+      const g = L.layerGroup().addTo(m);
+      const layers = drawZones(L, g, zones, center ?? null);
+      overlay.current = g;
+      // Sem ponto marcado: enquadra todas as zonas.
+      if (!value && layers.length) m.fitBounds(L.featureGroup(layers).getBounds(), { padding: [16, 16] });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zones, ready]);
+
   function useGps() {
     setGpsError(null);
     if (!navigator.geolocation) { setGpsError('Seu aparelho não informa a localização. Toque no mapa para marcar.'); return; }
@@ -90,4 +110,20 @@ export function MapPicker({ value, onChange, center, label = 'Marcar no mapa', t
       {gpsError && <p role="alert" className="font-medium text-red-700">{gpsError}</p>}
     </div>
   );
+}
+
+/** Desenha as zonas (círculo a partir da loja ou polígono) com o nome por cima. Usado no checkout e no painel. */
+export function drawZones(L: typeof import('leaflet'), g: LayerGroup, zones: MapZone[], store: LatLng | null) {
+  const layers: import('leaflet').Path[] = [];
+  for (const z of zones) {
+    if (!z.zone) continue;
+    const style = { color: z.color ?? '#2563eb', weight: 2, fillOpacity: 0.12, interactive: false };
+    const layer = z.zone.kind === 'raio'
+      ? (store ? L.circle([store.lat, store.lng], { radius: z.zone.radiusM, ...style }) : null)
+      : L.polygon(z.zone.polygon, style);
+    if (!layer) continue;
+    layer.bindTooltip(z.name, { permanent: true, direction: 'center', className: 'zona-nome' }).addTo(g);
+    layers.push(layer);
+  }
+  return layers;
 }

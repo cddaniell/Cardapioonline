@@ -87,7 +87,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
         <ul className="mt-4 flex flex-wrap gap-2 text-sm">
           {store.delivery && store.areas.length > 0 && (
             <li className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 ring-1 ring-stone-200"><Bike className="size-4" aria-hidden />
-              Entrega {minFee === 0 ? 'grátis em alguns bairros' : `a partir de ${formatCents(minFee!)}`} · {Math.min(...etas)}–{Math.max(...etas)} min</li>
+              Entrega {minFee === 0 ? (store.deliveryMode === 'mapa' ? 'grátis em algumas zonas' : 'grátis em alguns bairros') : `a partir de ${formatCents(minFee!)}`} · {Math.min(...etas)}–{Math.max(...etas)} min</li>
           )}
           {store.pickup && <li className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 ring-1 ring-stone-200"><ShoppingBag className="size-4" aria-hidden />Retirada em {store.pickupEta} min</li>}
         </ul>
@@ -227,7 +227,7 @@ function StoreInfo({ store }: { store: PublicStore }) {
       )}
       {store.delivery && store.areas.length > 0 && (
         <details>
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold"><Bike className="size-5" aria-hidden />Bairros atendidos e taxas ({store.areas.length})</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold"><Bike className="size-5" aria-hidden />{store.deliveryMode === 'mapa' ? 'Zonas de entrega e taxas' : 'Bairros atendidos e taxas'} ({store.areas.length})</summary>
           <ul className="mt-2 divide-y divide-stone-200">
             {store.areas.map(a => (
               <li key={a.name} className="flex flex-wrap justify-between gap-x-3 py-2">

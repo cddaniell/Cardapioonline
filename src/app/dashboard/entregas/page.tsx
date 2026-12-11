@@ -7,7 +7,7 @@ import { can } from '@/server/authz/access';
 import { withTenant } from '@/server/db';
 import { storeForOrders, waitingLabel } from '@/server/orders/admin';
 import { deliveriesToday, listActiveDeliveries } from '@/server/deliveries/service';
-import { listAreas } from '@/server/stores/settings';
+import { activeDeliveryAreas } from '@/server/stores/settings';
 import { formatCents } from '@/lib/money';
 import { mapsLink } from '@/lib/geo';
 import { nextStatuses, ORDER_STATUS, PAYMENT_LABEL, statusTone } from '@/lib/order-status';
@@ -28,7 +28,7 @@ export default async function DeliveriesPage() {
     const [{ city }] = await tx`SELECT coalesce(city, '') AS city FROM stores WHERE id = ${store.id}`;
     return {
       list: await listActiveDeliveries(tx, store.id), today: await deliveriesToday(tx, store.id, store.timezone, now),
-      areas: await listAreas(tx, store.id), city: city as string,
+      areas: await activeDeliveryAreas(tx, store.id), city: city as string,
     };
   });
   const canMove = can(access, 'pedidos.atualizar_status');
