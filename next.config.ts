@@ -6,6 +6,28 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+  {
+    // Política de conteúdo: só scripts, estilos, fontes e conexões do próprio site; imagens também do mapa (OpenStreetMap).
+    // Sem plugins, sem iframes de terceiros, formulários só para o próprio site, ninguém pode embutir o site.
+    // 'unsafe-inline' em scripts: o Next sem nonce usa scripts inline de inicialização (ver SECURITY.md).
+    key: 'Content-Security-Policy',
+    value: [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https://tile.openstreetmap.org",
+      "font-src 'self' data:",
+      "connect-src 'self'",
+      "worker-src 'self'",
+      "manifest-src 'self'",
+      "media-src 'self'",
+      "object-src 'none'",
+      "frame-src 'none'",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join('; '),
+  },
 ];
 
 const config: NextConfig = {

@@ -16,7 +16,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   if (d.isCombo) redirect(`/dashboard/cardapio/combo/${id.data}`);
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href="/dashboard/cardapio" className="text-sm text-brand-700 hover:underline dark:text-brand-200">← Voltar ao cardápio</Link>
+      <Link href="/dashboard/cardapio" className="text-sm text-brand-700 underline dark:text-brand-200">← Voltar ao cardápio</Link>
       <PageHeader title="Editar produto" />
       <ProductForm key={d.product.id} product={d.product} categories={d.categories} groups={d.groups} canChangePrice={d.canChangePrice} />
     </div>

@@ -12,7 +12,7 @@ export default async function NewGroupPage() {
   requirePermission(access, 'cardapio.editar');
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href="/dashboard/cardapio/adicionais" className="text-sm text-brand-700 hover:underline dark:text-brand-200">← Voltar aos adicionais</Link>
+      <Link href="/dashboard/cardapio/adicionais" className="text-sm text-brand-700 underline dark:text-brand-200">← Voltar aos adicionais</Link>
       <PageHeader title="Novo grupo de adicionais" />
       <OptionGroupForm />
     </div>

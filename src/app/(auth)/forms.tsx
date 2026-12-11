@@ -15,8 +15,8 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
       <Field label="Senha" name="password" type="password" autoComplete="current-password" required state={state} />
       <SubmitButton className="w-full" pendingText="Entrando…">Entrar</SubmitButton>
       <div className="flex justify-between text-sm">
-        <Link href="/recuperar-senha" className="text-brand-700 hover:underline dark:text-brand-100">Esqueci a senha</Link>
-        <Link href="/cadastro" className="text-brand-700 hover:underline dark:text-brand-100">Criar conta</Link>
+        <Link href="/recuperar-senha" className="text-brand-700 underline dark:text-brand-100">Esqueci a senha</Link>
+        <Link href="/cadastro" className="text-brand-700 underline dark:text-brand-100">Criar conta</Link>
       </div>
     </form>
   );
@@ -41,7 +41,7 @@ export function SignupForm() {
       </label>
       {state?.fields?.acceptTerms && <p className="text-sm text-red-600">{state.fields.acceptTerms}</p>}
       <SubmitButton className="w-full" pendingText="Criando conta…">Criar conta</SubmitButton>
-      <p className="text-center text-sm">Já tem conta? <Link href="/login" className="text-brand-700 hover:underline dark:text-brand-100">Entrar</Link></p>
+      <p className="text-center text-sm">Já tem conta? <Link href="/login" className="text-brand-700 underline dark:text-brand-100">Entrar</Link></p>
     </form>
   );
 }
@@ -53,7 +53,7 @@ export function RequestResetForm() {
       <FormMessage state={state} />
       <Field label="E-mail da conta" name="email" type="email" autoComplete="email" required state={state} />
       <SubmitButton className="w-full">Enviar link</SubmitButton>
-      <p className="text-center text-sm"><Link href="/login" className="text-brand-700 hover:underline dark:text-brand-100">Voltar ao login</Link></p>
+      <p className="text-center text-sm"><Link href="/login" className="text-brand-700 underline dark:text-brand-100">Voltar ao login</Link></p>
     </form>
   );
 }

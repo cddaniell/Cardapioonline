@@ -37,7 +37,7 @@ export default async function TenantStatement({ params, searchParams }: { params
 
   return (
     <>
-      <a href="/admin/faturas" className="mb-3 inline-flex h-10 items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-100"><ArrowLeft className="size-4" aria-hidden />Faturas</a>
+      <a href="/admin/faturas" className="mb-3 inline-flex h-10 items-center gap-1 text-sm font-medium text-brand-700 underline dark:text-brand-100"><ArrowLeft className="size-4" aria-hidden />Faturas</a>
       <PageHeader title={data.name} description={data.billing.profile ? `${describeProfile(data.billing.profile)}${data.billing.status === 'cortesia' ? ' · isento (cortesia)' : ''}` : 'Sem perfil de taxa'} />
       {data.credit > 0 && <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">Crédito pendente: {formatCents(data.credit)} (desconta na próxima fatura).</p>}
       <Card className="space-y-4">

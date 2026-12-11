@@ -15,7 +15,7 @@ export default async function EditComboPage({ params }: { params: Promise<{ id: 
   const d = await comboFormData(id.data).catch(e => { if (e instanceof AppError && e.code === 'nao_encontrado') notFound(); throw e; });
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/dashboard/cardapio" className="text-sm text-brand-700 hover:underline dark:text-brand-200">← Voltar ao cardápio</Link>
+      <Link href="/dashboard/cardapio" className="text-sm text-brand-700 underline dark:text-brand-200">← Voltar ao cardápio</Link>
       <PageHeader title="Editar combo" />
       <ComboForm key={d.combo.id} combo={d.combo} categories={d.categories} candidates={d.candidates} groups={d.groups} canChangePrice={d.canChangePrice} />
     </div>

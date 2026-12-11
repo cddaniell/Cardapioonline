@@ -146,7 +146,7 @@ try {
   ok(!html.includes(storeA.tenant_id), 'página pública não mostra o id interno da loja');
   ok(await c.locator(`meta[property="og:image"]`).getAttribute('content').then(v => !!v && v.includes('/midia/')), 'link compartilhado usa a capa da loja');
   ok(await seen(c.getByTestId('resumo-loja').getByText('a partir de R$ 5,00')), 'resumo da entrega');
-  ok(await c.getByRole('button', { name: /Açaí 1 litro.*esgotado/ }).isVisible(), 'produto esgotado aparece marcado');
+  ok(await c.getByRole('button', { name: /Açaí 1 litro.*Esgotado/ }).isVisible(), 'produto esgotado aparece marcado');
   await shot(c, 'cliente-vitrine');
 
   await c.getByPlaceholder('Buscar no cardápio').fill('agua');

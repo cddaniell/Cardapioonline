@@ -74,7 +74,7 @@ try {
 
   const c = await (await browser.newContext(phone)).newPage();
   await c.goto(`${BASE}/loja/${store.slug}`);
-  ok(await seen(c.getByRole('button', { name: /Refrigerante lata 350 ml, .*esgotado/ })), 'cardápio mostra o refrigerante esgotado');
+  ok(await seen(c.getByRole('button', { name: /Refrigerante lata 350 ml.*Esgotado/ })), 'cardápio mostra o refrigerante esgotado');
 
   console.log('Entrada de mercadoria');
   await a.getByRole('button', { name: 'Entrada' }).click();
@@ -85,7 +85,7 @@ try {
   await a.waitForFunction(id => document.querySelector(`[data-testid="qtd-${id}"]`)?.textContent === '12', soda.id);
   ok(true, 'estoque com 12 depois da entrada');
   await c.reload();
-  ok(await seen(c.getByRole('button', { name: 'Refrigerante lata 350 ml, R$ 6,00' })), 'refrigerante volta ao cardápio sozinho');
+  ok(await seen(c.getByRole('button', { name: /^Refrigerante lata 350 ml(?!.*Esgotado).*R\$\s6,00/ })), 'refrigerante volta ao cardápio sozinho');
   await shot(a, 'entrada');
   console.log('Estoque OK');
 } finally {

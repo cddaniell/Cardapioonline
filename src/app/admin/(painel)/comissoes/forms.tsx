@@ -74,7 +74,7 @@ export function EditToggle({ initial, children }: { initial: ProfileFormValues; 
       <ProfileForm initial={initial} />
       <button type="button" onClick={() => setOpen(false)} className="mt-2 text-sm">Fechar</button>
     </div>
-  ) : <div className="flex flex-wrap items-center gap-3">{children}<button type="button" onClick={() => setOpen(true)} className="text-sm text-brand-700 hover:underline dark:text-brand-100">Editar</button></div>;
+  ) : <div className="flex flex-wrap items-center gap-3">{children}<button type="button" onClick={() => setOpen(true)} className="text-sm text-brand-700 underline dark:text-brand-100">Editar</button></div>;
 }
 
 export function StateButton({ id, op, label, danger }: { id: string; op: 'padrao' | 'ativar' | 'desativar'; label: string; danger?: boolean }) {

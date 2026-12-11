@@ -41,7 +41,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <select id="tenant" name="tenantId" defaultValue={access.tenantId} className="h-9 max-w-52 rounded-lg border-0 bg-stone-100 text-sm dark:bg-stone-800">
                 {memberships.map(m => <option key={m.tenant_id} value={m.tenant_id}>{m.tenant_name}</option>)}
               </select>
-              <button className="text-sm text-brand-700 hover:underline dark:text-brand-100">Trocar</button>
+              <button className="text-sm text-brand-700 underline dark:text-brand-100">Trocar</button>
             </form>
           ) : <p className="truncate font-medium">{access.tenantName}</p>}
           <UserMenu name={user.fullName} email={user.email} accountHref="/dashboard/conta" />
