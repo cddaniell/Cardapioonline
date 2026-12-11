@@ -2,7 +2,8 @@ name: Backup diário do banco
 # Todo dia às 03:17 (Brasília) e quando quiser (botão "Run workflow").
 # Faz o backup criptografado, RESTAURA num banco vazio para provar que a cópia funciona,
 # confere as contagens e guarda o arquivo por 30 dias em "Artifacts".
-# Precisa dos segredos do repositório: BACKUP_DATABASE_URL e BACKUP_PASSPHRASE (ver docs/BACKUP.md).
+# Precisa do segredo BACKUP_PASSPHRASE e de uma origem: BACKUP_DATABASE_URL (banco gerenciado, ex.: Neon)
+# ou a máquina da Oracle (ORACLE_HOST + ORACLE_SSH_KEY, os mesmos da publicação). Ver docs/BACKUP.md e docs/ORACLE.md.
 on:
   schedule:
     - cron: '17 6 * * *'
@@ -28,16 +29,23 @@ jobs:
       DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
       TARGET_DATABASE_URL: postgres://restore:restore@localhost:5432/restore_check
+      ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+      ORACLE_USER: ${{ secrets.ORACLE_USER }}
+      ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+      ORACLE_KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
     steps:
       - uses: actions/checkout@v4
       - name: Conferir segredos
         id: cfg
         run: |
-          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
-            echo "::warning::Backup NÃO feito: configure BACKUP_DATABASE_URL e BACKUP_PASSPHRASE (docs/BACKUP.md)."
-            echo "ok=0" >> "$GITHUB_OUTPUT"
+          # Com a Oracle configurada, ela é a produção (tem prioridade sobre BACKUP_DATABASE_URL).
+          if [ -n "$BACKUP_PASSPHRASE" ] && [ -n "$ORACLE_HOST" ] && [ -n "$ORACLE_SSH_KEY" ]; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"; echo "origem=oracle" >> "$GITHUB_OUTPUT"
+          elif [ -n "$BACKUP_PASSPHRASE" ] && [ -n "$DATABASE_URL" ]; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"; echo "origem=url" >> "$GITHUB_OUTPUT"
           else
-            echo "ok=1" >> "$GITHUB_OUTPUT"
+            echo "::warning::Backup NÃO feito: configure BACKUP_PASSPHRASE e a origem (BACKUP_DATABASE_URL ou os segredos ORACLE_*). Ver docs/BACKUP.md."
+            echo "ok=0" >> "$GITHUB_OUTPUT"
           fi
       - name: Instalar cliente PostgreSQL 17
         if: steps.cfg.outputs.ok == '1'
@@ -46,18 +54,39 @@ jobs:
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y postgresql-client-17
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Acesso SSH à Oracle
+        if: steps.cfg.outputs.origem == 'oracle'
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$ORACLE_SSH_KEY" | tr -d '\r' > ~/.ssh/oracle && chmod 600 ~/.ssh/oracle
+          if [ -n "$ORACLE_KNOWN_HOSTS" ]; then printf '%s\n' "$ORACLE_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else ssh-keyscan -T 30 -t ed25519 "$ORACLE_HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
+          printf 'Host oracle\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/oracle\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' "$ORACLE_HOST" "${ORACLE_USER:-ubuntu}" > ~/.ssh/config
       - name: Fazer backup
         if: steps.cfg.outputs.ok == '1'
         run: |
           arq="backup-$(date -u +%Y-%m-%dT%H%MZ).sql.gz.enc"
           echo "ARQ=$arq" >> "$GITHUB_ENV"
-          scripts/backup.sh "$arq"
+          if [ "${{ steps.cfg.outputs.origem }}" = oracle ]; then
+            # O dump é feito dentro da máquina (o banco não fica exposto na internet) e chega pelo SSH;
+            # a criptografia é feita aqui, com a mesma senha e o mesmo formato de scripts/backup.sh.
+            ssh oracle 'sudo docker exec cardapio-db-1 pg_dump -U postgres --no-owner --no-privileges cardapio' > dump.sql
+            tail -n 5 dump.sql | grep -q 'PostgreSQL database dump complete' || { echo "::error::Dump incompleto"; exit 1; }
+            gzip -9 < dump.sql | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out "$arq"
+            rm -f dump.sql
+          else
+            scripts/backup.sh "$arq"
+          fi
       - name: Testar a restauração
         if: steps.cfg.outputs.ok == '1'
         run: |
           scripts/restore.sh "$ARQ"
           q="SELECT (SELECT count(*) FROM stores)||'/'||(SELECT count(*) FROM orders)||'/'||(SELECT count(*) FROM products)"
-          orig=$(PGOPTIONS='-c app.scope=platform' psql "$DATABASE_URL" -Atc "$q")
+          if [ "${{ steps.cfg.outputs.origem }}" = oracle ]; then
+            orig=$(ssh oracle "sudo docker exec cardapio-db-1 psql -U postgres -d cardapio -Atc \"$q\"")
+          else
+            orig=$(PGOPTIONS='-c app.scope=platform' psql "$DATABASE_URL" -Atc "$q")
+          fi
           rest=$(PGOPTIONS='-c app.scope=platform' psql "$TARGET_DATABASE_URL" -Atc "$q")
           echo "lojas/pedidos/produtos — original: $orig, restaurado: $rest"
           # Pedidos podem entrar entre o backup e a conferência: o restaurado nunca pode ter MAIS que o original.

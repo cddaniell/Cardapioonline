@@ -1,0 +1,70 @@
+# Site + banco + HTTPS numa máquina só (Oracle Cloud grátis). Ver docs/ORACLE.md.
+# Use pelo atalho do servidor: sudo cardapio <comando>  (ex.: sudo cardapio ps, sudo cardapio logs app)
+name: cardapio
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_SUPER_PASSWORD:?falta DB_SUPER_PASSWORD}
+      POSTGRES_DB: postgres
+      APP_DB_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD}
+    command: >-
+      postgres -c shared_buffers=${PG_SHARED_BUFFERS:-1GB} -c effective_cache_size=${PG_CACHE:-3GB}
+      -c work_mem=8MB -c maintenance_work_mem=256MB -c max_connections=100
+      -c log_min_duration_statement=1000
+    shm_size: 256mb
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cardapio"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build:
+      context: ../..
+    image: cardapio-app:atual
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ${CONFIG_DIR:-/opt/cardapio/config}/app.env
+    environment:
+      DATABASE_URL: postgres://cardapio:${DB_PASSWORD}@db:5432/cardapio
+      APP_URL: https://${DOMAIN:?falta DOMAIN}
+      DB_POOL_MAX: "20"
+      NODE_OPTIONS: --max-old-space-size=${NODE_MEMORY_MB:-2048}
+    # Só a própria máquina acessa; quem fala com a internet é o Caddy (HTTPS).
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    # Rede do próprio servidor: portas 80/443 direto, sem passar pelo firewall do Docker.
+    network_mode: host
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      # Fica fora da pasta do código (que é trocada a cada versão); publicar.sh mantém atualizado.
+      - ${CONFIG_DIR:-/opt/cardapio/config}/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  dbdata:
+  caddy_data:
+  caddy_config:

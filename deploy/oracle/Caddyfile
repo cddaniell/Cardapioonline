@@ -1,0 +1,9 @@
+# HTTPS automático (Let's Encrypt) para o domínio em DOMAIN.
+{$DOMAIN} {
+	encode zstd gzip
+	# Durante a troca de versão (alguns segundos) o pedido espera em vez de dar erro.
+	reverse_proxy 127.0.0.1:3000 {
+		lb_try_duration 30s
+		lb_try_interval 500ms
+	}
+}

@@ -13,6 +13,7 @@ GitHub → repositório → *Settings → Secrets and variables → Actions → 
 | Nome | Valor |
 |---|---|
 | `BACKUP_DATABASE_URL` | O endereço do banco de produção (o mesmo `DATABASE_URL` do Render/Neon). |
+| (Oracle) | Com a instalação da Oracle, **não precisa** de `BACKUP_DATABASE_URL` (se existir, é ignorado): o backup usa os segredos `ORACLE_HOST` e `ORACLE_SSH_KEY` (ver [ORACLE.md](ORACLE.md)). Só `BACKUP_PASSPHRASE` é obrigatório. |
 | `BACKUP_PASSPHRASE` | Uma frase longa (16+ caracteres) que só você conhece. **Guarde num lugar seguro**: sem ela o backup não abre. |
 
 Depois: *Actions → Backup diário do banco → Run workflow* para testar na hora. Deve ficar verde e mostrar "original: X, restaurado: X".

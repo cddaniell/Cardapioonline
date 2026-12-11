@@ -5,7 +5,7 @@ import postgres from 'postgres';
 
 const emails = (process.env.SUPERADMIN_EMAILS ?? '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
 const url = process.env.DATABASE_URL;
-if (!emails.length || !url) process.exit(0);
+if (!emails.length || !url || process.env.REDIRECT_TO) process.exit(0);
 
 const sql = postgres(url, { max: 1, onnotice: () => {} });
 try {

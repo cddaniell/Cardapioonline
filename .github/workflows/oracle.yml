@@ -1,0 +1,131 @@
+name: Publicar na Oracle
+# Publica o site na máquina da Oracle Cloud sempre que o CI passa na main, e quando quiser (botão "Run workflow").
+# Na primeira vez também prepara a máquina (Docker, firewall, senhas, backup local). Ver docs/ORACLE.md.
+# Sem os segredos ORACLE_HOST, ORACLE_SSH_KEY e ORACLE_DOMAIN, não faz nada (só avisa).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      migrar_do_render:
+        description: 'Copiar os dados do Render para a Oracle (uma vez só, com o banco da Oracle ainda sem lojas). Escreva MIGRAR para confirmar.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-oracle
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+      ORACLE_USER: ${{ secrets.ORACLE_USER }}
+      ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+      ORACLE_KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+      ORACLE_DOMAIN: ${{ secrets.ORACLE_DOMAIN }}
+    steps:
+      - name: Conferir segredos
+        id: cfg
+        run: |
+          if [ -z "$ORACLE_HOST" ] || [ -z "$ORACLE_SSH_KEY" ] || [ -z "$ORACLE_DOMAIN" ]; then
+            echo "::warning::Oracle NÃO publicada: configure ORACLE_HOST, ORACLE_SSH_KEY e ORACLE_DOMAIN (docs/ORACLE.md)."
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ok == '1'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Acesso SSH à máquina
+        if: steps.cfg.outputs.ok == '1'
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$ORACLE_SSH_KEY" | tr -d '\r' > ~/.ssh/oracle && chmod 600 ~/.ssh/oracle
+          if [ -n "$ORACLE_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$ORACLE_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -T 30 -t ed25519 "$ORACLE_HOST" > ~/.ssh/known_hosts 2>/dev/null
+            echo "::notice::Para mais segurança, crie o segredo ORACLE_KNOWN_HOSTS com esta linha: $(cat ~/.ssh/known_hosts)"
+          fi
+          cat > ~/.ssh/config <<CFG
+          Host oracle
+            HostName $ORACLE_HOST
+            User ${ORACLE_USER:-ubuntu}
+            IdentityFile ~/.ssh/oracle
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          CFG
+          ssh oracle 'echo "conectado em $(hostname) ($(uname -m))"'
+
+      - name: Preparar a máquina (só faz o que falta)
+        if: steps.cfg.outputs.ok == '1'
+        run: ssh oracle 'sudo bash -s' < deploy/oracle/preparar-servidor.sh
+
+      - name: Enviar o código
+        if: steps.cfg.outputs.ok == '1'
+        run: |
+          tar czf - --exclude=./.git --exclude=./node_modules --exclude=./.next . \
+            | ssh oracle 'sudo rm -rf /opt/cardapio/app.novo && sudo install -d /opt/cardapio/app.novo && sudo tar xzf - -C /opt/cardapio/app.novo'
+
+      - name: Configuração do site
+        if: steps.cfg.outputs.ok == '1'
+        env:
+          APP_ENCRYPTION_KEY: ${{ secrets.APP_ENCRYPTION_KEY }}
+          PLATFORM_CLAIM_TOKEN: ${{ secrets.PLATFORM_CLAIM_TOKEN }}
+          SUPERADMIN_EMAILS: ${{ secrets.SUPERADMIN_EMAILS }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          ASAAS_ENV: ${{ secrets.ASAAS_ENV }}
+          ASAAS_PLATFORM_WALLET_ID: ${{ secrets.ASAAS_PLATFORM_WALLET_ID }}
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          S3_PUBLIC_URL: ${{ secrets.S3_PUBLIC_URL }}
+        run: |
+          {
+            echo "DOMAIN=$ORACLE_DOMAIN"
+            echo "NEXT_TELEMETRY_DISABLED=1"
+            if [ -n "$RESEND_API_KEY" ]; then echo "MAIL_DRIVER=resend"; else echo "MAIL_DRIVER=console"; fi
+            for v in APP_ENCRYPTION_KEY PLATFORM_CLAIM_TOKEN SUPERADMIN_EMAILS RESEND_API_KEY MAIL_FROM ASAAS_ENV ASAAS_PLATFORM_WALLET_ID \
+                     S3_ENDPOINT S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_PUBLIC_URL; do
+              val="${!v}"
+              if [ -n "$val" ]; then printf '%s=%s\n' "$v" "$val"; fi
+            done
+          } | ssh oracle 'sudo bash /opt/cardapio/app.novo/deploy/oracle/configurar.sh'
+
+      - name: Compilar e trocar a versão (o site antigo fica no ar até a nova estar pronta)
+        if: steps.cfg.outputs.ok == '1'
+        run: ssh oracle 'sudo bash /opt/cardapio/app.novo/deploy/oracle/publicar.sh'
+
+      - name: Copiar os dados do Render
+        if: steps.cfg.outputs.ok == '1' && github.event_name == 'workflow_dispatch' && inputs.migrar_do_render == 'MIGRAR'
+        env:
+          RENDER_DATABASE_URL: ${{ secrets.RENDER_DATABASE_URL }}
+        run: |
+          if [ -z "$RENDER_DATABASE_URL" ]; then echo "::error::Crie o segredo RENDER_DATABASE_URL (docs/ORACLE.md)."; exit 1; fi
+          printf '%s\n' "$RENDER_DATABASE_URL" | ssh oracle 'sudo bash /opt/cardapio/app/deploy/oracle/migrar-do-render.sh'
+
+      - name: Conferir o site pela internet
+        if: steps.cfg.outputs.ok == '1'
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf --max-time 10 "https://$ORACLE_DOMAIN/api/health"; then echo; echo "Site no ar: https://$ORACLE_DOMAIN"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::O site não respondeu em https://$ORACLE_DOMAIN. Confira as portas 80 e 443 na Oracle e o domínio (docs/ORACLE.md)."
+          ssh oracle 'sudo cardapio ps; sudo cardapio logs --tail 30 caddy' || true
+          exit 1
