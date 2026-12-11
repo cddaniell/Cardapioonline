@@ -100,8 +100,11 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
         <div className="mt-2 space-y-1 border-t border-stone-200 pt-2">
           <p className="flex justify-between"><span>Produtos</span><span>{formatCents(o.subtotalCents)}</span></p>
           {o.fulfillment === 'entrega' && <p className="flex justify-between"><span>Entrega ({o.areaName})</span><span>{o.deliveryFeeCents ? formatCents(o.deliveryFeeCents) : 'grátis'}</span></p>}
+          {o.discountCents > 0 && <p className="flex justify-between text-emerald-800"><span>Desconto</span><span>− {formatCents(o.discountCents)}</span></p>}
+          {o.surchargeCents > 0 && <p className="flex justify-between"><span>Acréscimo</span><span>{formatCents(o.surchargeCents)}</span></p>}
           <p className="flex justify-between text-xl font-bold"><span>Total</span><span>{formatCents(o.totalCents)}</span></p>
         </div>
+        {o.editedAt && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[15px] text-amber-900" data-testid="pedido-alterado">A loja alterou este pedido. Os itens e o total acima já estão atualizados.</p>}
         {pix ? <p className="mt-3 text-stone-700" data-testid="pix-situacao">Pagamento: Pix pelo celular · {PIX_STATUS[pix.status]}{pix.status === 'estornado' ? ' (o valor volta para a sua conta pelo banco)' : ''}.</p> : <p className="mt-3 text-stone-700">Pagamento: {PAYMENT_LABEL[o.paymentMethod]}{o.paymentMethod === 'dinheiro' && o.changeForCents ? ` (troco para ${formatCents(o.changeForCents)})` : ''}, na {o.fulfillment === 'entrega' ? 'entrega' : 'retirada'}.</p>}
         <p className="text-stone-700">{o.fulfillment === 'entrega' ? `Entrega em ${o.street}, ${o.streetNumber}${o.complement ? ` – ${o.complement}` : ''} – ${o.areaName}.` : 'Retirada na loja.'}</p>
       </section>

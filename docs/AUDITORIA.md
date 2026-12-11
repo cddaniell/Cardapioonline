@@ -63,7 +63,7 @@ Nenhuma falha crítica de segurança encontrada (isolamento, permissões, preço
 ### P1 — alto
 | # | Problema | Impacto | Plano |
 |---|---|---|---|
-| P1-1 | Pedido não pode ser editado (só status/cancelar) | atendente cancela e refaz pedido; erro de cobrança | **próxima entrega**: editar itens, quantidades, observações, entrega/endereço/taxa, pagamento, desconto/acréscimo, com histórico (quem, quando, antes/depois), versão contra edição simultânea, estoque e cozinha atualizados; pedido pago por Pix não muda de valor sem operação financeira |
+| P1-1 | Pedido não pode ser editado (só status/cancelar) | atendente cancela e refaz pedido; erro de cobrança | **feito (0.22.0)**: itens, quantidades, observações, itens novos, endereço, taxa, pagamento/troco, desconto/acréscimo com motivo, cliente; histórico (quem, quando, total antes/depois); versão contra edição simultânea; estoque acompanha; Pix pago trava o valor. Falta: trocar entrega↔retirada e bairro, e destacar a alteração na tela da cozinha (vem com o KDS, P1-5) |
 | P1-2 | Sem caixa (abertura, sangria, suprimento, fechamento com conferência) | dinheiro sem controle | planejado |
 | P1-3 | Sem modo offline nem PWA | internet cai = PDV para | planejado: PWA + fila persistente (IndexedDB) com idempotência para venda de balcão e mudança de status; indicador "salvo neste aparelho / sincronizando" |
 | P1-4 | Site grátis dorme (~1 min na primeira visita) | cliente desiste | `/api/ping` + cron-job.org (feito no código; **você configura**) ou Render Starter |
@@ -107,7 +107,7 @@ Nenhuma falha crítica de segurança encontrada (isolamento, permissões, preço
 4. Resend (e-mail), Asaas (Pix) e Meta (WhatsApp) por loja, quando forem usar.
 
 ## 7. Ordem das próximas entregas
-1. Edição de pedidos (P1-1).
+1. ~~Edição de pedidos (P1-1)~~ — feito em 0.22.0.
 2. Caixa (P1-2).
 3. PWA + fila offline do PDV (P1-3).
 4. Cozinha/KDS (P1-5).

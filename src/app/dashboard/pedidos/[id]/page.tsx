@@ -18,6 +18,9 @@ import { isFinal, isStale, nextStatuses, ORDER_STATUS, PAYMENT_LABEL, STALE_MINU
 import { formatPhone, whatsappLink } from '@/lib/text';
 import { CancelForm, NotifyCustomer, RefundPixForm, StatusButton } from '../ui';
 import { orderPix, PIX_STATUS } from '@/server/payments/pix';
+import { editBlock, listChanges } from '@/server/orders/edit';
+import { loadStoreForStaff } from '@/server/storefront/service';
+import { AddItems, AddressForm, CustomerForm, ItemNote, ItemQty, PaymentForm, ValuesForm } from './edit';
 
 export const metadata: Metadata = { title: 'Pedido' };
 export const dynamic = 'force-dynamic';
@@ -29,12 +32,22 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   }
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
-  const { store, o, pix } = await withTenant(access.tenantId, async tx => {
+  const { store, o, pix, changes, menu } = await withTenant(access.tenantId, async tx => {
     const store = await orders.storeForOrders(tx);
     const o = await orders.loadStoreOrder(tx, store.id, id.data);
-    return { store, o, pix: o ? await orderPix(tx, o.id) : null };
+    const canItems = !!o && can(access, 'pedidos.criar') && !editBlock(o);
+    return {
+      store, o, pix: o ? await orderPix(tx, o.id) : null, changes: o ? await listChanges(tx, store.id, o.id) : [],
+      menu: canItems ? await loadStoreForStaff(tx, store.id) : null,
+    };
   });
   if (!o) notFound();
+  // Edição: quem pode o quê (o servidor confere de novo em cada ação).
+  const block = editBlock(o);
+  const pixPaid = pix?.status === 'pago';
+  const editItems = !block && can(access, 'pedidos.criar');
+  const editValues = !block && can(access, 'descontos.aplicar') && !pixPaid;
+  const editOther = !block && can(access, 'pedidos.atualizar_status');
 
   const now = new Date();
   const tz = store.timezone;
@@ -67,20 +80,54 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <h2 className="text-lg font-semibold">Itens</h2>
             <ul className="mt-2 divide-y divide-stone-200 dark:divide-stone-800">
               {o.items.map((i, k) => (
-                <li key={k} className="py-3">
+                <li key={i.id ?? k} className="py-3" data-testid="item-pedido">
                   <p className="flex justify-between gap-3 text-lg"><span><strong>{i.quantity}x</strong> {i.name}{i.sizeName ? ` (${i.sizeName})` : ''}</span><span className="shrink-0 tabular-nums">{formatCents(i.lineTotalCents)}</span></p>
                   {i.options.map((op, j) => <p key={j} className="pl-6 text-stone-700 dark:text-stone-300">+ {op.optionName}{op.priceCents ? ` (${formatCents(op.priceCents)})` : ''}</p>)}
                   {i.notes && <p className="mt-1 pl-6 font-medium text-amber-800 dark:text-amber-300">Obs.: {i.notes}</p>}
+                  {editItems && <>
+                    {!pixPaid && <ItemQty id={o.id} version={o.version} itemId={i.id} quantity={i.quantity} name={i.name} />}
+                    <ItemNote id={o.id} version={o.version} itemId={i.id} notes={i.notes} />
+                  </>}
                 </li>
               ))}
             </ul>
             <div className="mt-2 space-y-1 border-t border-stone-200 pt-3 dark:border-stone-800">
               <p className="flex justify-between"><span>Produtos</span><span className="tabular-nums">{formatCents(o.subtotalCents)}</span></p>
               {o.fulfillment === 'entrega' && <p className="flex justify-between"><span>Entrega ({o.areaName})</span><span className="tabular-nums">{o.deliveryFeeCents ? formatCents(o.deliveryFeeCents) : 'grátis'}</span></p>}
-              <p className="flex justify-between text-xl font-bold"><span>Total</span><span className="tabular-nums">{formatCents(o.totalCents)}</span></p>
+              {o.discountCents > 0 && <p className="flex justify-between text-emerald-800 dark:text-emerald-300"><span>Desconto</span><span className="tabular-nums">− {formatCents(o.discountCents)}</span></p>}
+              {o.surchargeCents > 0 && <p className="flex justify-between"><span>Acréscimo</span><span className="tabular-nums">{formatCents(o.surchargeCents)}</span></p>}
+              <p className="flex justify-between text-xl font-bold"><span>Total</span><span className="tabular-nums" data-testid="total-pedido">{formatCents(o.totalCents)}</span></p>
             </div>
             {o.notes && <p className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-amber-900 dark:bg-amber-950 dark:text-amber-200"><strong>Observações do cliente:</strong> {o.notes}</p>}
           </Card>
+
+          {(editItems || editValues || editOther) && (
+            <Card className="space-y-3" data-testid="editar-pedido">
+              <h2 className="text-lg font-semibold">Alterar pedido</h2>
+              {pixPaid && <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">Pago por Pix: o valor e a forma de pagamento ficam travados. Para trocar itens, cancele (o Pix volta ao cliente) e faça um pedido novo.</p>}
+              {editItems && !pixPaid && menu && <Section title="Adicionar itens"><AddItems id={o.id} version={o.version} store={menu} /></Section>}
+              {editValues && <Section title="Desconto, acréscimo e taxa"><ValuesForm id={o.id} version={o.version} discountCents={o.discountCents} surchargeCents={o.surchargeCents} deliveryFeeCents={o.deliveryFeeCents} delivery={o.fulfillment === 'entrega'} /></Section>}
+              {editOther && !pixPaid && <Section title="Forma de pagamento"><PaymentForm id={o.id} version={o.version} payment={o.paymentMethod} changeForCents={o.changeForCents} /></Section>}
+              {editOther && o.fulfillment === 'entrega' && <Section title="Endereço de entrega"><AddressForm id={o.id} version={o.version} street={o.street ?? ''} streetNumber={o.streetNumber ?? ''} complement={o.complement} reference={o.reference} /></Section>}
+              {editOther && <Section title="Cliente e observação"><CustomerForm id={o.id} version={o.version} name={o.customerName} phone={o.customerPhone} notes={o.notes} /></Section>}
+            </Card>
+          )}
+          {block && !o.tabOpen && o.status !== 'aguardando_pagamento' && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="sem-edicao">{block}</p>}
+
+          {changes.length > 0 && (
+            <Card>
+              <h2 className="text-lg font-semibold">Alterações</h2>
+              <ol className="mt-2 space-y-2 text-sm" data-testid="alteracoes">
+                {changes.map(c => (
+                  <li key={c.version}>
+                    <span className="tabular-nums text-stone-500">{formatTime(c.at, tz)}</span> <span className="font-medium">{c.summary}</span>{' '}
+                    <span className="text-stone-600 dark:text-stone-400">{c.by ? `por ${c.by}` : ''}{c.beforeCents !== c.afterCents ? ` · total ${formatCents(c.beforeCents)} → ${formatCents(c.afterCents)}` : ''}</span>
+                    {c.reason && <span className="block pl-12 text-stone-600 dark:text-stone-400">Motivo: {c.reason}</span>}
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
 
           <Card>
             <h2 className="text-lg font-semibold">Histórico</h2>
@@ -149,5 +196,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </div>
       </div>
     </>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="rounded-xl ring-1 ring-stone-200 dark:ring-stone-800">
+      <summary className="cursor-pointer px-4 py-3 font-medium">{title}</summary>
+      <div className="px-4 pb-4">{children}</div>
+    </details>
   );
 }

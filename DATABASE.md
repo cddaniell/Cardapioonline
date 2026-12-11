@@ -194,6 +194,11 @@ erDiagram
 - `whatsapp_messages`: recebidas e enviadas (texto até 1000 caracteres), `wamid` único para ignorar aviso repetido. Apagadas após 90 dias; conversas paradas também.
 - RLS ligado e forçado nas três, FKs compostas com a loja.
 
+### Edição de pedidos (migration 0021)
+
+- `orders`: `discount_cents`, `surcharge_cents` (≥ 0), `version` (sobe a cada edição; a tela manda a versão vista e o servidor recusa se mudou) e `edited_at`. A checagem antiga `orders_check` foi trocada por `orders_total_confere`: `total = subtotal + entrega − desconto + acréscimo` e `total ≥ 0`.
+- `order_changes`: uma linha por edição (`version` única por pedido, `kind` itens/valores/pagamento/entrega/cliente, resumo sem dados pessoais, motivo, total antes e depois, quem fez). RLS ligado e forçado, FKs compostas com loja e pedido, índice por pedido.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid
