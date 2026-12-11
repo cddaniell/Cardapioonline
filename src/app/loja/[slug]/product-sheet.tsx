@@ -43,6 +43,8 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
 
   function add() {
     setTried(true);
+    const missing = product.groups.find(g => options.filter(o => o.groupId === g.id).length < g.min);
+    if (missing) document.getElementById(`grupo-${missing.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (!priced.ok || !canOrder) return;
     onAdd({ ...sel, notes: notes.trim() });
   }
@@ -103,8 +105,15 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
         const count = options.filter(o => o.groupId === g.id).length;
         const missing = tried && count < g.min;
         return (
-          <fieldset key={g.id}>
-            <legend className="font-bold">{g.name}</legend>
+          <fieldset key={g.id} id={`grupo-${g.id}`}>
+            <legend className="flex w-full items-center justify-between gap-3">
+              <span className="font-bold">{g.name}</span>
+              {g.min > 0 && count >= g.min
+                ? <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-sm font-semibold text-emerald-800"><Check className="size-4" aria-hidden />Pronto</span>
+                : g.min > 0
+                  ? <span className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold ${missing ? 'bg-red-100 text-red-800' : 'bg-stone-800 text-white'}`}>Obrigatório</span>
+                  : <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-sm font-medium text-stone-700">Opcional</span>}
+            </legend>
             <p className={`text-sm ${missing ? 'font-semibold text-red-700' : 'text-stone-600'}`}>{missing ? `Escolha ${g.min === 1 ? 'uma opção' : `pelo menos ${g.min}`}` : choiceLabel(g.min, g.max)}{g.max > 1 ? ` · ${count} de ${g.max}` : ''}</p>
             <div className={`mt-2 divide-y divide-stone-200 overflow-hidden rounded-xl ring-1 ${missing ? 'ring-red-400' : 'ring-stone-200'}`}>
               {g.items.map(i => {
@@ -129,6 +138,7 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
             <span className="font-bold">Alguma observação?</span>
             <textarea value={notes} onChange={e => setNotes(e.target.value)} maxLength={140} rows={2} placeholder="Ex.: sem cebola"
               className="mt-2 block w-full rounded-xl border-0 px-4 py-3 text-[17px] ring-1 ring-stone-300 focus:ring-2 focus:ring-[var(--loja-destaque)]" />
+            <span className="mt-1 block text-sm text-stone-500">Para tirar ou trocar algo. Itens que custam a mais, escolha nas opções acima.</span>
           </label>
           <div className="flex items-center justify-between gap-4">
             <span className="font-bold">Quantidade</span>

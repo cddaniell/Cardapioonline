@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.16.0] — 2026-12-11 — Cardápio do cliente com cara nova, avisos e dicas
+
+### Adicionado
+- Vitrine com cabeçalho novo (capa com degradê, logo maior), situação da loja com sinal verde/amarelo e resumo em blocos: entrega, retirada, pagamento e pedido mínimo.
+- Botão **+** nos produtos simples (sem tamanho nem escolha): vai direto para o carrinho. O cartão mostra "N no carrinho".
+- Menu de categorias acompanha a rolagem e marca a categoria atual; contagem de itens por categoria; aviso de itens em promoção; destaques com foto ou ilustração e etiqueta de desconto.
+- Dica "Como pedir" na primeira visita (some sozinha depois do primeiro item ou ao fechar).
+- Loja fechada ou pausada: aviso de que dá para olhar o cardápio e quando volta.
+- Horários: "24 horas", "Todos os dias" quando iguais e o dia de hoje em destaque.
+- Tela do produto: etiquetas "Obrigatório", "Opcional" e "Pronto" em cada etapa; ao tentar adicionar sem escolher, a tela rola até a etapa que falta.
+- Checkout: aviso de quanto falta para o pedido mínimo, dica do ponto de referência e lembrete de conferir antes de enviar.
+- Painel do cardápio: "Dicas para vender mais" (produtos esgotados, categoria oculta com produtos, sem foto, sem descrição, sem destaque, sem combo, sem adicionais).
+- Testes: unitário `tests/unit/dicas-cardapio.test.ts`; E2E da vitrine com o botão + e a dica.
+
 ## [0.15.0] — 2026-12-11 — Zonas de entrega desenhadas no mapa
 
 ### Adicionado

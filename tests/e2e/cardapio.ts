@@ -98,7 +98,8 @@ try {
   console.log('Loja A cadastra o cardápio pelo celular');
   await signupWithStore(a, 'cardapio-a');
   await a.goto(`${BASE}/dashboard/cardapio`);
-  ok(await a.getByText('Refrigerante lata 350 ml').isVisible(), 'loja nova já vem com o cardápio inicial');
+  ok(await a.getByText('Refrigerante lata 350 ml', { exact: true }).isVisible(), 'loja nova já vem com o cardápio inicial');
+  ok(await a.getByTestId('dicas-cardapio').getByText(/sem foto/).isVisible(), 'painel dá dicas para melhorar o cardápio');
   // Este teste monta o cardápio do zero: apaga o inicial e confere a orientação do cardápio vazio.
   await platform(async tx => {
     const [s] = await tx`SELECT id FROM stores WHERE name = ${`Lanchonete cardapio-a ${run}`}`;
@@ -156,12 +157,12 @@ try {
   ok(true, 'esgotado com um toque, direto na lista');
   await xb.getByRole('button', { name: 'Duplicar' }).click();
   await a.getByText('Produto duplicado.').waitFor();
-  ok(await a.getByText('X-Burguer (cópia)').waitFor().then(() => true, () => false), 'duplicar produto');
+  ok(await a.getByText('X-Burguer (cópia)', { exact: true }).waitFor().then(() => true, () => false), 'duplicar produto');
   a.once('dialog', d => d.accept());
   await a.getByRole('listitem').filter({ hasText: 'X-Burguer (cópia)' }).getByRole('button', { name: 'Arquivar' }).click();
   await a.getByText('Produto arquivado.').waitFor();
   await a.goto(`${BASE}/dashboard/cardapio?ver=arquivados`);
-  ok(await a.getByText('X-Burguer (cópia)').waitFor().then(() => true, () => false), 'arquivado em vez de apagado');
+  ok(await a.getByText('X-Burguer (cópia)', { exact: true }).waitFor().then(() => true, () => false), 'arquivado em vez de apagado');
   await a.getByRole('button', { name: 'Restaurar produto' }).click();
   await a.getByText('Produto restaurado.').waitFor();
   ok(true, 'produto restaurado');

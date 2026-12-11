@@ -1,7 +1,10 @@
 'use client';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Bike, Clock, AtSign, CreditCard, MapPin, MessageCircle, Search, ShieldCheck, ShoppingBag, Store, X } from 'lucide-react';
+import {
+  AtSign, Bike, Check, ChevronRight, Clock, CreditCard, Info, Lightbulb, MapPin, MessageCircle, Plus, Search, ShieldCheck,
+  ShoppingBag, Sparkles, Star, Store, UtensilsCrossed, X,
+} from 'lucide-react';
 import type { PublicCategory, PublicProduct, PublicStore } from '@/server/storefront/service';
 import { priceSelection } from '@/lib/cart';
 import { ProductSheet } from './product-sheet';
@@ -13,6 +16,7 @@ import { WEEKDAYS } from '@/lib/hours';
 /**
  * Vitrine do cliente: letras grandes, botões de pelo menos 44 px, uma coluna no celular.
  * Pensada para quem tem pouca intimidade com o celular: sem menus escondidos, tudo à vista.
+ * Produto simples (sem tamanho nem escolha) entra no carrinho com um toque no "+".
  */
 type Colors = { primary: string; onPrimary: string; accent: string; header: string; onHeader: string };
 type Status = { kind: 'aberta' | 'fechada' | 'pausada'; title: string; detail: string } | null;
@@ -20,14 +24,25 @@ type Status = { kind: 'aberta' | 'fechada' | 'pausada'; title: string; detail: s
 const priceLabel = (p: PublicProduct) => p.sizes.length
   ? `a partir de ${formatCents(Math.min(...p.sizes.map(s => s.priceCents)))}`
   : formatCents(p.priceCents);
+const discount = (p: PublicProduct) => p.compareAtCents ? Math.round((1 - p.priceCents / p.compareAtCents) * 100) : 0;
+/** Sem tamanho, sem escolha e sem meio a meio: dá para pôr no carrinho direto. */
+const isSimple = (p: PublicProduct, c: PublicCategory) => p.available && !p.sizes.length && !p.groups.length && !(c.kind === 'pizza' && c.maxFlavors > 1);
+const TIP_KEY = 'dica-como-pedir:v1';
 
 export function Vitrine({ store, colors, status }: { store: PublicStore; colors: Colors; status: Status }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<{ product: PublicProduct; category: PublicCategory } | null>(null);
   const [added, setAdded] = useState<string | null>(null);
+  const [active, setActive] = useState<string | null>(store.categories[0]?.id ?? null);
+  const [showTip, setShowTip] = useState(false);
   const cart = useCart(store.slug);
   const cartCount = cart.lines.reduce((n, l) => n + l.quantity, 0);
   const cartTotal = cart.lines.reduce((n, l) => { const r = priceSelection(store, l); return n + (r.ok ? r.value.lineCents : 0); }, 0);
+  const inCart = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const l of cart.lines) m.set(l.productId, (m.get(l.productId) ?? 0) + l.quantity);
+    return m;
+  }, [cart.lines]);
   // Sem horário cadastrado (status null) a loja recebe pedidos; fechada ou pausada, não.
   const canOrder = !store.preview && !store.demo && (!status || status.kind === 'aberta');
   const closedReason = store.preview ? 'Prévia: os pedidos começam quando o cardápio for publicado.'
@@ -35,6 +50,8 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
     : status?.kind === 'pausada' ? 'A loja pausou os pedidos agora. Tente daqui a pouco.'
     : status?.kind === 'fechada' ? `A loja está fechada agora. ${status.detail}.` : null;
   const dialog = useRef<HTMLDialogElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const style = { '--loja': colors.primary, '--loja-texto': colors.onPrimary, '--loja-destaque': colors.accent } as React.CSSProperties;
 
   const term = fold(q);
@@ -42,16 +59,52 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
     ? store.categories.map(c => ({ ...c, products: c.products.filter(p => fold(`${p.name} ${p.description}`).includes(term) || fold(c.name).includes(term)) })).filter(c => c.products.length)
     : store.categories, [store.categories, term]);
   const featured = term ? [] : store.categories.flatMap(c => c.products.filter(p => p.featured && p.available));
-  const minFee = store.areas.length ? Math.min(...store.areas.map(a => a.feeCents)) : null;
+  const promos = store.categories.flatMap(c => c.products).filter(p => p.available && p.compareAtCents).length;
+  const fees = store.areas.map(a => a.feeCents);
+  const minFee = fees.length ? Math.min(...fees) : null;
   const etas = store.areas.map(a => a.etaMinutes);
+  const minOrders = store.areas.map(a => a.minOrderCents);
+  const minOrder = minOrders.length && minOrders.every(m => m > 0) ? Math.min(...minOrders) : 0;
+  const pays = [store.payments.pix && 'Pix', store.payments.card && 'Cartão', store.payments.cash && 'Dinheiro'].filter(Boolean) as string[];
+
+  // Dica de "como pedir" só na primeira visita; some quando a pessoa fecha ou põe algo no carrinho.
+  useEffect(() => { try { if (!localStorage.getItem(TIP_KEY)) setShowTip(true); } catch { /* sem armazenamento: sem dica */ } }, []);
+  function hideTip() { setShowTip(false); try { localStorage.setItem(TIP_KEY, '1'); } catch { /* ignora */ } }
+
+  // Categoria em destaque no menu acompanha a rolagem.
+  useEffect(() => {
+    if (term) return;
+    const els = store.categories.map(c => document.getElementById(`cat-${c.id}`)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver(entries => {
+      const top = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (top) setActive(top.target.id.slice(4));
+    }, { rootMargin: '-160px 0px -55% 0px' });
+    els.forEach(e => io.observe(e));
+    return () => io.disconnect();
+  }, [store.categories, term]);
+  useEffect(() => {
+    const chip = nav.current?.querySelector<HTMLElement>(`[data-cat="${active}"]`);
+    if (chip && nav.current) nav.current.scrollTo({ left: chip.offsetLeft - 16, behavior: 'smooth' });
+  }, [active]);
 
   function show(p: PublicProduct) {
     const category = store.categories.find(c => c.products.some(x => x.id === p.id))!;
     setOpen({ product: p, category }); dialog.current?.showModal();
   }
   function hide() { dialog.current?.close(); }
+  function toast(msg: string) {
+    setAdded(msg); clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setAdded(null), 2500);
+  }
+  function quickAdd(p: PublicProduct) {
+    if (!canOrder) return show(p);
+    cart.add({ productId: p.id, sizeId: null, options: [], quantity: 1, notes: '' });
+    hideTip(); toast(`${p.name} foi para o carrinho.`);
+  }
 
-  const statusTone = status?.kind === 'aberta' ? 'bg-emerald-600 text-white' : status?.kind === 'pausada' ? 'bg-amber-400 text-stone-950' : 'bg-stone-800 text-white';
+  const dot = status?.kind === 'aberta' ? 'bg-emerald-500' : status?.kind === 'pausada' ? 'bg-amber-400' : 'bg-stone-400';
+  const statusBox = status?.kind === 'aberta' ? 'bg-emerald-50 text-emerald-950 ring-emerald-200'
+    : status?.kind === 'pausada' ? 'bg-amber-50 text-amber-950 ring-amber-300' : 'bg-stone-100 text-stone-900 ring-stone-300';
 
   return (
     <div style={style} className="min-h-dvh bg-stone-50 text-[17px] text-stone-900">
@@ -61,37 +114,59 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
       <header style={{ background: colors.header, color: colors.onHeader }}>
         <div className="relative mx-auto max-w-3xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={store.coverUrl ?? '/img/ilustracoes/capa-padrao.webp'} alt="" className="aspect-[8/3] w-full object-cover sm:rounded-b-2xl" />
+          <img src={store.coverUrl ?? '/img/ilustracoes/capa-padrao.webp'} alt="" className="aspect-[8/3] w-full object-cover sm:rounded-b-3xl" />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/45 to-transparent sm:rounded-b-3xl" />
         </div>
         <div className="mx-auto flex max-w-3xl items-end gap-4 px-4 pb-5">
-          <div className="-mt-10 size-20 shrink-0 overflow-hidden rounded-2xl bg-white shadow-lg ring-4 ring-white">
+          <div className="-mt-12 size-24 shrink-0 overflow-hidden rounded-3xl bg-white shadow-xl ring-4 ring-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {store.logoUrl ? <img src={store.logoUrl} alt={`Logo ${store.name}`} className="size-full object-cover" />
-              : <span aria-hidden style={{ background: colors.primary, color: colors.onPrimary }} className="grid size-full place-items-center text-3xl font-bold">{store.name[0]}</span>}
+              : <span aria-hidden style={{ background: colors.primary, color: colors.onPrimary }} className="grid size-full place-items-center text-4xl font-bold">{store.name[0]}</span>}
           </div>
           <div className="min-w-0 pt-3">
-            <h1 className="text-2xl font-bold leading-tight">{store.name}</h1>
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{store.name}</h1>
             <p className="opacity-85">{store.segment}{store.city ? ` · ${store.city}` : ''}</p>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 pb-28">
+      <main className="mx-auto max-w-3xl px-4 pb-32">
         {status && (
-          <div role="status" data-testid="situacao-loja" className={`mt-4 flex items-center gap-3 rounded-2xl px-4 py-3 ${statusTone}`}>
-            <Clock className="size-6 shrink-0" aria-hidden />
-            <div><p className="text-lg font-bold">{status.title}</p><p className="text-sm opacity-90">{status.detail}</p></div>
+          <div role="status" data-testid="situacao-loja" className={`mt-4 flex items-center gap-3 rounded-2xl px-4 py-3 ring-1 ${statusBox}`}>
+            <span aria-hidden className="relative flex size-3.5 shrink-0">
+              {status.kind === 'aberta' && <span className={`absolute inline-flex size-full animate-ping rounded-full opacity-60 ${dot}`} />}
+              <span className={`relative inline-flex size-3.5 rounded-full ${dot}`} />
+            </span>
+            <div className="min-w-0"><p className="text-lg font-bold leading-tight">{status.title}</p><p className="text-[15px] opacity-80">{status.detail}</p></div>
           </div>
         )}
+        {status && status.kind !== 'aberta' && !store.preview && !store.demo && (
+          <p className="mt-2 flex gap-2 px-1 text-[15px] text-stone-600"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />Pode olhar o cardápio à vontade. Os pedidos voltam assim que a loja abrir.</p>
+        )}
 
-        <ul className="mt-4 flex flex-wrap gap-2 text-sm">
+        <ul data-testid="resumo-loja" className="mt-4 grid grid-cols-2 gap-2 text-[15px] sm:grid-cols-4">
           {store.delivery && store.areas.length > 0 && (
-            <li className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 ring-1 ring-stone-200"><Bike className="size-4" aria-hidden />
-              Entrega {minFee === 0 ? (store.deliveryMode === 'mapa' ? 'grátis em algumas zonas' : 'grátis em alguns bairros') : `a partir de ${formatCents(minFee!)}`} · {Math.min(...etas)}–{Math.max(...etas)} min</li>
+            <InfoTile icon={<Bike className="size-5" aria-hidden />} title="Entrega"
+              text={minFee === 0 ? (store.deliveryMode === 'mapa' ? 'Grátis em algumas zonas' : 'Grátis em alguns bairros') : `a partir de ${formatCents(minFee!)}`}
+              sub={`${Math.min(...etas)}–${Math.max(...etas)} min`} />
           )}
-          {store.pickup && <li className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 ring-1 ring-stone-200"><ShoppingBag className="size-4" aria-hidden />Retirada em {store.pickupEta} min</li>}
+          {store.pickup && <InfoTile icon={<ShoppingBag className="size-5" aria-hidden />} title="Retirada" text="Sem taxa" sub={`pronto em ${store.pickupEta} min`} />}
+          {pays.length > 0 && <InfoTile icon={<CreditCard className="size-5" aria-hidden />} title="Pagamento" text={pays.join(', ')} sub={store.pixOnline ? 'ou Pix pelo celular' : 'na entrega ou retirada'} />}
+          {minOrder > 0 && <InfoTile icon={<ShoppingBag className="size-5" aria-hidden />} title="Pedido mínimo" text={formatCents(minOrder)} sub="para entrega" />}
         </ul>
-        {store.description && <p className="mt-3 text-stone-700">{store.description}</p>}
+        {store.description && <p className="mt-4 text-stone-700">{store.description}</p>}
+
+        {showTip && canOrder && store.categories.length > 0 && (
+          <aside data-testid="dica-como-pedir" aria-labelledby="como-pedir" className="relative mt-4 rounded-2xl bg-white p-4 pr-14 shadow-sm ring-1 ring-stone-200">
+            <p id="como-pedir" className="flex items-center gap-2 font-bold"><Lightbulb className="size-5 text-amber-500" aria-hidden />Como pedir</p>
+            <ol className="mt-2 space-y-1 text-[15px] text-stone-700">
+              <li><b>1.</b> Toque no produto para ver os detalhes e escolher. No <b>+</b> ele vai direto para o carrinho.</li>
+              <li><b>2.</b> Toque em <b>Ver carrinho</b>, lá embaixo, e confira.</li>
+              <li><b>3.</b> Diga como quer receber e pagar e envie. Você acompanha o pedido pela tela.</li>
+            </ol>
+            <button onClick={hideTip} aria-label="Fechar dica" className="absolute right-2 top-2 grid size-11 place-items-center rounded-full text-stone-500 hover:bg-stone-100"><X className="size-5" aria-hidden /></button>
+          </aside>
+        )}
 
         {store.categories.length > 0 ? (
           <>
@@ -100,26 +175,41 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
                 <span className="sr-only">Buscar no cardápio</span>
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-stone-500" aria-hidden />
                 <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar no cardápio"
-                  className="h-12 w-full rounded-xl border-0 bg-white pl-11 pr-4 text-[17px] ring-1 ring-stone-300 focus:ring-2 focus:ring-[var(--loja-destaque)]" />
+                  className="h-12 w-full rounded-xl border-0 bg-white pl-11 pr-4 text-[17px] shadow-sm ring-1 ring-stone-300 focus:ring-2 focus:ring-[var(--loja-destaque)]" />
               </label>
               {!term && (
-                <nav aria-label="Categorias" className="mt-2 flex gap-2 overflow-x-auto pb-1">
-                  {store.categories.map(c => (
-                    <a key={c.id} href={`#cat-${c.id}`} className="flex h-11 shrink-0 items-center rounded-full bg-white px-4 font-medium ring-1 ring-stone-300 hover:ring-[var(--loja-destaque)]">{c.name}</a>
-                  ))}
+                <nav ref={nav} aria-label="Categorias" className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+                  {store.categories.map(c => {
+                    const on = active === c.id;
+                    return (
+                      <a key={c.id} href={`#cat-${c.id}`} data-cat={c.id} aria-current={on ? 'true' : undefined}
+                        style={on ? { background: colors.primary, color: colors.onPrimary } : undefined}
+                        className={`flex h-11 shrink-0 items-center rounded-full px-4 font-medium transition ${on ? 'shadow-sm' : 'bg-white ring-1 ring-stone-300 hover:ring-[var(--loja-destaque)]'}`}>{c.name}</a>
+                    );
+                  })}
                 </nav>
               )}
             </div>
 
+            {!term && promos > 0 && (
+              <p className="mt-3 flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-[15px] font-medium text-emerald-900 ring-1 ring-emerald-200">
+                <Sparkles className="size-5 shrink-0" aria-hidden />{promos === 1 ? '1 item está em promoção' : `${promos} itens estão em promoção`}. Procure a etiqueta verde.
+              </p>
+            )}
+
             {featured.length > 0 && (
-              <section aria-labelledby="destaques" className="mt-4">
-                <h2 id="destaques" className="text-xl font-bold">Destaques</h2>
-                <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
+              <section aria-labelledby="destaques" className="mt-5">
+                <h2 id="destaques" className="flex items-center gap-2 text-xl font-bold"><Star className="size-5 fill-amber-400 text-amber-400" aria-hidden />Destaques da casa</h2>
+                <div className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
                   {featured.map(p => (
-                    <button key={p.id} onClick={() => show(p)} className="w-40 shrink-0 overflow-hidden rounded-2xl bg-white text-left shadow-sm ring-1 ring-stone-200">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {p.imageUrl && <img src={p.imageUrl} alt="" className="aspect-square w-full object-cover" />}
-                      <span className="block p-3"><span className="line-clamp-2 font-semibold">{p.name}</span><span className="mt-1 block font-bold text-[var(--loja-destaque)]">{priceLabel(p)}{p.compareAtCents && <s className="ml-2 text-sm font-normal text-stone-500">{formatCents(p.compareAtCents)}</s>}</span></span>
+                    <button key={p.id} onClick={() => show(p)} className="w-44 shrink-0 snap-start overflow-hidden rounded-2xl bg-white text-left shadow-sm ring-1 ring-stone-200 transition active:scale-[.98]">
+                      <span className="relative block">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {p.imageUrl ? <img src={p.imageUrl} alt="" className="aspect-[4/3] w-full object-cover" />
+                          : <Placeholder className="aspect-[4/3] w-full" />}
+                        {discount(p) > 0 && <span className="absolute left-2 top-2 rounded-full bg-emerald-600 px-2 py-0.5 text-sm font-bold text-white">-{discount(p)}%</span>}
+                      </span>
+                      <span className="block p-3"><span className="line-clamp-2 font-semibold leading-snug">{p.name}</span><span className="mt-1 block font-bold text-[var(--loja-destaque)]">{priceLabel(p)}{p.compareAtCents && <s className="ml-2 text-sm font-normal text-stone-500">{formatCents(p.compareAtCents)}</s>}</span></span>
                     </button>
                   ))}
                 </div>
@@ -127,47 +217,74 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
             )}
 
             {term && categories.length === 0 && (
-              <div className="mt-8 text-center">
-                <p className="text-lg font-semibold">Nada encontrado para “{q}”.</p>
-                <button onClick={() => setQ('')} className="mt-3 h-12 rounded-xl bg-white px-5 font-medium ring-1 ring-stone-300">Limpar busca</button>
+              <div className="mt-8 rounded-2xl bg-white p-6 text-center ring-1 ring-stone-200">
+                <Search className="mx-auto size-8 text-stone-400" aria-hidden />
+                <p className="mt-2 text-lg font-semibold">Nada encontrado para “{q}”.</p>
+                <p className="mt-1 text-stone-600">Tente uma palavra mais curta, como “coca” ou “bacon”.</p>
+                <button onClick={() => setQ('')} className="mt-4 h-12 rounded-xl bg-white px-5 font-medium ring-1 ring-stone-300">Limpar busca</button>
               </div>
             )}
 
-            {categories.map(c => (
-              <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-36 pt-6">
-                <h2 id={`h-${c.id}`} className="text-xl font-bold">{c.name}</h2>
-                {c.description && <p className="text-stone-600">{c.description}</p>}
-                {c.kind === 'pizza' && c.maxFlavors > 1 && (
-                  <p className="mt-1 text-sm text-stone-600">Monte com até {c.maxFlavors} sabores. Cobra-se {store.pizzaRule === 'maior' ? 'o valor do sabor mais caro' : 'a média dos sabores'}.</p>
-                )}
-                <ul className="mt-3 space-y-3">
-                  {c.products.map(p => (
-                    <li key={p.id}>
-                      <button onClick={() => show(p)} aria-label={`${p.name}, ${priceLabel(p)}${p.available ? '' : ', esgotado'}`}
-                        className={`flex w-full gap-3 rounded-2xl bg-white p-3 text-left shadow-sm ring-1 ring-stone-200 ${p.available ? '' : 'opacity-60'}`}>
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-semibold">{p.name}</span>
-                          {p.description && <span className="mt-0.5 line-clamp-2 block text-[15px] text-stone-600">{p.description}</span>}
-                          <span className="mt-2 flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-[var(--loja-destaque)]">{priceLabel(p)}</span>
-                            {p.compareAtCents && <s className="text-sm text-stone-500" aria-label={`antes ${formatCents(p.compareAtCents)}`}>{formatCents(p.compareAtCents)}</s>}
-                            {p.compareAtCents && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-sm font-semibold text-emerald-800">-{Math.round((1 - p.priceCents / p.compareAtCents) * 100)}%</span>}
-                            {p.combo && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900">Combo</span>}
-                            {!p.available && <span className="rounded-full bg-stone-200 px-2 py-0.5 text-sm font-medium text-stone-700">Esgotado</span>}
-                          </span>
-                        </span>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" className="size-24 shrink-0 rounded-xl object-cover" />}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+            {categories.map(c => {
+              const withPhotos = c.products.some(p => p.imageUrl);
+              return (
+                <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-36 pt-7">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2 id={`h-${c.id}`} className="text-xl font-bold">{c.name}</h2>
+                    <span className="shrink-0 text-sm text-stone-500">{c.products.length} {c.products.length === 1 ? 'item' : 'itens'}</span>
+                  </div>
+                  {c.description && <p className="text-stone-600">{c.description}</p>}
+                  {c.kind === 'pizza' && c.maxFlavors > 1 && (
+                    <p className="mt-2 flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[15px] text-amber-950 ring-1 ring-amber-200"><Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden />Dá para montar com até {c.maxFlavors} sabores. Cobra-se {store.pizzaRule === 'maior' ? 'o valor do sabor mais caro' : 'a média dos sabores'}.</p>
+                  )}
+                  <ul className="mt-3 space-y-3">
+                    {c.products.map(p => {
+                      const qty = inCart.get(p.id) ?? 0;
+                      const simple = isSimple(p, c);
+                      return (
+                        <li key={p.id} className={`relative rounded-2xl bg-white shadow-sm transition ${qty ? 'ring-2 ring-[var(--loja-destaque)]' : 'ring-1 ring-stone-200'} ${p.available ? '' : 'opacity-60'}`}>
+                          <button onClick={() => show(p)} aria-label={`${p.name}, ${priceLabel(p)}${p.available ? '' : ', esgotado'}`}
+                            className="flex w-full gap-3 p-3 text-left">
+                            <span className={`min-w-0 flex-1 ${simple && canOrder && !p.imageUrl && !withPhotos ? 'pr-12' : ''}`}>
+                              <span className="block font-semibold leading-snug">{p.name}</span>
+                              {p.description && <span className="mt-1 line-clamp-2 block text-[15px] leading-snug text-stone-600">{p.description}</span>}
+                              <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className="text-lg font-bold text-[var(--loja-destaque)]">{priceLabel(p)}</span>
+                                {p.compareAtCents && <s className="text-sm text-stone-500" aria-label={`antes ${formatCents(p.compareAtCents)}`}>{formatCents(p.compareAtCents)}</s>}
+                                {p.compareAtCents && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-sm font-semibold text-emerald-800">-{discount(p)}%</span>}
+                                {p.combo && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900">Combo</span>}
+                                {!p.available && <span className="rounded-full bg-stone-200 px-2 py-0.5 text-sm font-medium text-stone-700">Esgotado</span>}
+                              </span>
+                              {p.available && !simple && (
+                                <span className="mt-1.5 flex items-center gap-1 text-sm text-stone-500">
+                                  {p.sizes.length ? `${p.sizes.length} tamanhos` : p.combo ? 'Monte do seu jeito' : c.kind === 'pizza' ? 'Escolha os sabores' : 'Tem opções e adicionais'}<ChevronRight className="size-4" aria-hidden />
+                                </span>
+                              )}
+                            </span>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            {p.imageUrl ? <img src={p.imageUrl} alt="" loading="lazy" className="size-28 shrink-0 rounded-xl object-cover" />
+                              : withPhotos ? <Placeholder className="size-28 shrink-0 rounded-xl" /> : null}
+                          </button>
+                          {qty > 0 && <span className="pointer-events-none absolute left-3 top-0 -translate-y-1/2 rounded-full px-2 py-0.5 text-xs font-bold shadow" style={{ background: colors.primary, color: colors.onPrimary }}>{qty} no carrinho</span>}
+                          {simple && canOrder && (
+                            <button onClick={() => quickAdd(p)} aria-label={`Pôr ${p.name} no carrinho`}
+                              style={{ background: colors.primary, color: colors.onPrimary }}
+                              className="absolute bottom-2 right-2 grid size-11 place-items-center rounded-full shadow-lg ring-2 ring-white transition active:scale-90">
+                              <Plus className="size-6" aria-hidden />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
           </>
         ) : (
           <div className="mt-6 rounded-2xl bg-white p-6 text-center ring-1 ring-stone-200">
-            <p className="font-semibold">O cardápio desta loja está sendo preparado.</p>
+            <UtensilsCrossed className="mx-auto size-8 text-stone-400" aria-hidden />
+            <p className="mt-2 font-semibold">O cardápio desta loja está sendo preparado.</p>
             <p className="mt-1 text-stone-600">Enquanto isso, fale direto com o estabelecimento.</p>
           </div>
         )}
@@ -176,10 +293,14 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur">
-        {added && <p role="status" className="mx-auto mb-2 max-w-3xl rounded-xl bg-emerald-600 px-4 py-2 text-center font-medium text-white">{added}</p>}
+        {added && (
+          <p role="status" className="mx-auto mb-2 flex max-w-3xl items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-center font-medium text-white">
+            <Check className="size-5 shrink-0" aria-hidden />{added}
+          </p>
+        )}
         {cartCount > 0 ? (
           <Link href={`/loja/${store.slug}/finalizar`} style={{ background: colors.primary, color: colors.onPrimary }}
-            className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 rounded-2xl px-5 text-lg font-semibold">
+            className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 rounded-2xl px-5 text-lg font-semibold shadow-lg">
             <span className="flex items-center gap-2"><ShoppingBag className="size-6" aria-hidden />Ver carrinho ({cartCount})</span>
             <span>{formatCents(cartTotal)}</span>
           </Link>
@@ -200,7 +321,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
             <button onClick={hide} aria-label="Fechar" className="absolute right-3 top-3 grid size-12 place-items-center rounded-full bg-white/95 text-stone-900 shadow-md"><X className="size-6" aria-hidden /></button>
             <ProductSheet key={open.product.id} store={store} product={open.product} category={open.category} colors={colors}
               canOrder={canOrder} closedReason={closedReason} onClose={hide}
-              onAdd={sel => { cart.add(sel); hide(); setAdded(`${open.product.name} foi para o carrinho.`); setTimeout(() => setAdded(null), 2500); }} />
+              onAdd={sel => { cart.add(sel); hide(); hideTip(); toast(`${open.product.name} foi para o carrinho.`); }} />
           </div>
         )}
       </dialog>
@@ -208,37 +329,68 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
   );
 }
 
+function InfoTile({ icon, title, text, sub }: { icon: React.ReactNode; title: string; text: string; sub: string }) {
+  return (
+    <li className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-stone-500">{icon}{title}</p>
+      <p className="mt-1 font-semibold leading-snug">{text}</p>
+      <p className="text-sm text-stone-600">{sub}</p>
+    </li>
+  );
+}
+
+function Placeholder({ className }: { className: string }) {
+  return (
+    <span aria-hidden className={`grid place-items-center bg-[color-mix(in_oklab,var(--loja)_12%,white)] text-[color-mix(in_oklab,var(--loja)_60%,black)] ${className}`}>
+      <UtensilsCrossed className="size-8 opacity-60" />
+    </span>
+  );
+}
+
+const shiftLabel = (s: { opens: string; closes: string }) => s.opens === s.closes ? '24 horas' : `${s.opens} às ${s.closes}`;
+
 function StoreInfo({ store }: { store: PublicStore }) {
-  const byDay = WEEKDAYS.map((name, d) => ({ name, shifts: store.weekly.filter(s => s.weekday === d) }));
+  const byDay = WEEKDAYS.map((name, d) => ({ d, name, text: store.weekly.filter(s => s.weekday === d).map(shiftLabel).join(' e ') || 'Fechado' }));
+  const sameEveryDay = byDay.every(x => x.text === byDay[0].text);
+  const [today, setToday] = useState<number | null>(null);
+  useEffect(() => {
+    const wd = new Intl.DateTimeFormat('en-US', { timeZone: store.timezone, weekday: 'short' }).format(new Date());
+    setToday(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(wd));
+  }, [store.timezone]);
   const pays = [store.payments.cash && 'Dinheiro', store.payments.card && 'Cartão', store.payments.pix && 'Pix'].filter(Boolean).join(' · ');
   return (
-    <section aria-labelledby="sobre" className="mt-10 space-y-4 rounded-2xl bg-white p-5 ring-1 ring-stone-200">
+    <section aria-labelledby="sobre" className="mt-10 space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
       <h2 id="sobre" className="text-xl font-bold">Sobre a loja</h2>
       {store.weekly.length > 0 && (
         <div>
           <h3 className="flex items-center gap-2 font-semibold"><Clock className="size-5" aria-hidden />Horários</h3>
-          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            {byDay.map(d => (
-              <div key={d.name} className="contents"><dt className="text-stone-600">{d.name}</dt>
-                <dd>{d.shifts.length ? d.shifts.map(s => `${s.opens} às ${s.closes}`).join(' e ') : 'Fechado'}</dd></div>
-            ))}
-          </dl>
+          {sameEveryDay ? <p className="mt-2">Todos os dias: <b>{byDay[0].text}</b></p> : (
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+              {byDay.map(d => (
+                <div key={d.name} className={`contents ${d.d === today ? 'font-bold' : ''}`}>
+                  <dt className={d.d === today ? '' : 'text-stone-600'}>{d.name}{d.d === today ? ' (hoje)' : ''}</dt>
+                  <dd>{d.text}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
       )}
       {store.delivery && store.areas.length > 0 && (
         <details>
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold"><Bike className="size-5" aria-hidden />{store.deliveryMode === 'mapa' ? 'Zonas de entrega e taxas' : 'Bairros atendidos e taxas'} ({store.areas.length})</summary>
+          {store.deliveryMode === 'mapa' && <p className="text-sm text-stone-600">Na hora de finalizar, você marca o endereço no mapa e a taxa aparece sozinha.</p>}
           <ul className="mt-2 divide-y divide-stone-200">
             {store.areas.map(a => (
-              <li key={a.name} className="flex flex-wrap justify-between gap-x-3 py-2">
-                <span>{a.name}</span>
+              <li key={a.name} className="flex flex-wrap items-center justify-between gap-x-3 py-2">
+                <span className="flex items-center gap-2">{a.color && <span aria-hidden className="size-3 rounded-full" style={{ background: a.color }} />}{a.name}</span>
                 <span className="text-stone-700">{a.feeCents ? formatCents(a.feeCents) : 'Grátis'} · {a.etaMinutes} min{a.minOrderCents ? ` · mínimo ${formatCents(a.minOrderCents)}` : ''}</span>
               </li>
             ))}
           </ul>
         </details>
       )}
-      {pays && <p className="flex items-center gap-2"><CreditCard className="size-5 shrink-0" aria-hidden /><span><strong>Pagamento:</strong> {pays} (na entrega ou retirada)</span></p>}
+      {pays && <p className="flex items-center gap-2"><CreditCard className="size-5 shrink-0" aria-hidden /><span><strong>Pagamento:</strong> {pays} (na entrega ou retirada){store.pixOnline ? '. Também aceita Pix pelo celular na hora de pedir.' : ''}</span></p>}
       {store.address && <p className="flex items-center gap-2"><MapPin className="size-5 shrink-0" aria-hidden />{store.address}{store.city ? `, ${store.city}` : ''}{store.state ? ` – ${store.state}` : ''}</p>}
       {store.location && <a href={`https://www.google.com/maps/search/?api=1&query=${store.location.lat},${store.location.lng}`} target="_blank" rel="noopener noreferrer" data-testid="como-chegar" className="flex items-center gap-2 font-medium underline"><MapPin className="size-5 shrink-0" aria-hidden />Como chegar (ver no mapa)</a>}
       {store.pickup && !store.delivery && <p className="flex items-center gap-2"><Store className="size-5 shrink-0" aria-hidden />Somente retirada no local.</p>}
