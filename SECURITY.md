@@ -40,6 +40,7 @@
 | Caixa | `caixa.operar` para abrir e movimentar; `caixa.fechar` para fechar e ver o esperado (conferência cega para o operador); esperado calculado no servidor; um caixa aberto por loja garantido pelo banco; RLS; auditoria `caixa.*` só com valores |
 | PWA e offline | Service worker só guarda arquivos estáticos públicos e a página `/offline`; nunca respostas do painel. Fila do PDV no aparelho (por loja), reenviada com a mesma chave de idempotência; preço e total conferidos de novo no servidor; venda de uma loja nunca é enviada logado em outra (fila separada por loja) |
 | Cozinha | Só avança confirmado → em preparo → pronto (sem pular nem voltar), com trava do pedido e conferência da situação vista; exige `cozinha.operar` ou `pedidos.atualizar_status` e o recurso do plano; auditoria `pedido.status_alterado` com marca `cozinha` |
+| CSP | `Content-Security-Policy` com `default-src 'self'`, imagens só do site e do OpenStreetMap, `object-src`/`frame-src 'none'`, `frame-ancestors 'none'`, `form-action`/`base-uri 'self'`. Limite: `script-src` permite inline (Next sem nonce); migrar para nonce exige renderização dinâmica de todas as páginas. Teste E2E falha se a CSP bloquear algo |
 | Confirmação de e-mail | Exigida para publicar só quando o envio está ativo (`emailDeliveryActive`), para não travar contas sem e-mail configurado |
 
 ## Pendente (com fase)

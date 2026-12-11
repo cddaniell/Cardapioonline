@@ -243,7 +243,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
                       const simple = isSimple(p, c);
                       return (
                         <li key={p.id} className={`relative rounded-2xl bg-white shadow-sm transition ${qty ? 'ring-2 ring-[var(--loja-destaque)]' : 'ring-1 ring-stone-200'} ${p.available ? '' : 'opacity-60'}`}>
-                          <button onClick={() => show(p)} aria-label={`${p.name}, ${priceLabel(p)}${p.available ? '' : ', esgotado'}`}
+                          <button onClick={() => show(p)}
                             className="flex w-full gap-3 p-3 text-left">
                             <span className={`min-w-0 flex-1 ${simple && canOrder && !p.imageUrl && !withPhotos ? 'pr-12' : ''}`}>
                               <span className="block font-semibold leading-snug">{p.name}</span>

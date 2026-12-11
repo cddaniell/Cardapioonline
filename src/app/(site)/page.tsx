@@ -61,7 +61,7 @@ export default async function Home() {
               </div>
             ))}
           </div>
-          <p className="mt-6 text-center text-sm"><a href="/funcionalidades" className="text-brand-700 hover:underline dark:text-brand-100">Veja o que já está disponível e o que está em desenvolvimento →</a></p>
+          <p className="mt-6 text-center text-sm"><a href="/funcionalidades" className="text-brand-700 underline dark:text-brand-100">Veja o que já está disponível e o que está em desenvolvimento →</a></p>
         </div>
       </section>
 

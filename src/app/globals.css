@@ -30,3 +30,6 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text
 /* Nome da zona de entrega por cima do mapa (Leaflet). */
 .zona-nome { background: rgb(255 255 255 / 0.85); border: 0; box-shadow: none; font-weight: 600; color: #1c1917; padding: 1px 6px; }
 .zona-nome::before { display: none; }
+
+/* Link de crédito do mapa precisa ser reconhecível sem depender só da cor (acessibilidade). */
+.leaflet-container .leaflet-control-attribution a { text-decoration: underline !important; }

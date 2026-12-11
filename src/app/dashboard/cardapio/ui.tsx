@@ -52,7 +52,7 @@ export function Quick({ op, id, children, className, title, confirm }: { op: str
 
 export function AvailabilityToggle({ id, available }: { id: string; available: boolean }) {
   return (
-    <Quick op={available ? 'prod-soldout' : 'prod-available'} id={id} title={available ? 'Marcar como esgotado' : 'Marcar como disponível'}
+    <Quick op={available ? 'prod-soldout' : 'prod-available'} id={id} title={available ? 'Disponível: marcar como esgotado' : 'Esgotado: marcar como disponível'}
       className={cn('inline-flex h-10 min-w-28 items-center justify-center rounded-full px-3 text-sm font-semibold ring-1 transition-colors',
         available ? 'bg-emerald-50 text-emerald-800 ring-emerald-300 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-800' : 'bg-stone-100 text-stone-600 ring-stone-300 line-through dark:bg-stone-800 dark:text-stone-300 dark:ring-stone-700')}>
       {available ? 'Disponível' : 'Esgotado'}

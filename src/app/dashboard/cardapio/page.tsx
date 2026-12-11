@@ -103,7 +103,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className={cn('font-medium', !p.is_available && 'text-stone-500')}>{p.is_featured && <Star className="mr-1 inline size-4 fill-amber-400 text-amber-500" aria-label="Destaque" />}{p.name}{p.kind === 'combo' && <Badge tone="warning" className="ml-2">Combo</Badge>}{p.compare_at_cents && <Badge tone="success" className="ml-2">Promoção</Badge>}</p>
-                          <p className="text-sm tabular-nums text-stone-600 dark:text-stone-400">{p.compare_at_cents && <s className="mr-1 text-stone-400">{formatCents(p.compare_at_cents)}</s>}{priceLabel(p)}{p.sizes.length > 1 && ` · ${p.sizes.length} tamanhos`}{p.kind === 'combo' ? ` · ${p.group_ids.length} etapa(s)` : p.group_ids.length > 0 && ` · ${p.group_ids.length} grupo(s) de adicionais`}</p>
+                          <p className="text-sm tabular-nums text-stone-600 dark:text-stone-400">{p.compare_at_cents && <s className="mr-1 text-stone-500">{formatCents(p.compare_at_cents)}</s>}{priceLabel(p)}{p.sizes.length > 1 && ` · ${p.sizes.length} tamanhos`}{p.kind === 'combo' ? ` · ${p.group_ids.length} etapa(s)` : p.group_ids.length > 0 && ` · ${p.group_ids.length} grupo(s) de adicionais`}</p>
                         </div>
                         {edit && !archived && <AvailabilityToggle id={p.id} available={p.is_available} />}
                         {edit && (

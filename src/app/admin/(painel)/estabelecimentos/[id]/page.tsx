@@ -53,7 +53,7 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
 
   return (
     <>
-      <Link href="/admin/estabelecimentos" className="mb-3 inline-flex h-10 items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-300"><ArrowLeft className="size-4" aria-hidden />Estabelecimentos</Link>
+      <Link href="/admin/estabelecimentos" className="mb-3 inline-flex h-10 items-center gap-1 text-sm font-medium text-brand-700 underline dark:text-brand-300"><ArrowLeft className="size-4" aria-hidden />Estabelecimentos</Link>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t.name}</h1>
         <Badge tone={t.status === 'ativo' ? 'success' : 'danger'}>{t.status}</Badge>

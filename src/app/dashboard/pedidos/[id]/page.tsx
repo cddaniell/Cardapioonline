@@ -60,7 +60,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <Link href="/dashboard/pedidos" className="mb-3 inline-flex h-10 items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-100">
+      <Link href="/dashboard/pedidos" className="mb-3 inline-flex h-10 items-center gap-1 text-sm font-medium text-brand-700 underline dark:text-brand-100">
         <ArrowLeft className="size-4" aria-hidden />Voltar aos pedidos
       </Link>
       <div className="mb-6 flex flex-wrap items-center gap-3">

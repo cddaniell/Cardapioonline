@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.26.0] — 2026-12-11 — Política de conteúdo (CSP) e acessibilidade
+
+### Segurança
+- **Content-Security-Policy** em todas as páginas: scripts, estilos, fontes, conexões e workers só do próprio site; imagens também do mapa (OpenStreetMap); sem plugins (`object-src 'none'`), sem iframes (`frame-src 'none'`), ninguém embute o site (`frame-ancestors 'none'`), formulários só para o próprio site, `base-uri 'self'`. Scripts inline ainda permitidos (inicialização do Next sem nonce) — próximo passo documentado em SECURITY.md.
+
+### Acessibilidade
+- Teste automático com **axe (WCAG 2.1 A/AA)** em 15 telas do cliente e do painel, em celular (`tests/e2e/acessibilidade.ts`), que também falha se a CSP bloquear algo.
+- Corrigido o que ele encontrou: nome acessível do produto na vitrine igual ao texto visível; botão Disponível/Esgotado com nome que inclui o texto visível; preço riscado com contraste suficiente; links sublinhados (não só pela cor), inclusive o crédito do mapa.
+
 ## [0.25.0] — 2026-12-11 — Tela da cozinha (KDS)
 
 ### Adicionado

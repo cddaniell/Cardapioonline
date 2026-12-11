@@ -151,9 +151,9 @@ try {
 
   console.log('Agilidade no celular');
   const xb = a.getByRole('listitem').filter({ hasText: 'X-Burguer' });
-  await xb.getByRole('button', { name: 'Marcar como esgotado' }).click();
+  await xb.getByRole('button', { name: 'Disponível: marcar como esgotado' }).click();
   await a.getByText('Produto marcado como esgotado.').waitFor();
-  await xb.getByRole('button', { name: 'Marcar como disponível' }).waitFor();
+  await xb.getByRole('button', { name: 'Esgotado: marcar como disponível' }).waitFor();
   ok(true, 'esgotado com um toque, direto na lista');
   await xb.getByRole('button', { name: 'Duplicar' }).click();
   await a.getByText('Produto duplicado.').waitFor();

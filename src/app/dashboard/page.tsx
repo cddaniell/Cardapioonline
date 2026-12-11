@@ -79,7 +79,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
                 <ShareTools url={url} name={s.name} svg={await qrSvg(url)} />
                 <div className="flex flex-wrap items-start gap-3 border-t border-stone-200 pt-4 dark:border-stone-800">
                   {can(access, 'loja.publicar') && <PublishToggle storeId={s.id} published={s.is_published} />}
-                  <a href={`/loja/${s.slug}?previa=1`} target="_blank" className="inline-flex h-9 items-center gap-1 text-sm text-brand-700 hover:underline dark:text-brand-100">
+                  <a href={`/loja/${s.slug}?previa=1`} target="_blank" className="inline-flex h-9 items-center gap-1 text-sm text-brand-700 underline dark:text-brand-100">
                     Ver prévia <ExternalLink className="size-3.5" aria-hidden />
                   </a>
                 </div>
