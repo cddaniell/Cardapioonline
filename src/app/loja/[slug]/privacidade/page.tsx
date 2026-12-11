@@ -7,6 +7,7 @@ import { loadStorefront } from '@/server/storefront/service';
 import { SLUG_PATTERN } from '@/lib/slug';
 import { PRIVACY_DEADLINE_DAYS } from '@/lib/privacy';
 import { PrivacyForm } from './form';
+import { redirectIfMoved } from '../moved';
 
 export const metadata: Metadata = { title: 'Seus dados e privacidade', robots: { index: false } };
 
@@ -15,6 +16,7 @@ export default async function StorePrivacyPage({ params }: { params: Promise<{ s
   const { slug } = await params;
   if (!SLUG_PATTERN.test(slug)) notFound();
   const store = await withPlatform(tx => loadStorefront(tx, slug, null));
+  if (!store) await redirectIfMoved(slug, '/privacidade');
   if (!store || store.demo) notFound();
   return (
     <main className="mx-auto max-w-xl space-y-5 px-4 py-6 text-[17px] text-stone-900">

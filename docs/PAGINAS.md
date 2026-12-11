@@ -7,7 +7,7 @@
 | `/cadastro`, `/login`, `/recuperar-senha`, `/redefinir-senha/[token]`, `/verificar-email/[token]` | Autenticação | Público | Fase 1 |
 | `/onboarding` | Estabelecimento | Logado | Fase 1 (dados essenciais); completo na fase 2 |
 | `/dashboard` | Estabelecimento | `loja.visualizar` | Fase 1 |
-| `/dashboard/configuracoes` (dados, logo, capa), `/horarios`, `/entrega` (bairros, zonas no mapa, jeito de cobrar) | Estabelecimento | `loja.configurar` (pausa: `pedidos.atualizar_status`) | Etapa 2 |
+| `/dashboard/configuracoes` (dados, link do cardápio, logo, capa), `/horarios`, `/entrega` (bairros, zonas no mapa, jeito de cobrar) | Estabelecimento | `loja.configurar` (pausa: `pedidos.atualizar_status`) | Etapa 2 |
 | `/dashboard/cobranca` (`?mes=AAAA-MM-01`) | Estabelecimento | `assinatura.gerenciar` | Fase 1 (taxa e exemplos); extrato e faturas na Etapa 5 |
 | `/dashboard/pdv`, `/cozinha`, `/compras`, `/funcionarios` | Estabelecimento | permissão + plano | Fase 3 |
 | `/dashboard/marketing` | Estabelecimento | por permissão | Fase 5 |
@@ -32,6 +32,8 @@
 | `/admin/ativacao` | Superadmin e suporte | + MFA | Etapa 7 |
 | `/admin/estabelecimentos/[id]` (`?aba=resumo|cardapio|pedidos|clientes|faturas|historico`) | Superadmin e suporte | + MFA; entrar no painel, taxa, suspensão e demonstração: só superadmin | Admin |
 | `/admin/pedidos`, `/admin/clientes` | Superadmin e suporte | + MFA; abrir registra `admin.viu_*` na auditoria | Admin |
+| `/loja/link-antigo` (e `/finalizar`, `/privacidade`) | Público | redireciona para o link atual da loja | Link do cardápio |
+| `/api/ping` | Público | sinal de vida sem banco | Hospedagem |
 | `/admin/financeiro`, `/admin/configuracoes` | Superadmin e suporte | + MFA; salvar configurações: só superadmin | Admin |
 | `/dashboard/pagamentos` (Pix online) | Estabelecimento | `integracoes.gerenciar` | Etapa 6 |
 | `/dashboard/entregas` (entregas em andamento, mapa, setores) | Estabelecimento | `entregas.gerenciar` (avançar pedido: `pedidos.atualizar_status`) | Entregas e mapa |

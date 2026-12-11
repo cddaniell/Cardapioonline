@@ -183,6 +183,10 @@ erDiagram
 - `stock_movements`: cada mudança de estoque (entrada, ajuste/contagem, perda, venda, estorno) com quantidade (+/−) e saldo depois. Venda e estorno sempre têm `order_id`. RLS ligado e forçado, FKs com a loja, o produto e o pedido.
 - A baixa do pedido é calculada pela diferença entre o que o pedido precisa e o que já foi movimentado para ele; produtos travados com `FOR UPDATE` em ordem fixa (sem vender o mesmo item duas vezes sob concorrência).
 
+### Link do cardápio (migration 0019)
+
+- `store_slug_history`: links antigos de cada loja (chave única global). Servem para redirecionar para o link atual e ficam reservados para a loja. RLS ligado e forçado, FK composta com a loja.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

@@ -8,7 +8,8 @@ services:
     buildCommand: npm ci && npm run build
     # O plano gratuito não tem pre-deploy; as migrations rodam no início (são idempotentes e travadas).
     startCommand: npm run db:migrate && npm run admin:bootstrap && npm start
-    healthCheckPath: /api/health
+    # /api/ping não toca no banco (o banco gratuito pode dormir). /api/health confere o banco.
+    healthCheckPath: /api/ping
     envVars:
       - key: NODE_VERSION
         value: "22"

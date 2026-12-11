@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.19.0] — 2026-12-11 — Link do cardápio editável e hospedagem grátis
+
+### Adicionado
+- Configurações → Dados → **Link do cardápio**: a loja escolhe o nome do link que vai divulgar (`/loja/nome-escolhido`), com verificação na hora (disponível, em uso, reservado) e dica de como escolher.
+- O link antigo continua funcionando: redireciona para o novo (cardápio, finalizar e privacidade). Cartaz e QR Code já impressos não quebram.
+- Link antigo fica reservado para a loja (outra loja não pode pegar). A loja pode voltar a um link antigo. Até 3 trocas em 30 dias.
+- Migration 0019: tabela `store_slug_history` com RLS.
+- `/api/ping`: sinal de vida sem consultar o banco (para manter o site acordado sem gastar a cota do banco gratuito). Health check do Render passa a usar `/api/ping`.
+- `docs/HOSPEDAGEM.md`: passo a passo para hospedar de graça (Render + Neon + aviso de "acordar") e quando passar para o pago.
+- Testes: integração `link-cardapio.test.ts` (inclui isolamento entre lojas); E2E `tests/e2e/link-cardapio.ts`.
+
+### Segurança
+- Troca auditada (`loja.link_alterado`, com o link de antes e o novo). Exige `loja.configurar`.
+
 ## [0.18.0] — 2026-12-11 — Estoque
 
 ### Adicionado

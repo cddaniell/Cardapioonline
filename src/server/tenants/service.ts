@@ -5,9 +5,17 @@ import { slugProblem } from '@/lib/slug';
 
 export interface NewStoreInput { name: string; slug: string; segment: string; whatsapp: string }
 
-export async function isSlugAvailable(tx: Tx, slug: string) {
+/**
+ * Endereço livre: nenhuma loja usa e não é endereço antigo de outra loja (que ainda redireciona).
+ * `exceptStoreId`: a loja pode voltar a um endereço antigo dela mesma. Rodar em escopo de plataforma.
+ */
+export async function isSlugAvailable(tx: Tx, slug: string, exceptStoreId: string | null = null) {
   if (slugProblem(slug)) return false;
-  const [row] = await tx`SELECT 1 FROM stores WHERE slug = ${slug}`;
+  const [row] = await tx`
+    SELECT 1 FROM stores WHERE slug = ${slug}
+    UNION ALL
+    SELECT 1 FROM store_slug_history WHERE slug = ${slug} AND store_id IS DISTINCT FROM ${exceptStoreId}::uuid
+    LIMIT 1`;
   return !row;
 }
 

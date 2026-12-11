@@ -1,7 +1,10 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { z, ZodError } from 'zod';
-import { withTenant } from '@/server/db';
+import { withPlatform, withTenant } from '@/server/db';
+import { isSlugAvailable } from '@/server/tenants/service';
+import { changeStoreSlug } from '@/server/stores/slug';
+import { slugProblem } from '@/lib/slug';
 import { runAction, type ActionState } from '@/server/action';
 import { AppError } from '@/server/errors';
 import { requirePermission } from '@/server/authz/access';
@@ -134,5 +137,32 @@ export async function deliveryModeAction(_: ActionState, form: FormData): Promis
     await inStore(who, (tx, storeId) => ops.setDeliveryMode(tx, storeId, who, mode));
     done();
     return { ok: true, message: mode === 'mapa' ? 'Pronto: a taxa agora sai da zona no mapa.' : 'Pronto: o cliente volta a escolher o bairro na lista.' };
+  });
+}
+
+/** Disponibilidade do link novo durante a digitação (só para quem configura a loja). */
+export async function checkStoreSlugAction(raw: string): Promise<{ ok: boolean; message: string }> {
+  const who = await ctx();
+  const slug = String(raw ?? '').trim().toLowerCase();
+  const problem = slugProblem(slug);
+  if (problem) return { ok: false, message: problem };
+  const store = await inStore(who, async (tx, storeId) => (await tx`SELECT id, slug FROM stores WHERE id = ${storeId}`)[0]);
+  if (store.slug === slug) return { ok: false, message: 'Este já é o link do seu cardápio.' };
+  const free = await withPlatform(tx => isSlugAvailable(tx, slug, store.id));
+  return free ? { ok: true, message: 'Link disponível.' } : { ok: false, message: 'Este link já está em uso. Escolha outro.' };
+}
+
+export async function changeSlugAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const who = await ctx();
+    const slug = String(form.get('slug') ?? '').trim().toLowerCase();
+    const problem = slugProblem(slug);
+    if (problem) throw new AppError('invalido', problem);
+    const storeId = await inStore(who, async (_tx, id) => id);
+    if (!(await withPlatform(tx => isSlugAvailable(tx, slug, storeId)))) throw new AppError('conflito', 'Este link já está em uso. Escolha outro.');
+    await inStore(who, (tx, id) => changeStoreSlug(tx, id, who, slug));
+    done();
+    revalidatePath('/loja/[slug]', 'page');
+    return { ok: true, message: 'Link trocado. O link antigo continua levando para o cardápio.' };
   });
 }
