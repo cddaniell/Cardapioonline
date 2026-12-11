@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.21.0] — 2026-12-11 — Auditoria, backup e buscadores
+
+### Adicionado
+- `docs/AUDITORIA.md`: auditoria do sistema com problemas classificados (P0 a P3), estado real de cada área e ordem das próximas entregas.
+- **Backup diário** (`.github/workflows/backup.yml`): cópia criptografada (AES-256), **restaurada num banco vazio e conferida** a cada execução, guardada 30 dias. Scripts `scripts/backup.sh` e `scripts/restore.sh`; guia `docs/BACKUP.md` (RPO 24 h, RTO ~30–60 min).
+- `robots.txt` (painel, admin, pedidos e APIs fora dos buscadores) e `sitemap.xml` (cardápios publicados).
+
+### Corrigido
+- O backup com RLS forçado falhava (`pg_dump` recusado) e deixava arquivo pela metade; a restauração aceitava esse arquivo. Agora o dump usa o escopo de plataforma só naquela conexão, o arquivo só existe se o dump terminar e a restauração confere senha, fim do dump e roda numa transação só.
+
 ## [0.20.0] — 2026-12-11 — Robô do WhatsApp (autoatendimento)
 
 ### Adicionado
