@@ -15,6 +15,7 @@ import { emailConfirmationRequired } from '@/server/mailer';
 import { PublishToggle } from './publish';
 import { activeDeliveryAreas, currentState } from '@/server/stores/settings';
 import { lowStock } from '@/server/stock/service';
+import { waitingHuman } from '@/server/whatsapp/service';
 import { stateLabel } from '@/lib/hours';
 import { PauseControl } from './configuracoes/ui';
 import { daySummary, pulse } from '@/server/orders/admin';
@@ -38,6 +39,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
       checklist: await storeSetup(tx, first.id),
       privacy: can(access, 'loja.configurar') ? await countPendingPrivacy(tx, first.id) : 0,
       lowStock: can(access, 'estoque.visualizar') ? await lowStock(tx, first.id) : [],
+      waitingHuman: can(access, 'clientes.visualizar') ? await waitingHuman(tx, first.id) : 0,
     } : null;
     const sales = first && can(access, 'pedidos.visualizar') && setup
       ? { ...(await daySummary(tx, first.id, setup.ops.timezone, now)), ...(await pulse(tx, first.id, now)) } : null;
@@ -50,6 +52,11 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title={welcome ? 'Estabelecimento criado' : 'Visão geral'} description={access.tenantName} />
 
+      {setup && setup.waitingHuman > 0 && (
+        <Link href="/dashboard/whatsapp" data-testid="aviso-whatsapp-inicio" className="mb-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-950 ring-1 ring-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-200 dark:ring-emerald-900">
+          {setup.waitingHuman === 1 ? '1 cliente pediu' : `${setup.waitingHuman} clientes pediram`} atendente no WhatsApp. Toque para ver.
+        </Link>
+      )}
       {setup && setup.lowStock.length > 0 && (
         <Link href="/dashboard/estoque" data-testid="aviso-estoque-inicio" className="mb-6 flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950 ring-1 ring-amber-200 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-200 dark:ring-amber-900">
           Estoque baixo: {setup.lowStock.slice(0, 4).map(p => `${p.name} (${p.stock_qty})`).join(', ')}{setup.lowStock.length > 4 ? ` e mais ${setup.lowStock.length - 4}` : ''}. Toque para registrar a entrada.

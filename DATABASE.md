@@ -187,6 +187,13 @@ erDiagram
 
 - `store_slug_history`: links antigos de cada loja (chave única global). Servem para redirecionar para o link atual e ficam reservados para a loja. RLS ligado e forçado, FK composta com a loja.
 
+### Robô do WhatsApp (migration 0020)
+
+- `whatsapp_accounts`: número da loja na API oficial (um por loja; `phone_number_id` único entre lojas), token, chave secreta do app e token de verificação criptografados, `hook_id` do endereço de aviso, robô ligado/desligado, boas-vindas.
+- `whatsapp_conversations`: uma por cliente (número) e loja; `human_until` = pediu atendente (robô quieto até lá).
+- `whatsapp_messages`: recebidas e enviadas (texto até 1000 caracteres), `wamid` único para ignorar aviso repetido. Apagadas após 90 dias; conversas paradas também.
+- RLS ligado e forçado nas três, FKs compostas com a loja.
+
 ## Modelo-alvo (fases 2 a 6)
 
 ```mermaid

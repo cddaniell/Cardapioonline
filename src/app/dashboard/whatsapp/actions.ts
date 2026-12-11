@@ -1,0 +1,76 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { withTenant } from '@/server/db';
+import { runAction, type ActionState } from '@/server/action';
+import { requirePermission } from '@/server/authz/access';
+import { requireFeature } from '@/server/authz/entitlements';
+import { clientIp, requireTenant } from '@/server/auth/next';
+import { currentStore } from '@/server/menu/service';
+import * as wa from '@/server/whatsapp/service';
+
+type Perm = 'integracoes.gerenciar' | 'clientes.visualizar';
+async function ctx(permission: Perm) {
+  const { user, access } = await requireTenant();
+  requirePermission(access, permission);
+  requireFeature(access.entitlements, 'whatsapp_api');
+  return { tenantId: access.tenantId, userId: user.userId, ip: await clientIp() };
+}
+const storeOf = (w: wa.Who) => withTenant(w.tenantId, async tx => (await currentStore(tx)).id);
+const done = () => revalidatePath('/dashboard', 'layout');
+
+const connectSchema = z.object({
+  phoneNumberId: z.string().trim().regex(/^[0-9]{5,30}$/, 'A identificação do número (Phone number ID) tem só números. Copie da Meta.'),
+  token: z.string().trim().min(20, 'Cole o token de acesso completo.').max(1000),
+  appSecret: z.string().trim().regex(/^[0-9a-f]{32}$/i, 'A chave secreta do app tem 32 letras e números. Copie em Configurações do app → Básico.'),
+});
+
+/** Liga o número. Token e chave secreta vão direto para o banco, criptografados; nunca voltam para a tela. */
+export async function connectWhatsappAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('integracoes.gerenciar');
+    const d = connectSchema.parse(Object.fromEntries(form));
+    const info = await wa.connectAccount(w, await storeOf(w), d);
+    done();
+    return { ok: true, message: `WhatsApp ${info.displayPhone} conectado. Falta só salvar o endereço de aviso na Meta (passo abaixo).` };
+  });
+}
+
+export async function toggleBotAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('integracoes.gerenciar');
+    const enabled = z.enum(['0', '1']).parse(form.get('enabled')) === '1';
+    await withTenant(w.tenantId, async tx => wa.setBotEnabled(tx, (await currentStore(tx)).id, w, enabled));
+    done();
+    return { ok: true, message: enabled ? 'Robô ligado: ele responde os clientes sozinho.' : 'Robô desligado: as mensagens chegam só no seu WhatsApp.' };
+  });
+}
+
+export async function saveGreetingAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('integracoes.gerenciar');
+    const greeting = z.string().trim().max(500, 'Use até 500 caracteres.').parse(form.get('greeting') ?? '');
+    await withTenant(w.tenantId, async tx => wa.saveGreeting(tx, (await currentStore(tx)).id, w, greeting));
+    done();
+    return { ok: true, message: 'Mensagem de boas-vindas salva.' };
+  });
+}
+
+export async function disconnectWhatsappAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('integracoes.gerenciar');
+    await withTenant(w.tenantId, async tx => wa.disconnectAccount(tx, (await currentStore(tx)).id, w));
+    done();
+    return { ok: true, message: 'WhatsApp desconectado. O robô parou de responder.' };
+  });
+}
+
+export async function releaseConversationAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('clientes.visualizar');
+    const id = z.uuid().parse(form.get('id'));
+    await withTenant(w.tenantId, async tx => wa.releaseConversation(tx, (await currentStore(tx)).id, w, id));
+    done();
+    return { ok: true, message: 'Pronto: o robô volta a responder este cliente.' };
+  });
+}

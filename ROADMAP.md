@@ -90,9 +90,9 @@ Decisões do dono: taxa padrão de 5% sobre os produtos em pedidos online; **PDV
 
 Também pedido em 11/12/2026: combos e cardápio completo para lanchonete (feito) e zonas de entrega desenhadas no mapa (feito). Cardápio do cliente com cara nova, avisos e dicas (feito).
 
-Liberado pelo dono em 11/12/2026, em partes: Entregas (feito), PDV, mesas e comandas, funcionários (feito), relatórios, clientes e financeiro (feito), estoque (feito).
+Liberado pelo dono em 11/12/2026, em partes: Entregas (feito), PDV, mesas e comandas, funcionários (feito), relatórios, clientes e financeiro (feito), estoque (feito). Link do cardápio editável (feito). Robô de autoatendimento no WhatsApp pela API oficial (feito, pedido pelo dono em 11/12/2026).
 
-Continua fora de escopo até haver de 5 a 10 lojas vendendo: ficha técnica, compras e fornecedores, fidelidade, cashback, aplicativo, totem, IA e API oficial do WhatsApp.
+Continua fora de escopo até haver de 5 a 10 lojas vendendo: ficha técnica, compras e fornecedores, fidelidade, cashback, aplicativo, totem, IA, Messenger e mensagens ativas no WhatsApp (avisos de status fora da janela de 24 h, que exigem modelos aprovados pela Meta e têm custo).
 
 ## Fase 3 — Gestão operacional
 

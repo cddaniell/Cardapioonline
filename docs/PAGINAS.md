@@ -35,6 +35,8 @@
 | `/loja/link-antigo` (e `/finalizar`, `/privacidade`) | Público | redireciona para o link atual da loja | Link do cardápio |
 | `/api/ping` | Público | sinal de vida sem banco | Hospedagem |
 | `/admin/financeiro`, `/admin/configuracoes` | Superadmin e suporte | + MFA; salvar configurações: só superadmin | Admin |
+| `/dashboard/whatsapp` (Robô do WhatsApp) | Estabelecimento | ver conversas e devolver ao robô: `clientes.visualizar`; conectar, ligar/desligar e boas-vindas: `integracoes.gerenciar`; recurso do plano `whatsapp_api` | Robô do WhatsApp |
+| `/api/whatsapp/[hookId]` | Meta (WhatsApp Cloud API) | GET: token de verificação da loja; POST: assinatura `X-Hub-Signature-256` | Robô do WhatsApp |
 | `/dashboard/pagamentos` (Pix online) | Estabelecimento | `integracoes.gerenciar` | Etapa 6 |
 | `/dashboard/entregas` (entregas em andamento, mapa, setores) | Estabelecimento | `entregas.gerenciar` (avançar pedido: `pedidos.atualizar_status`) | Entregas e mapa |
 | `/dashboard/cardapio/combo/novo`, `/dashboard/cardapio/combo/[id]` (montar combo) | Estabelecimento | `cardapio.editar`; preços: `precos.alterar` | Combos |

@@ -5,6 +5,7 @@ import { audit } from '../audit';
 import { rateLimit } from '../ratelimit';
 import { SLUG_PATTERN } from '@/lib/slug';
 import { PRIVACY_DEADLINE_DAYS, type PrivacyInput } from '@/lib/privacy';
+import { forgetPhone } from '../whatsapp/service';
 
 /**
  * Pedidos do titular dos dados (LGPD, art. 18): o cliente de uma loja pede para ver ou apagar os
@@ -106,6 +107,7 @@ export async function resolvePrivacyRequest(tx: Tx, storeId: string, w: Who, id:
       RETURNING id`;
     affected = orders.length;
     if (affected) await tx`UPDATE order_items SET notes = '' WHERE store_id = ${storeId} AND order_id = ANY(${orders.map(o => o.id)}::uuid[])`;
+    await forgetPhone(tx, storeId, r.customer_phone);
     await tx`UPDATE privacy_requests SET customer_name = ${REMOVED_NAME}, customer_phone = ${REMOVED_PHONE}, message = '' WHERE id = ${id}`;
   }
   await tx`UPDATE privacy_requests SET status = 'atendido', resolution = ${note || null}, orders_affected = ${r.kind === 'exclusao' ? affected : null},
