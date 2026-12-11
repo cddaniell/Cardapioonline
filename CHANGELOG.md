@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.24.0] — 2026-12-11 — App instalável e PDV sem internet
+
+### Adicionado
+- **Painel como app (PWA)**: manifesto `/painel.webmanifest` (abre nos Pedidos, tela cheia, ícones). No celular: "Adicionar à tela inicial"; no computador: ícone de instalar na barra do navegador. Só o painel vira app (o cardápio público não).
+- **Service worker** (`/sw.js`): guarda os arquivos estáticos (mais rápido e funciona com internet ruim) e mostra a página **Sem internet** (`/offline`) quando uma página é aberta sem conexão. Não guarda dados de pedidos, clientes ou do painel.
+- **PDV sem internet**: com o PDV aberto, a venda feita sem conexão fica salva no aparelho e é enviada sozinha quando a internet volta (a cada 20 s e no evento de reconexão), sem duplicar (chave de idempotência). Se o preço mudou no meio tempo, a venda é recusada no envio e fica marcada para refazer e descartar.
+- Faixa "Sem internet" em todo o painel.
+- Testes: unitário `fila-offline.test.ts` e E2E `tests/e2e/pwa-offline.ts` (internet desligada no navegador).
+
+### Limites (honestos)
+- Funciona sem internet só a venda do PDV com a tela já aberta. Pedidos online, Pix, WhatsApp, mudança de situação de pedido, caixa e relatórios precisam de internet.
+- A venda enviada depois entra com a hora do envio.
+
 ## [0.23.0] — 2026-12-11 — Caixa
 
 ### Adicionado

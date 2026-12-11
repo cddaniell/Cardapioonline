@@ -17,11 +17,11 @@ export const dynamic = 'force-dynamic';
 export default async function PdvPage() {
   const { access } = await requireTenant();
   if (!can(access, 'pedidos.criar')) return <><PageHeader title="PDV" /><EmptyState title="Seu papel não permite registrar vendas." /></>;
-  const { menu, today, cashOpen } = await withTenant(access.tenantId, async tx => {
+  const { menu, today, cashOpen, storeId } = await withTenant(access.tenantId, async tx => {
     const s = await storeForOrders(tx);
     const { start, end } = dayBounds(new Date(), s.timezone);
     const [c] = await tx`SELECT 1 FROM cash_sessions WHERE store_id = ${s.id} AND closed_at IS NULL`;
-    return { menu: await loadStoreForStaff(tx, s.id), today: await counterSalesToday(tx, s.id, start, end), cashOpen: !!c };
+    return { menu: await loadStoreForStaff(tx, s.id), today: await counterSalesToday(tx, s.id, start, end), cashOpen: !!c, storeId: s.id as string };
   });
   const cashHint = !cashOpen && can(access, 'caixa.operar') && hasFeature(access.entitlements, 'pdv');
   return (
@@ -37,7 +37,7 @@ export default async function PdvPage() {
       </section>
       {!menu || menu.categories.length === 0
         ? <EmptyState title="Nenhum produto no cardápio.">Cadastre produtos em Cardápio para vender no balcão.</EmptyState>
-        : <PdvScreen store={menu} />}
+        : <PdvScreen store={menu} storeId={storeId} />}
     </>
   );
 }
