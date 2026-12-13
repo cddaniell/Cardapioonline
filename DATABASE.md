@@ -254,3 +254,11 @@ erDiagram
 ```
 
 Todas essas tabelas terão `tenant_id` (e `store_id` quando aplicável) com RLS e FK composta, seguindo o padrão de `business_hours`. `webhook_events` terá restrição única `(provider, external_id)` para garantir idempotência. `inventory_movements` terá única `(tenant_id, source_type, source_id, inventory_item_id)` para impedir baixa duplicada.
+
+### Usuário de backup (migration 0024)
+
+`app_is_platform()` passa a valer também para o papel `cardapio_backup` (só existe no Supabase, criado por `deploy/supabase/preparar.sql`, só com `SELECT` e conexões somente leitura). Motivo: no Supabase o pooler não repassa `app.scope` na conexão e um usuário comum não pode fixá-lo no papel. Ver `docs/SUPABASE.md`.
+
+### Supabase (produção desde 13/12/2026)
+
+Tabelas no schema `cardapio` (dono `cardapio_app`, sem BYPASSRLS), `citext` no schema `extensions`; o `search_path` do papel resolve os nomes sem prefixo. As migrations não mudaram.

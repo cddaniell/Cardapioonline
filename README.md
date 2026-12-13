@@ -45,9 +45,9 @@ E2E_BASE_URL=http://localhost:3000 E2E_SERVER_LOG=caminho/do/log npm run test:e2
 ```
 
 ## Deploy no Render
-`render.yaml` cria o app e um PostgreSQL no plano gratuito. No Render: **New → Blueprint** → este repositório → **Apply**. As migrations rodam a cada início. Para virar superadmin: crie sua conta no site, coloque seu e-mail na variável `SUPERADMIN_EMAILS` do serviço e reinicie (no plano gratuito não há Shell; em planos pagos também dá para usar `npm run admin:promote -- seu@email.com`).
+`render.yaml` cria o app no plano gratuito; o banco é um projeto **Supabase em São Paulo** (ver `docs/SUPABASE.md`: o site entra com o usuário `cardapio_app`, nunca com o `postgres`, que ignora o RLS). No Render: **New → Blueprint** → este repositório → **Apply** e preencha `DATABASE_URL`. As migrations rodam a cada início. Para virar superadmin: crie sua conta no site, coloque seu e-mail na variável `SUPERADMIN_EMAILS` do serviço e reinicie (no plano gratuito não há Shell; em planos pagos também dá para usar `npm run admin:promote -- seu@email.com`).
 
-O plano gratuito serve só para testes: o app hiberna e o banco gratuito do Render expira. Para produção, veja `docs/CUSTOS.md`.
+O plano gratuito serve só para testes: o app hiberna. Para produção, veja `docs/CUSTOS.md`.
 
 ## Integrações aguardando ativação
 | Integração | Situação | Para ativar |

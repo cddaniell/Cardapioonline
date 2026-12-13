@@ -12,7 +12,7 @@
 GitHub → repositório → *Settings → Secrets and variables → Actions → New repository secret*:
 | Nome | Valor |
 |---|---|
-| `BACKUP_DATABASE_URL` | O endereço do banco de produção (o mesmo `DATABASE_URL` do Render/Neon). |
+| `BACKUP_DATABASE_URL` | O endereço do banco de produção (o mesmo `DATABASE_URL` do Render/Neon). **No Supabase**, use o usuário só de leitura `cardapio_backup`, não o do site (ver [SUPABASE.md](SUPABASE.md#backup-diário)). |
 | (Oracle) | Com a instalação da Oracle, **não precisa** de `BACKUP_DATABASE_URL` (se existir, é ignorado): o backup usa os segredos `ORACLE_HOST` e `ORACLE_SSH_KEY` (ver [ORACLE.md](ORACLE.md)). Só `BACKUP_PASSPHRASE` é obrigatório. |
 | `BACKUP_PASSPHRASE` | Uma frase longa (16+ caracteres) que só você conhece. **Guarde num lugar seguro**: sem ela o backup não abre. |
 
