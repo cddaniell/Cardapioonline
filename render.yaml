@@ -1,5 +1,4 @@
-# Blueprint do Render: app web + PostgreSQL, ambos no plano gratuito (para testes).
-# Para produção: plan starter na web e basic no banco (com backup). Ver docs/CUSTOS.md.
+# Blueprint do Render: app web no plano gratuito. O banco é o Supabase (São Paulo), ver docs/SUPABASE.md.
 services:
   - type: web
     name: cardapio-online
@@ -13,10 +12,12 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # Supabase, pooler em modo sessão, com o usuário cardapio_app (sem BYPASSRLS). Nunca o usuário postgres.
       - key: DATABASE_URL
-        fromDatabase:
-          name: cardapio-db
-          property: connectionString
+        sync: false
+      # O pooler grátis do Supabase aceita poucas conexões; no deploy duas versões convivem.
+      - key: DB_POOL_MAX
+        value: "5"
       - key: APP_ENCRYPTION_KEY
         generateValue: true
       # E-mails (separados por vírgula) promovidos a superadmin no início, se já tiverem conta.
@@ -50,8 +51,3 @@ services:
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
 
-databases:
-  - name: cardapio-db
-    plan: free
-    databaseName: cardapio
-    postgresMajorVersion: "16"

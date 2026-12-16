@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.29.0] — 2026-12-13 — Banco no Supabase (São Paulo)
+
+### Alterado
+- **Banco de produção no Supabase, região São Paulo** (projeto `cardapio-sp`, PostgreSQL 17). O site no Render conecta pelo pooler em modo sessão. O banco grátis do Render (que expirava em 08/01/2027) deixou de ser usado; começou vazio, sem cópia de dados.
+- O site entra com o usuário `cardapio_app` (sem BYPASSRLS), dono do schema `cardapio`. O `postgres` do Supabase ignora o RLS e não é usado pelo site. O schema `cardapio` não é exposto pela API REST do Supabase.
+- `render.yaml`: `DATABASE_URL` preenchido à mão e `DB_POOL_MAX=5`; o banco do Render saiu do Blueprint.
+
+### Adicionado
+- `deploy/supabase/preparar.sql` e `docs/SUPABASE.md` (como preparar um projeto, conexão, limites do plano grátis, velocidade).
+- Usuário só de leitura `cardapio_backup` para o backup diário (migration 0024). `backup.sh` faz o dump só do schema do sistema; `restore.sh` restaura esse formato num PostgreSQL comum.
+- Os testes também rodam com o banco imitando o Supabase (o setup recria o schema em uso, não só o `public`).
+
 ## [0.28.0] — 2026-12-11 — Instalação na Oracle Cloud (grátis, sem dormir)
 
 ### Adicionado

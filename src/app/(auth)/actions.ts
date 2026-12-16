@@ -68,7 +68,7 @@ export async function loginAction(_: ActionState, form: FormData): Promise<Actio
     if (!result) throw new AppError('nao_autenticado', 'E-mail ou senha incorretos.');
     await setSessionCookie(result.token);
     const next = String(form.get('next') ?? '');
-    target = next.startsWith('/') && !next.startsWith('//') ? next : result.admin ? '/admin' : '/dashboard';
+    target = /^\/(?![\/\\])[^\\\r\n]*$/.test(next) ? next : result.admin ? '/admin' : '/dashboard';
   });
   if (target) redirect(target);
   return state;

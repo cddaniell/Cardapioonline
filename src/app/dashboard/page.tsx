@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { publicOrigin } from '@/server/origin';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, ClipboardList, BookOpen, MonitorSmartphone, Boxes, ChefHat, Wallet } from 'lucide-react';
 import { Badge, Card, PageHeader } from '@/components/ui/card';
 import { requireTenant } from '@/server/auth/next';
 import { withTenant } from '@/server/db';
 import { listStores } from '@/server/tenants/service';
 import { qrSvg } from '@/server/qrcode';
+import { hasFeature } from '@/server/authz/entitlements';
 import { can } from '@/server/authz/access';
 import { tenantBilling } from '@/server/billing/service';
 import { describeProfile } from '@/server/billing/commission';
@@ -63,8 +64,41 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
         </Link>
       )}
 
+      <section aria-label="Atalhos de trabalho" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        {[
+          { label: 'Pedidos', href: '/dashboard/pedidos', icon: ClipboardList, enabled: can(access, 'pedidos.visualizar') },
+          { label: 'Cardápio', href: '/dashboard/cardapio', icon: BookOpen, enabled: can(access, 'cardapio.visualizar') },
+          { label: 'PDV', href: '/dashboard/pdv', icon: MonitorSmartphone, enabled: can(access, 'pedidos.criar') && hasFeature(access.entitlements, 'pdv') },
+          { label: 'Cozinha', href: '/dashboard/cozinha', icon: ChefHat, enabled: can(access, 'cozinha.operar') && hasFeature(access.entitlements, 'cozinha') },
+          { label: 'Estoque', href: '/dashboard/estoque', icon: Boxes, enabled: can(access, 'estoque.visualizar') && hasFeature(access.entitlements, 'estoque') },
+          { label: 'Financeiro', href: '/dashboard/financeiro', icon: Wallet, enabled: can(access, 'financeiro.visualizar') && hasFeature(access.entitlements, 'financeiro') },
+        ].filter(item => item.enabled).map(({ label, href, icon: Icon }) => (
+          <Link key={href} href={href} className="premium-button flex min-h-20 items-center gap-3 rounded-2xl border border-stone-200 bg-white px-3 py-4 text-sm font-semibold shadow-sm hover:border-brand-500 dark:border-stone-800 dark:bg-stone-900">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-700/20 dark:text-brand-100"><Icon className="size-5" aria-hidden /></span>
+            <span>{label}</span>
+          </Link>
+        ))}
+      </section>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {sales && (
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">Vendas de hoje</h2>
+                <a href="/dashboard/pedidos" className="text-sm font-medium text-brand-700 underline dark:text-brand-100">Abrir pedidos</a>
+              </div>
+              {sales.parados > 0 && <p role="alert" className="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-900">{sales.parados} {sales.parados === 1 ? 'pedido esperando' : 'pedidos esperando'} confirmação há mais de {STALE_MINUTES} minutos.</p>}
+              <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="vendas-hoje">
+                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Pedidos</dt><dd className="text-2xl font-semibold tabular-nums">{sales.orders}</dd></div>
+                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Vendido</dt><dd className="text-2xl font-semibold tabular-nums">{formatCents(sales.totalCents)}</dd></div>
+                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Ticket médio</dt><dd className="text-2xl font-semibold tabular-nums">{sales.orders ? formatCents(sales.averageCents) : '—'}</dd></div>
+                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Novos agora</dt><dd className="text-2xl font-semibold tabular-nums">{sales.novos}</dd></div>
+              </dl>
+              {sales.ultimo === 0 && <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">Ainda não chegou nenhum pedido. Compartilhe o link do cardápio com seus clientes.</p>}
+            </Card>
+          )}
+
           {await Promise.all(stores.map(async s => {
             const url = `${origin}/loja/${s.slug}`;
             return (
@@ -87,22 +121,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
             );
           }))}
 
-          {sales && (
-            <Card>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold">Vendas de hoje</h2>
-                <a href="/dashboard/pedidos" className="text-sm font-medium text-brand-700 underline dark:text-brand-100">Abrir pedidos</a>
-              </div>
-              {sales.parados > 0 && <p role="alert" className="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-900">{sales.parados} {sales.parados === 1 ? 'pedido esperando' : 'pedidos esperando'} confirmação há mais de {STALE_MINUTES} minutos.</p>}
-              <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="vendas-hoje">
-                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Pedidos</dt><dd className="text-2xl font-semibold tabular-nums">{sales.orders}</dd></div>
-                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Vendido</dt><dd className="text-2xl font-semibold tabular-nums">{formatCents(sales.totalCents)}</dd></div>
-                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Ticket médio</dt><dd className="text-2xl font-semibold tabular-nums">{sales.orders ? formatCents(sales.averageCents) : '—'}</dd></div>
-                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Novos agora</dt><dd className="text-2xl font-semibold tabular-nums">{sales.novos}</dd></div>
-              </dl>
-              {sales.ultimo === 0 && <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">Ainda não chegou nenhum pedido. Compartilhe o link do cardápio com seus clientes.</p>}
-            </Card>
-          )}
+
         </div>
 
         <div className="space-y-6">

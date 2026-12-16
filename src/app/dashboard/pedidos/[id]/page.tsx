@@ -16,7 +16,7 @@ import { formatCents } from '@/lib/money';
 import { formatTime } from '@/lib/hours';
 import { isFinal, isStale, nextStatuses, ORDER_STATUS, PAYMENT_LABEL, STALE_MINUTES, statusMessage, statusTone } from '@/lib/order-status';
 import { formatPhone, whatsappLink } from '@/lib/text';
-import { CancelForm, NotifyCustomer, RefundPixForm, StatusButton } from '../ui';
+import { CancelForm, NotifyCustomer, RefundPixForm, StatusButton, OrderStatusNotice } from '../ui';
 import { orderPix, PIX_STATUS } from '@/server/payments/pix';
 import { editBlock, listChanges } from '@/server/orders/edit';
 import { loadStoreForStaff } from '@/server/storefront/service';
@@ -148,6 +148,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <div className="order-first space-y-6 lg:order-last lg:col-span-2">
           <Card className="space-y-3">
             <h2 className="text-lg font-semibold">O que fazer agora</h2>
+            <OrderStatusNotice key={o.id} id={o.id} />
             {next.map(to => <StatusButton key={to} id={o.id} seen={o.status} to={to} />)}
             {o.status === 'cancelado' && <p className="rounded-lg bg-red-50 px-4 py-3 text-red-800 dark:bg-red-950 dark:text-red-200">Cancelado. Motivo: {o.cancelReason}</p>}
             {o.status === 'concluido' && <p className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Pedido concluído.</p>}

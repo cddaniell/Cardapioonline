@@ -30,6 +30,7 @@ export interface Integration { key: string; name: string; on: boolean; detail: s
 export function integrations(env = process.env): Integration[] {
   const s3 = storageDriver(env) === 's3';
   return [
+    { key: 'google', name: 'Login Google', on: !!(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim()), detail: 'Login de contas previamente vinculadas; administração mantém senha e MFA.', howTo: 'GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET e APP_URL. Veja docs/GOOGLE-LOGIN.md.' },
     { key: 'site', name: 'Endereço do site', on: !!(env.APP_URL || env.RENDER_EXTERNAL_URL), detail: appUrl(env), howTo: 'Variável APP_URL com o endereço definitivo (seu domínio).' },
     { key: 'email', name: 'Envio de e-mails (Resend)', on: resendConfigured(env), detail: resendConfigured(env) ? `Remetente: ${env.MAIL_FROM}` : emailDeliveryActive(env) ? 'Modo de teste (links no log)' : 'Desligado: confirmação de e-mail e recuperação de senha não são enviadas.', howTo: 'MAIL_DRIVER=resend, RESEND_API_KEY e MAIL_FROM (docs/PRODUCAO.md, seção 1).' },
     { key: 'confirmacao', name: 'Confirmação de e-mail', on: emailConfirmationRequired(env), detail: emailConfirmationRequired(env) ? 'Exigida para publicar o cardápio.' : 'Desligada: as lojas publicam sem confirmar o e-mail.', howTo: 'EMAIL_CONFIRMATION_REQUIRED=1 (precisa do envio de e-mails ligado).' },

@@ -6,6 +6,7 @@ import { platformMetrics } from '@/server/admin/service';
 import { openErrorCount } from '@/server/monitoring';
 import { emailConfirmationRequired, emailDeliveryActive } from '@/server/mailer';
 import Link from 'next/link';
+import { Store, ClipboardList, Users, Wallet, Receipt, Percent, Rocket, ScrollText, TriangleAlert, Settings } from 'lucide-react';
 import { billingMetrics, feeAlerts } from '@/server/billing/fees';
 import { formatCents } from '@/lib/money';
 import { activationFunnel } from '@/server/activation/service';
@@ -21,6 +22,23 @@ export default async function AdminHome() {
   return (
     <>
       <PageHeader title="Visão geral da plataforma" description="Indicadores calculados agora, direto do banco de dados." />
+      <section aria-label="Central de comandos" className="mb-8">
+        <h2 className="mb-3 text-lg font-semibold">Central de comandos</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {[
+            { href: '/admin/estabelecimentos', title: 'Lojas', desc: 'Editar, acessar e gerenciar', icon: Store },
+            { href: '/admin/pedidos', title: 'Pedidos', desc: 'Consultar operações', icon: ClipboardList },
+            { href: '/admin/clientes', title: 'Clientes', desc: 'Consultar cadastros', icon: Users },
+            { href: '/admin/financeiro', title: 'Financeiro', desc: 'Receitas e indicadores', icon: Wallet },
+            { href: '/admin/faturas', title: 'Faturas', desc: 'Cobranças e alertas', icon: Receipt },
+            { href: '/admin/comissoes', title: 'Comissões', desc: 'Perfis e taxas', icon: Percent },
+            { href: '/admin/ativacao', title: 'Ativação', desc: 'Acompanhar as lojas', icon: Rocket },
+            { href: '/admin/auditoria', title: 'Auditoria', desc: 'Histórico de ações', icon: ScrollText },
+            { href: '/admin/erros', title: 'Erros do sistema', desc: 'Diagnóstico operacional', icon: TriangleAlert },
+            { href: '/admin/configuracoes', title: 'Configurações', desc: 'Identidade e integrações', icon: Settings },
+          ].map(({ href, title, desc, icon: Icon }) => <Link key={href} href={href} className="premium-button flex min-h-24 items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 hover:border-brand-500 dark:border-stone-800 dark:bg-stone-900"><Icon className="size-6 shrink-0 text-brand-600 dark:text-brand-500" aria-hidden /><span className="min-w-0"><strong className="block text-sm">{title}</strong><span className="block text-xs text-stone-600 dark:text-stone-400">{desc}</span></span></Link>)}
+        </div>
+      </section>
       <h2 className="mb-3 text-lg font-semibold">Vendas das lojas</h2>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="vendas-plataforma">
         <Stat label="Vendas hoje" value={formatCents(sales.vendasHojeCents)} hint={`${sales.pedidosHoje} pedido(s)`} />
@@ -36,11 +54,6 @@ export default async function AdminHome() {
           </ol>
         </Card>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-        {[['/admin/estabelecimentos', 'Estabelecimentos'], ['/admin/pedidos', 'Pedidos'], ['/admin/clientes', 'Clientes'], ['/admin/financeiro', 'Financeiro']].map(([h, l]) => (
-          <Link key={h} href={h} className="flex h-12 items-center justify-center rounded-lg font-medium ring-1 ring-stone-300 dark:ring-stone-700">{l}</Link>
-        ))}
-      </div>
       <h2 className="mb-3 mt-8 text-lg font-semibold">Estabelecimentos</h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Estabelecimentos" value={m.tenants.total} hint={`${m.tenants.novos_30d} novos em 30 dias`} />

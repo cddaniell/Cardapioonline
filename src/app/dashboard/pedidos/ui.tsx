@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
@@ -10,14 +10,13 @@ import { cancelOrderAction, changeStatusAction, refundPixAction, testOrderAction
 export function StatusButton({ id, seen, to, size = 'lg', className }: { id: string; seen: OrderStatus; to: OrderStatus; size?: 'md' | 'lg'; className?: string }) {
   const [state, action] = useActionState(changeStatusAction, undefined);
   const router = useRouter();
-  useEffect(() => { if (state?.error) router.refresh(); }, [state, router]);
+  useEffect(() => { if (state?.error) { reportOrderError(id, state.error); router.refresh(); } }, [state, router, id]);
   return (
     <form action={action} className={className}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seen" value={seen} />
       <input type="hidden" name="to" value={to} />
       <SubmitButton size={size} className="w-full" pendingText="Salvando…">{ACTION_LABEL[to] ?? to}</SubmitButton>
-      {state?.error && <div className="mt-2"><FormMessage state={state} /></div>}
     </form>
   );
 }
@@ -26,7 +25,7 @@ export function StatusButton({ id, seen, to, size = 'lg', className }: { id: str
 export function CancelForm({ id, seen }: { id: string; seen: OrderStatus }) {
   const [state, action] = useActionState(cancelOrderAction, undefined);
   const router = useRouter();
-  useEffect(() => { if (state?.error && !state.fields) router.refresh(); }, [state, router]);
+  useEffect(() => { if (state?.error && !state.fields) { reportOrderError(id, state.error); router.refresh(); } }, [state, router, id]);
   return (
     <details className="rounded-xl ring-1 ring-red-200 dark:ring-red-900">
       <summary className="cursor-pointer list-none px-4 py-3 font-medium text-red-700 dark:text-red-300">Cancelar pedido…</summary>
@@ -39,7 +38,6 @@ export function CancelForm({ id, seen }: { id: string; seen: OrderStatus }) {
           className="h-12 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700" aria-invalid={!!state?.fields?.reason} />
         {state?.fields?.reason && <p className="text-sm text-red-700">{state.fields.reason}</p>}
         <SubmitButton variant="danger" pendingText="Cancelando…">Confirmar cancelamento</SubmitButton>
-        {state?.error && !state.fields && <FormMessage state={state} />}
       </form>
     </details>
   );
@@ -76,4 +74,23 @@ export function RefundPixForm({ id }: { id: string }) {
       <FormMessage state={state} />
     </form>
   );
+}
+
+function reportOrderError(id: string, error: string) {
+  window.dispatchEvent(new CustomEvent('pedido:erro-status', { detail: { id, error } }));
+}
+
+/** Mantém o aviso mesmo quando a atualização remove o botão ou o pedido da lista. */
+export function OrderStatusNotice({ id }: { id?: string }) {
+  const [notice, setNotice] = useState<{ id: string; error: string } | null>(null);
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const detail = (event as CustomEvent<{ id: string; error: string }>).detail;
+      if (detail && (!id || detail.id === id)) setNotice(detail);
+    };
+    window.addEventListener('pedido:erro-status', listener);
+    return () => window.removeEventListener('pedido:erro-status', listener);
+  }, [id]);
+  if (!notice || (id && notice.id !== id)) return null;
+  return <div className="mb-3 space-y-2"><FormMessage state={{ error: notice.error }} /><button type="button" className="text-sm underline" onClick={() => setNotice(null)}>Dispensar aviso</button></div>;
 }

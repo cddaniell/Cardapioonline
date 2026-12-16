@@ -63,7 +63,10 @@ try {
   const anon = await browser.newPage();
   await anon.goto(BASE);
   assert(await visible(anon.getByRole('heading', { level: 1 })), 'landing carrega');
-  assert(await visible(anon.getByText(/Taxa: 5% dos produtos/)), 'taxa padrão vem do banco');
+  assert(await anon.locator('#precos').count() === 0, 'landing sem seção de preços');
+  await anon.goto(`${BASE}/precos`);
+  assert(await visible(anon.getByText(/5% dos produtos/)), 'taxa padrão continua disponível e vem do banco');
+  await anon.goto(BASE);
   await shot(anon, 'landing');
 
   console.log('Lanchonete A: cadastro, loja e publicação');

@@ -27,7 +27,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }));
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="premium-shell flex min-h-dvh">
       <Sidebar items={items} title={<Logo name={brand.nome} href="/dashboard" />}
         footer={<div className="space-y-2">
           {user.platformRole && <a href="/admin" className="flex h-9 items-center justify-center rounded-lg bg-stone-900 text-sm font-medium text-white dark:bg-white dark:text-stone-900">Admin da plataforma</a>}
@@ -61,7 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {!access.support && !user.emailVerified && emailConfirmationRequired() && <VerifyEmailBanner />}
         {can(access, 'pedidos.visualizar') && !access.entitlements.restricted && <OrderAlerts />}
         <OfflineBar /><PwaRegister />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-[96rem] flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
       </div>
     </div>
   );
