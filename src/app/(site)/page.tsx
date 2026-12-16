@@ -81,7 +81,7 @@ export default async function Home() {
           {FAQ.map(([q, a]) => (
             <details key={q} className="group py-4">
               <summary className="cursor-pointer list-none font-medium marker:hidden">{q}</summary>
-              <p className="mt-2 text-stone-600 dark:text-stone-400">{a}</p>
+              <p className="mt-2 text-stone-600 dark:text-stone-400">{a}{q === 'Quanto custa?' && <> <a href="/precos" className="underline">Consultar condições comerciais.</a></>}</p>
             </details>
           ))}
         </div>

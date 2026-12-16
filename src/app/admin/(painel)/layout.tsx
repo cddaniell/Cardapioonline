@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const brand = await getBrand();
   return (
     <div className="premium-shell flex min-h-dvh">
-      <Sidebar items={ITEMS} title={<span className="flex items-center gap-2"><Logo name={brand.nome} href="/admin" /><span className="rounded bg-stone-900 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white dark:bg-white dark:text-stone-900">Admin</span></span>} />
+      <Sidebar items={user.platformRole === 'superadmin' ? [...ITEMS, { href: '/admin/juridico', label: 'Central jurídica', icon: 'Scale', state: 'ativo' }] : ITEMS} title={<span className="flex items-center gap-2"><Logo name={brand.nome} href="/admin" /><span className="rounded bg-stone-900 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white dark:bg-white dark:text-stone-900">Admin</span></span>} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-stone-200 bg-white/90 pl-16 pr-4 backdrop-blur lg:pl-6 dark:border-stone-800 dark:bg-stone-900/90">
           <p className="font-medium">Superadministração</p>

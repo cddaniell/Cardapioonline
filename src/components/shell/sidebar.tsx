@@ -58,7 +58,7 @@ export function Sidebar({ items, title, footer }: { items: NavItem[]; title: Rea
           );
         }
         return (
-          <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} aria-label={item.label} title={collapsed ? item.label : undefined}
+          <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} aria-label={collapsed && !open ? item.label : undefined} title={collapsed ? item.label : undefined}
             className={cn(base, active ? 'bg-brand-50 font-semibold ring-1 ring-brand-500/20 text-brand-700 dark:bg-brand-700/20 dark:text-brand-100' : 'text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800')}>
             <Icon name={item.icon} className="size-4 shrink-0" />{(!collapsed || open) && <span className="truncate">{item.label}</span>}
           </Link>
