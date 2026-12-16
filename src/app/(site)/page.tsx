@@ -4,8 +4,7 @@ import { AVAILABLE } from '@/lib/availability';
 import { Soon } from '@/components/soon';
 import { ButtonLink } from '@/components/ui/button';
 import { getBrand } from '@/server/settings';
-import { demoStoreSlug, publicPricing } from '@/server/plans';
-import { FeeExamples } from '@/components/fee-examples';
+import { demoStoreSlug } from '@/server/plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +14,7 @@ const FEATURES = [
   { icon: MessageCircle, title: 'Pedido no seu WhatsApp', text: 'O cliente monta o pedido sem criar conta e ele chega pronto no WhatsApp da loja.', ready: AVAILABLE.pedidos },
   { icon: ClipboardList, title: 'Painel de pedidos', text: 'Pedido novo toca um som. Acompanhe cada etapa até a entrega.', ready: AVAILABLE.painelPedidos },
   { icon: ChefHat, title: 'Cozinha e PDV', text: 'Tela de preparo e caixa para balcão, telefone e mesas.', ready: AVAILABLE.operacao },
-  { icon: Wallet, title: 'Estoque e financeiro', text: 'Ficha técnica, custo dos produtos e fluxo de caixa no mesmo lugar.', ready: AVAILABLE.financeiro },
+  { icon: Wallet, title: 'Estoque e financeiro', text: 'Controle de estoque e gestão financeira no mesmo lugar.', ready: AVAILABLE.financeiro },
   { icon: ShieldCheck, title: 'Dados protegidos', text: 'Cada estabelecimento enxerga só os próprios dados. Acesso por função.', ready: true },
 ];
 
@@ -31,13 +30,13 @@ const FAQ = [
 ];
 
 export default async function Home() {
-  const [brand, pricing, demo] = await Promise.all([getBrand(), publicPricing().catch(() => null), demoStoreSlug().catch(() => null)]);
+  const [brand, demo] = await Promise.all([getBrand(), demoStoreSlug().catch(() => null)]);
   return (
     <>
       <section className="mx-auto max-w-6xl px-4 pb-12 pt-12 lg:pt-20">
         <div className="mx-auto max-w-3xl text-center">
           <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-sm text-brand-700 dark:bg-brand-700/20 dark:text-brand-100"><QrCode className="size-4" aria-hidden />Cardápio digital para delivery</p>
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Seu cliente pede fácil pelo celular. Você recebe no WhatsApp.</h1>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">Seu negócio conectado. Seus pedidos sob controle.</h1>
           <p className="mt-5 text-lg text-stone-600 dark:text-stone-400">{brand.nome} é feito para lanchonetes, pizzarias e restaurantes: simples para a loja e fácil para qualquer cliente, até para quem não tem costume com tecnologia.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <ButtonLink href="/cadastro" size="lg">Criar minha loja</ButtonLink>
@@ -73,18 +72,6 @@ export default async function Home() {
             ['Fácil para todo mundo', 'Botões grandes, palavras simples e pedido sem cadastro: seu cliente pede sem pedir ajuda.']].map(([t, d]) => (
             <div key={t}><BookOpen className="size-5 text-brand-600" aria-hidden /><h3 className="mt-2 font-semibold">{t}</h3><p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{d}</p></div>
           ))}
-        </div>
-      </section>
-
-      <section id="precos" className="border-t border-stone-200 py-16 dark:border-stone-800">
-        <div className="mx-auto grid max-w-4xl items-center gap-10 px-4 md:grid-cols-2">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight">Você só paga quando vende</h2>
-            <p className="mt-3 text-stone-600 dark:text-stone-400">Sem mensalidade, sem taxa de adesão e com todos os recursos incluídos. Pedidos de balcão e de mesa não pagam taxa.</p>
-            {pricing && <p className="mt-4 text-lg font-medium">Taxa: {pricing.description}.</p>}
-            <a href="/precos" className="mt-4 inline-block text-sm text-brand-700 underline dark:text-brand-100">Como a taxa é calculada</a>
-          </div>
-          {pricing && <div className="rounded-2xl border border-stone-200 p-5 dark:border-stone-800"><FeeExamples profile={pricing.profile} /></div>}
         </div>
       </section>
 
