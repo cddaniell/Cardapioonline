@@ -10,7 +10,7 @@ import { formatCents } from '@/lib/money';
 import { formatTime } from '@/lib/hours';
 import { isStale, nextStatuses, ORDER_STATUS, PAYMENT_LABEL, STALE_MINUTES, statusTone } from '@/lib/order-status';
 import { cn } from '@/lib/cn';
-import { StatusButton, TestOrderButton } from './ui';
+import { StatusButton, TestOrderButton, OrderStatusNotice } from './ui';
 
 export const metadata: Metadata = { title: 'Pedidos' };
 export const dynamic = 'force-dynamic';
@@ -34,6 +34,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="Pedidos" description="Os pedidos novos aparecem aqui sozinhos, com aviso de som." />
+      <OrderStatusNotice />
       {canMove && (
         <Card className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="max-w-xl text-sm">
