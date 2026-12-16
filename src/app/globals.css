@@ -8,7 +8,7 @@
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --color-brand-50: #fff7ed;
   --color-brand-100: #ffedd5;
-  --color-brand-500: #ea580c;
+  --color-brand-500: #ff6a00;
   --color-brand-600: #c2410c;
   --color-brand-700: #9a3412;
   --color-ink: #1c1917;
@@ -40,3 +40,13 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text
 .premium-button { transition: background-color 180ms, color 180ms, box-shadow 180ms, transform 180ms; }
 .premium-button:active:not(:disabled) { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) { .premium-button:active:not(:disabled) { transform: none; } }
+
+/* Cores configuráveis, com tons de ação mais escuros para texto branco legível. */
+:root[data-accent="azul"] { --color-brand-50:#eff6ff; --color-brand-100:#dbeafe; --color-brand-500:#548aff; --color-brand-600:#2455c3; --color-brand-700:#1d4199; }
+:root[data-accent="ciano"] { --color-brand-50:#ecfeff; --color-brand-100:#cffafe; --color-brand-500:#00cfff; --color-brand-600:#0e7490; --color-brand-700:#155e75; }
+:root[data-accent="roxo"] { --color-brand-50:#f5f3ff; --color-brand-100:#ede9fe; --color-brand-500:#9560ff; --color-brand-600:#6d28d9; --color-brand-700:#5b21b6; }
+:root[data-accent="verde"] { --color-brand-50:#ecfdf5; --color-brand-100:#d1fae5; --color-brand-500:#39ff88; --color-brand-600:#047857; --color-brand-700:#065f46; }
+:root[data-accent="rosa"] { --color-brand-50:#fff1f2; --color-brand-100:#ffe4e6; --color-brand-500:#ff3d81; --color-brand-600:#be185d; --color-brand-700:#9d174d; }
+.dark .premium-shell { background-color:#080808; }
+.dark .premium-sidebar { background-color:rgb(17 17 17 / .95); }
+.premium-sidebar,.premium-shell { background-image:radial-gradient(ellipse at top right, color-mix(in srgb,var(--color-brand-500) 5%,transparent),transparent 48%); }

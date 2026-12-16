@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#c2410c' };
 
 // Aplica o tema salvo antes da pintura para evitar flash.
-const themeScript = `try{var t=localStorage.getItem('tema');if(t==='escuro'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('tema');if(t!=='claro')document.documentElement.classList.add('dark');var a=localStorage.getItem('cor-destaque');if(['laranja','azul','ciano','roxo','verde','rosa'].includes(a))document.documentElement.dataset.accent=a}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
