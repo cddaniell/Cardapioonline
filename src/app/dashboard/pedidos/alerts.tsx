@@ -34,6 +34,7 @@ export function OrderAlerts() {
   const pathRef = useRef(path);
   pathRef.current = path;
   const audio = useRef<AudioContext | null>(null);
+  const soundEnabled = useRef(false);
   const last = useRef<number | null>(null);
   const lastStaleDing = useRef(0);
   const [pulse, setPulse] = useState<Pulse | null>(null);
@@ -44,27 +45,29 @@ export function OrderAlerts() {
   const ring = useCallback(() => {
     setRings(n => n + 1);
     const ctx = audio.current;
-    if (!ctx) return;
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    if (ctx.state === 'running') ding(ctx); else setSound('bloqueado');
+    if (!ctx || !soundEnabled.current) return;
+    if (ctx.state === 'running') ding(ctx);
+    else { ctx.resume().then(() => { if (soundEnabled.current && ctx.state === 'running') ding(ctx); }).catch(() => { if (soundEnabled.current) setSound('bloqueado'); }); }
   }, []);
 
   const enableSound = useCallback(() => {
     try {
+      soundEnabled.current = true;
       audio.current ??= new AudioContext();
-      audio.current.resume().then(() => { setSound('ligado'); ding(audio.current!); }).catch(() => setSound('bloqueado'));
+      audio.current.resume().then(() => { if (soundEnabled.current) { setSound('ligado'); ding(audio.current!); } }).catch(() => { if (soundEnabled.current) setSound('bloqueado'); });
       localStorage.setItem(SOUND_KEY, '1');
     } catch { setSound('bloqueado'); }
   }, []);
 
-  const disableSound = () => { localStorage.setItem(SOUND_KEY, '0'); setSound('desligado'); audio.current?.suspend().catch(() => {}); };
+  const disableSound = () => { soundEnabled.current = false; localStorage.setItem(SOUND_KEY, '0'); setSound('desligado'); audio.current?.suspend().catch(() => {}); };
 
   // Som escolhido antes: o navegador só libera o áudio depois de um toque na página.
   useEffect(() => {
     if (localStorage.getItem(SOUND_KEY) !== '1') return;
+    soundEnabled.current = true;
     try { audio.current = new AudioContext(); } catch { return; }
     setSound(audio.current.state === 'running' ? 'ligado' : 'bloqueado');
-    const unlock = () => audio.current?.resume().then(() => setSound('ligado')).catch(() => {});
+    const unlock = () => { if (soundEnabled.current) audio.current?.resume().then(() => { if (soundEnabled.current) setSound('ligado'); }).catch(() => {}); };
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
     return () => { window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
@@ -72,9 +75,13 @@ export function OrderAlerts() {
 
   useEffect(() => {
     let stop = false;
+    let pending = false;
+    const controller = new AbortController();
     async function check() {
+      if (stop || pending) return;
+      pending = true;
       try {
-        const r = await fetch('/dashboard/pedidos/pulso', { cache: 'no-store' });
+        const r = await fetch('/dashboard/pedidos/pulso', { cache: 'no-store', signal: controller.signal });
         if (!r.ok || stop) return;
         const p = (await r.json()) as Pulse;
         setPulse(p);
@@ -88,13 +95,13 @@ export function OrderAlerts() {
           lastStaleDing.current = Date.now();
         } else if (pathRef.current === '/dashboard/pedidos') router.refresh(); // atualiza o tempo de espera
         last.current = p.chegadas;
-      } catch { /* sem conexão: tenta de novo no próximo ciclo */ }
+      } catch { /* sem conexão: tenta de novo no próximo ciclo */ } finally { pending = false; }
     }
     check();
     const t = setInterval(() => { if (document.visibilityState === 'visible') check(); }, POLL_MS);
     const onVisible = () => { if (document.visibilityState === 'visible') check(); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { stop = true; clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
+    return () => { stop = true; controller.abort(); clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
   }, [ring, router]);
 
   // Quantidade de pedidos novos no título da aba. A navegação troca o título, então ele é reaplicado.
