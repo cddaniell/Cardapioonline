@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.29.2] — 2026-12-17 — Backup diário do banco no Supabase
+
+### Alterado
+- **Backup** (`backup.yml`, `scripts/backup.sh`, `scripts/restore.sh`) funciona com o Supabase:
+  - copia só o schema das tabelas (`cardapio`), que o workflow descobre sozinho;
+  - a restauração cria o `citext` no schema `extensions`;
+  - o banco de destino é recusado se já tiver tabelas em `public` ou `cardapio`.
+  O formato antigo (schema `public`) continua funcionando.
+- Novo usuário `cardapio_backup` no Supabase: só leitura, sem superusuário, respeita o RLS.
+
+### Documentação
+- `docs/BACKUP.md`: Supabase, onde consultar a frase do backup e o teste feito.
+
 ## [0.29.1] — 2026-12-17 — Site no ar no Firebase
 
 ### Corrigido

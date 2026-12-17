@@ -6,7 +6,7 @@ set -euo pipefail
 in="${1:?informe o arquivo do backup}"
 : "${TARGET_DATABASE_URL:?defina TARGET_DATABASE_URL (banco vazio de destino)}"
 : "${BACKUP_PASSPHRASE:?defina BACKUP_PASSPHRASE}"
-existing=$(psql "$TARGET_DATABASE_URL" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
+existing=$(psql "$TARGET_DATABASE_URL" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('public', 'cardapio')")
 if [ "$existing" != "0" ]; then echo "O banco de destino não está vazio ($existing tabelas). Restaure num banco novo." >&2; exit 1; fi
 sql=$(mktemp); trap 'rm -f "$sql"' EXIT
 if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in "$in" 2>/dev/null | gunzip > "$sql" 2>/dev/null; then
@@ -14,6 +14,11 @@ if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRAS
 fi
 if ! tail -n 5 "$sql" | grep -q 'PostgreSQL database dump complete'; then
   echo "Backup incompleto (o dump não terminou). Use outro arquivo." >&2; exit 1
+fi
+# Backup do Supabase (só o schema "cardapio"): o citext fica no schema "extensions" e não vem no dump.
+if grep -q 'extensions\.citext' "$sql"; then
+  psql --set ON_ERROR_STOP=1 --quiet "$TARGET_DATABASE_URL" \
+    -c 'CREATE SCHEMA IF NOT EXISTS extensions' -c 'CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA extensions' > /dev/null
 fi
 PGOPTIONS="-c app.scope=platform" psql --set ON_ERROR_STOP=1 --single-transaction --quiet "$TARGET_DATABASE_URL" < "$sql" > /dev/null
 echo "restaurado com sucesso"

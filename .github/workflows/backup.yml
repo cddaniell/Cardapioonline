@@ -2,7 +2,7 @@ name: Backup diário do banco
 # Todo dia às 03:17 (Brasília) e quando quiser (botão "Run workflow").
 # Faz o backup criptografado, RESTAURA num banco vazio para provar que a cópia funciona,
 # confere as contagens e guarda o arquivo por 30 dias em "Artifacts".
-# Precisa do segredo BACKUP_PASSPHRASE e de uma origem: BACKUP_DATABASE_URL (banco gerenciado, ex.: Neon)
+# Precisa do segredo BACKUP_PASSPHRASE e de uma origem: BACKUP_DATABASE_URL (banco gerenciado, ex.: Supabase)
 # ou a máquina da Oracle (ORACLE_HOST + ORACLE_SSH_KEY, os mesmos da publicação). Ver docs/BACKUP.md e docs/ORACLE.md.
 on:
   schedule:
@@ -75,6 +75,10 @@ jobs:
             gzip -9 < dump.sql | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out "$arq"
             rm -f dump.sql
           else
+            # No Supabase as tabelas ficam no schema do papel (ex.: "cardapio"); copia só ele.
+            schema=$(psql "$DATABASE_URL" -Atc 'SELECT current_schema()')
+            echo "SCHEMA=$schema" >> "$GITHUB_ENV"
+            if [ "$schema" != public ]; then export BACKUP_SCHEMA="$schema"; fi
             scripts/backup.sh "$arq"
           fi
       - name: Testar a restauração
@@ -87,7 +91,7 @@ jobs:
           else
             orig=$(PGOPTIONS='-c app.scope=platform' psql "$DATABASE_URL" -Atc "$q")
           fi
-          rest=$(PGOPTIONS='-c app.scope=platform' psql "$TARGET_DATABASE_URL" -Atc "$q")
+          rest=$(PGOPTIONS="-c app.scope=platform -c search_path=${SCHEMA:-public},public" psql "$TARGET_DATABASE_URL" -Atc "$q")
           echo "lojas/pedidos/produtos — original: $orig, restaurado: $rest"
           # Pedidos podem entrar entre o backup e a conferência: o restaurado nunca pode ter MAIS que o original.
           IFS=/ read -r o1 o2 o3 <<< "$orig"; IFS=/ read -r r1 r2 r3 <<< "$rest"
