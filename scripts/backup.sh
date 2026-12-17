@@ -13,6 +13,15 @@ out="${1:?informe o arquivo de saída}"
 : "${DATABASE_URL:?defina DATABASE_URL}"
 : "${BACKUP_PASSPHRASE:?defina BACKUP_PASSPHRASE}"
 if [ "${#BACKUP_PASSPHRASE}" -lt 16 ]; then echo "BACKUP_PASSPHRASE precisa de pelo menos 16 caracteres" >&2; exit 1; fi
+# Trava: a conexão precisa enxergar as linhas de todas as lojas. Poolers como o do Supabase descartam
+# o PGOPTIONS; nesse caso o usuário de backup precisa de BYPASSRLS (só leitura). Sem isso o dump sairia
+# com as tabelas das lojas vazias.
+ve_tudo=$(PGOPTIONS="-c app.scope=platform" psql "$DATABASE_URL" -Atc \
+  "SELECT current_setting('app.scope', true) IS NOT DISTINCT FROM 'platform' OR (SELECT rolbypassrls FROM pg_roles WHERE rolname = current_user)")
+if [ "$ve_tudo" != t ]; then
+  echo "A conexão não enxerga todas as lojas (o escopo de plataforma não chegou ao banco e o usuário não tem BYPASSRLS). Ver docs/BACKUP.md." >&2
+  exit 1
+fi
 schema_args=()
 if [ -n "${BACKUP_SCHEMA:-}" ]; then schema_args=(--schema="$BACKUP_SCHEMA"); fi
 tmp="$out.parcial"
