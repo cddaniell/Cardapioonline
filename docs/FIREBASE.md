@@ -82,10 +82,18 @@ Nenhuma senha vai no chat. Os valores são copiados de uma tela para a outra.
 ### 6. Avisar o Claude
 Mande o endereço do site. O Claude coloca `REDIRECT_TO` no Render, para os links e QR Codes antigos levarem ao endereço novo, e atualiza a documentação.
 
+## Situação atual (17/12/2026)
+- Projeto Firebase: `cardapio-onlinee` (separado de outros projetos da mesma conta Google).
+- Site: https://cardapio--cardapio-onlinee.us-east4.hosted.app (no ar, `/api/health` com `"db":"ok"`).
+- Banco: Supabase `cardapio` (Virgínia), pooler `aws-2-us-east-1.pooler.supabase.com`, usuário `cardapio_app`.
+- `APP_URL` está no `apphosting.yaml`.
+
 ## Se algo der errado
 
 | Sintoma | O que fazer |
 |---|---|
 | Publicação falha com "secret not found" | Confira os nomes dos 3 segredos, letra por letra. |
+| Publicação falha na etapa "preparer" com "Error resolving secret version" | O segredo existe, mas o site não tem permissão para lê-lo. No Cloud Shell (https://shell.cloud.google.com), rode: `firebase apphosting:secrets:grantaccess DATABASE_URL,APP_ENCRYPTION_KEY,PLATFORM_CLAIM_TOKEN --backend cardapio --project cardapio-onlinee` e depois `firebase apphosting:rollouts:create cardapio --git-branch main --project cardapio-onlinee`. |
+| Links de pedido ou QR Code com endereço errado | Ajuste `APP_URL` no `apphosting.yaml` (por exemplo, ao ligar um domínio próprio). |
 | `/api/health` mostra `"db":"erro"` | O valor de `DATABASE_URL` foi copiado incompleto: copie de novo do Render. |
 | Gasto inesperado | O alerta de R$ 5 avisa. O `apphosting.yaml` limita a 2 servidores. |
