@@ -12,13 +12,20 @@
 GitHub → repositório → *Settings → Secrets and variables → Actions → New repository secret*:
 | Nome | Valor |
 |---|---|
-| `BACKUP_DATABASE_URL` | O endereço do banco de produção (o mesmo `DATABASE_URL` do Render/Neon). |
+| `BACKUP_DATABASE_URL` | O endereço do banco para o backup. No Supabase (produção atual) é o do usuário **só leitura** `cardapio_backup`, que fica guardado na página *Environment* do Render com o mesmo nome. |
 | (Oracle) | Com a instalação da Oracle, **não precisa** de `BACKUP_DATABASE_URL` (se existir, é ignorado): o backup usa os segredos `ORACLE_HOST` e `ORACLE_SSH_KEY` (ver [ORACLE.md](ORACLE.md)). Só `BACKUP_PASSPHRASE` é obrigatório. |
-| `BACKUP_PASSPHRASE` | Uma frase longa (16+ caracteres) que só você conhece. **Guarde num lugar seguro**: sem ela o backup não abre. |
+| `BACKUP_PASSPHRASE` | Uma frase longa (16+ caracteres). **Sem ela o backup não abre.** A frase atual também fica guardada na página *Environment* do Render, com o mesmo nome, para você poder consultá-la. |
 
 Depois: *Actions → Backup diário do banco → Run workflow* para testar na hora. Deve ficar verde e mostrar "original: X, restaurado: X".
 
 Sem os segredos, o workflow só avisa "Backup NÃO feito" e não falha.
+
+## Supabase (produção desde 17/12/2026)
+- O backup usa o usuário `cardapio_backup`: só leitura (`default_transaction_read_only`), sem superusuário e sem ignorar o RLS. Ele lê as tabelas com o escopo de plataforma, só durante o backup.
+- O workflow descobre sozinho o schema das tabelas (`cardapio` no Supabase) e copia só ele. Os schemas internos do Supabase (auth, storage...) ficam de fora.
+- Tabelas novas criadas pelas migrations já nascem legíveis pelo usuário de backup (privilégio padrão).
+- Na restauração, o `restore.sh` cria o schema `extensions` com o `citext` antes de aplicar a cópia.
+- Restaurar no Supabase: crie um projeto novo, crie o usuário do site como em [FIREBASE.md](FIREBASE.md) e rode o `restore.sh` com um usuário que possa criar o schema `cardapio`.
 
 ## Restaurar (desastre)
 1. Baixe o arquivo em *Actions → (execução do dia) → Artifacts*.
@@ -37,6 +44,7 @@ Sem os segredos, o workflow só avisa "Backup NÃO feito" e não falha.
 ## Testado
 - Local, em 11/12/2026: backup de 23 MB do banco de desenvolvimento → restaurado → 410 lojas, 228 pedidos, 964 produtos, 3.085 registros de auditoria, 40 políticas RLS e 36 tabelas com RLS forçado iguais ao original; sem escopo, o banco restaurado continua escondendo os dados (RLS ativo).
 - Recusas conferidas: banco de destino não vazio, senha errada, arquivo cortado.
+- Local, em 17/12/2026, num banco igual ao do Supabase (schema `cardapio`, `citext` em `extensions`, usuário só leitura): backup de 31 MB → restaurado → 661 lojas, 417 pedidos, 1.706 produtos e 4.782 registros de auditoria, iguais ao original; 39 tabelas com RLS forçado e 43 políticas, iguais ao original. O usuário de backup não consegue apagar nada ("read-only transaction"). O formato antigo (schema `public`) continua funcionando: 665/419/1.724/4.832, iguais.
 
 ## Limites
 - O GitHub pausa agendamentos de repositórios sem atividade por 60 dias (reative em *Actions*).
