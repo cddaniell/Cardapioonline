@@ -24,6 +24,11 @@ env:
   - variable: MAIL_DRIVER
     value: console
     availability: [RUNTIME]
+  # Endereço público do site: links de acompanhar pedido, QR Code do cartaz, e-mails.
+  # Ao ligar um domínio próprio, troque aqui.
+  - variable: APP_URL
+    value: https://cardapio--cardapio-onlinee.us-east4.hosted.app
+    availability: [RUNTIME]
   - variable: DATABASE_URL
     secret: DATABASE_URL
     availability: [RUNTIME]

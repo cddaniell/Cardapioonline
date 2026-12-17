@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.29.1] — 2026-12-17 — Site no ar no Firebase
+
+### Corrigido
+- `apphosting.yaml`: `APP_URL` com o endereço do Firebase. Sem ela, os links de acompanhar pedido, o QR Code do cartaz e os e-mails apontariam para `localhost`.
+
+### Documentação
+- `docs/FIREBASE.md`: situação atual (projeto, endereço, banco) e como resolver o erro "Error resolving secret version" (permissão dos segredos).
+
 ## [0.29.0] — 2026-12-17 — Firebase App Hosting + banco no Supabase
 
 ### Adicionado
