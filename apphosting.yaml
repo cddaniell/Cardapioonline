@@ -1,0 +1,35 @@
+# Firebase App Hosting (site). O banco fica no Supabase. Ver docs/FIREBASE.md.
+# Os segredos (DATABASE_URL, APP_ENCRYPTION_KEY, PLATFORM_CLAIM_TOKEN) ficam no Cloud Secret Manager,
+# nunca neste arquivo.
+runConfig:
+  # 0 = sem custo parado. A primeira visita depois de um tempo sem uso leva alguns segundos.
+  minInstances: 0
+  # Limite de gasto: no máximo 2 servidores ao mesmo tempo (cada um atende dezenas de visitas simultâneas).
+  maxInstances: 2
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 1024
+
+env:
+  # As migrations do banco rodam quando o servidor liga (travadas: só um servidor aplica).
+  - variable: RUN_MIGRATIONS_ON_START
+    value: "1"
+    availability: [RUNTIME]
+  # Poucas conexões por servidor: o pooler grátis do Supabase aceita 15 ao todo.
+  - variable: DB_POOL_MAX
+    value: "5"
+    availability: [RUNTIME]
+  - variable: NEXT_TELEMETRY_DISABLED
+    value: "1"
+  - variable: MAIL_DRIVER
+    value: console
+    availability: [RUNTIME]
+  - variable: DATABASE_URL
+    secret: DATABASE_URL
+    availability: [RUNTIME]
+  - variable: APP_ENCRYPTION_KEY
+    secret: APP_ENCRYPTION_KEY
+    availability: [RUNTIME]
+  - variable: PLATFORM_CLAIM_TOKEN
+    secret: PLATFORM_CLAIM_TOKEN
+    availability: [RUNTIME]
