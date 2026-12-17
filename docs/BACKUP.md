@@ -21,7 +21,9 @@ Depois: *Actions → Backup diário do banco → Run workflow* para testar na ho
 Sem os segredos, o workflow só avisa "Backup NÃO feito" e não falha.
 
 ## Supabase (produção desde 17/12/2026)
-- O backup usa o usuário `cardapio_backup`: só leitura (`default_transaction_read_only`), sem superusuário e sem ignorar o RLS. Ele lê as tabelas com o escopo de plataforma, só durante o backup.
+- O backup usa o usuário `cardapio_backup`: só leitura (`default_transaction_read_only`), sem superusuário e com `BYPASSRLS`. O pooler do Supabase (Supavisor) descarta o `PGOPTIONS`, então o escopo de plataforma não chega ao banco. Sem o `BYPASSRLS`, as tabelas das lojas sairiam vazias na cópia. Foi isso que a restauração de teste pegou na primeira execução, em 17/12/2026.
+- O `scripts/backup.sh` tem uma trava: antes de copiar, confere se a conexão enxerga todas as lojas, pelo escopo ou pelo `BYPASSRLS`. Se não enxergar, para com erro.
+- A credencial do usuário de backup fica só nos segredos do GitHub e na página *Environment* do Render. O site nunca usa esse usuário.
 - O workflow descobre sozinho o schema das tabelas (`cardapio` no Supabase) e copia só ele. Os schemas internos do Supabase (auth, storage...) ficam de fora.
 - Tabelas novas criadas pelas migrations já nascem legíveis pelo usuário de backup (privilégio padrão).
 - Na restauração, o `restore.sh` cria o schema `extensions` com o `citext` antes de aplicar a cópia.

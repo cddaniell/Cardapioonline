@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.3] — 2026-12-17 — Backup: trava contra cópia sem as lojas
+
+### Corrigido
+- **Backup pelo pooler do Supabase**: o Supavisor descarta o `PGOPTIONS`, e o escopo de plataforma não chegava ao banco. As tabelas das lojas saíam vazias na cópia. A restauração de teste pegou o problema e nenhum arquivo incompleto foi guardado.
+  - O usuário `cardapio_backup` agora tem `BYPASSRLS`, e continua só leitura.
+  - Nova trava no `scripts/backup.sh`: antes de copiar, confere se a conexão enxerga todas as lojas. Se não enxergar, para com erro.
+
 ## [0.29.2] — 2026-12-17 — Backup diário do banco no Supabase
 
 ### Alterado
