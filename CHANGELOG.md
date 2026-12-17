@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.29.0] — 2026-12-17 — Firebase App Hosting + banco no Supabase
+
+### Adicionado
+- **Banco no Supabase** (projeto `cardapio`, Virgínia): o site entra com um usuário sem superusuário e que não ignora o RLS. As tabelas ficam no schema `cardapio`, fora da API pública do Supabase. A senha foi gerada fora do Supabase, que só recebeu a verificação SCRAM.
+- **Cópia de dados entre bancos** (`scripts/copy-db.ts`, ligada por `COPY_FROM_URL`):
+  - só copia para um banco sem lojas;
+  - faz tudo numa transação e confere cada tabela;
+  - trata ciclos de chaves estrangeiras (logo e capa da loja);
+  - mantém datas com microssegundos e fotos exatas.
+  Testada com 655 lojas e 413 pedidos: conteúdo idêntico.
+- **Migrations ao ligar o servidor** (`RUN_MIGRATIONS_ON_START=1`), para o Firebase App Hosting, que não tem comando de início.
+- `apphosting.yaml`: no máximo 2 servidores, 0 parados, 5 conexões por servidor (o limite do pooler grátis do Supabase) e segredos no Secret Manager.
+- Passo a passo para o dono: `docs/FIREBASE.md`.
+
 ## [0.28.0] — 2026-12-11 — Instalação na Oracle Cloud (grátis, sem dormir)
 
 ### Adicionado

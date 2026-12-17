@@ -33,6 +33,8 @@ const securityHeaders = [
 const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['postgres', 'sharp'],
+  // As migrations são lidas do disco quando o servidor liga (Firebase App Hosting usa a saída "standalone").
+  outputFileTracingIncludes: { '/*': ['./db/migrations/*.sql'] },
   // Fotos de produtos chegam por Server Action (limite de 8 MB validado no servidor).
   experimental: { serverActions: { bodySizeLimit: '9mb' } },
   async headers() {
