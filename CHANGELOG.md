@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.30.1] — 2026-12-18 — IA do WhatsApp no modelo mais barato
+
+### Alterado
+- O robô do WhatsApp com IA usa por padrão o **Claude Haiku 5.5**, o modelo mais barato (menos de R$ 0,01 por resposta). Outro modelo pode ser escolhido com `WHATSAPP_AI_MODEL`.
+- A troca automática de modelo em caso de recusa só é pedida para os modelos que têm esse recurso.
+
 ## [0.30.0] — 2026-12-18 — Robô do WhatsApp conversa com IA
 
 ### Adicionado
