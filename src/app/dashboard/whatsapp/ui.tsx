@@ -2,7 +2,7 @@
 import { useActionState, useId, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
-import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, toggleBotAction } from './actions';
+import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, toggleAiAction, toggleBotAction } from './actions';
 
 const input = 'h-11 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700';
 
@@ -55,6 +55,17 @@ export function ToggleForm({ enabled }: { enabled: boolean }) {
     <form action={action}>
       <input type="hidden" name="enabled" value={enabled ? '0' : '1'} />
       <SubmitButton variant={enabled ? 'secondary' : 'primary'}>{enabled ? 'Desligar robô' : 'Ligar robô'}</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function AiToggleForm({ enabled }: { enabled: boolean }) {
+  const [state, action] = useActionState(toggleAiAction, undefined);
+  return (
+    <form action={action} data-testid="form-ia">
+      <input type="hidden" name="enabled" value={enabled ? '0' : '1'} />
+      <SubmitButton variant={enabled ? 'secondary' : 'primary'}>{enabled ? 'Desligar IA' : 'Ligar IA'}</SubmitButton>
       <FormMessage state={state} />
     </form>
   );

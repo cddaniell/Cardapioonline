@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AlertTriangle, Lightbulb, MessageCircle } from 'lucide-react';
+import { AlertTriangle, Lightbulb, MessageCircle, Sparkles } from 'lucide-react';
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/card';
 import { requireTenant } from '@/server/auth/next';
 import { can } from '@/server/authz/access';
@@ -8,8 +8,9 @@ import { withTenant } from '@/server/db';
 import { currentStore } from '@/server/menu/service';
 import { appUrl } from '@/server/mailer';
 import { accountStatus, listConversations } from '@/server/whatsapp/service';
+import { aiConfigured, aiDailyLimit } from '@/server/whatsapp/ai';
 import { BUTTONS, greetingText } from '@/lib/whatsapp-bot';
-import { ConnectForm, CopyField, DisconnectForm, GreetingForm, ReleaseForm, ToggleForm } from './ui';
+import { AiToggleForm, ConnectForm, CopyField, DisconnectForm, GreetingForm, ReleaseForm, ToggleForm } from './ui';
 
 export const metadata: Metadata = { title: 'Robô do WhatsApp' };
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,8 @@ export default async function WhatsappPage() {
     const store = await currentStore(tx);
     return { store, acc: await accountStatus(tx, store.id), convs: await listConversations(tx, store.id) };
   });
+  const aiReady = aiConfigured();
+  const aiLimit = aiDailyLimit();
   const now = new Date();
   const waiting = convs.filter(c => c.humanUntil && c.humanUntil > now);
   const hookUrl = acc.hookId ? `${appUrl()}/api/whatsapp/${acc.hookId}` : '';
@@ -65,6 +68,23 @@ export default async function WhatsappPage() {
                     <CopyField label="Verificar token" value={acc.verifyToken ?? ''} testId="token-verificacao" />
                   </div>
                   <ToggleForm enabled={acc.enabled} />
+                  <div className="space-y-2 rounded-xl p-4 ring-1 ring-stone-200 dark:ring-stone-800" data-testid="bloco-ia">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Sparkles className="size-4 text-violet-600" aria-hidden />
+                      <h3 className="font-semibold">Conversa com IA</h3>
+                      {!aiReady ? <Badge>Ainda não disponível</Badge> : acc.aiEnabled ? <Badge tone="success">IA ligada</Badge> : <Badge tone="warning">IA desligada</Badge>}
+                    </div>
+                    <p className="text-sm text-stone-700 dark:text-stone-300">
+                      O robô entende o que o cliente escreve, responde dúvidas sobre o cardápio, preços, horário e entrega com os dados da sua loja, e manda o link para fazer o pedido.
+                      Ele não anota pedido pela conversa nem inventa preço ou promoção. Reclamações vão para você (&quot;Falar com atendente&quot;).
+                    </p>
+                    {aiReady ? (
+                      <>
+                        {acc.aiEnabled && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</p>}
+                        <AiToggleForm enabled={acc.aiEnabled} />
+                      </>
+                    ) : <p className="text-sm text-stone-600 dark:text-stone-400">A plataforma ainda não ativou a IA. Enquanto isso, o robô responde com os botões.</p>}
+                  </div>
                   <GreetingForm greeting={acc.greeting} placeholder={defaultHello} />
                   <details className="text-sm"><summary className="cursor-pointer py-2 underline">Trocar número ou token…</summary><ConnectForm reconnect /></details>
                   <DisconnectForm />
@@ -124,6 +144,7 @@ export default async function WhatsappPage() {
               <li><b>Meu pedido:</b> mostra a situação do último pedido feito com aquele número e o link para acompanhar.</li>
               <li><b>Falar com atendente:</b> o robô fica quieto e o cliente aparece aqui com o aviso.</li>
               <li>Perguntas de horário e endereço são respondidas sozinhas.</li>
+              <li><b>Com a IA ligada:</b> o cliente pode escrever do jeito dele (&quot;tem pizza de calabresa?&quot;, &quot;quanto fica a entrega no Centro?&quot;) e o robô responde e manda o link.</li>
             </ul>
           </Card>
           <p className="flex gap-2 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-950 ring-1 ring-sky-200 dark:bg-sky-950/30 dark:text-sky-200 dark:ring-sky-900">

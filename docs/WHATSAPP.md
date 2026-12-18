@@ -24,10 +24,32 @@ O robô usa a **API oficial do WhatsApp (Meta)**. Cada loja usa o próprio núme
 - Perguntas de horário e endereço são respondidas sozinhas.
 - O robô **só responde**: nunca manda mensagem por conta própria.
 
+## Conversa com IA (opcional)
+Com a IA ligada, o cliente pode escrever do jeito dele ("tem pizza de calabresa?", "quanto fica a entrega no Centro?", "vocês abrem domingo?"). O robô responde com os dados da loja e manda o link do cardápio para fazer o pedido.
+
+- **Liga em dois níveis:** a plataforma ativa a IA (segredo `ANTHROPIC_API_KEY` no servidor) e cada loja liga ou desliga em **Robô do WhatsApp → Conversa com IA**. Começa desligada.
+- **O que a IA sabe:** só o que a vitrine já mostra: cardápio com preços, esgotados, horários, situação agora, endereço, bairros/zonas com taxa e prazo, formas de pagamento e o último pedido daquele número.
+- **O que ela não faz:** não anota pedido pela conversa (o pedido é sempre pelo link, onde os preços são conferidos), não inventa preço nem promoção e não manda link de outro site (links estranhos são apagados antes de enviar).
+- **Reclamação ou problema:** a IA passa para a equipe ("Falar com atendente") e o robô fica quieto com aquele cliente.
+- **Botões continuam:** quem toca nos botões recebe a resposta fixa, sem IA. Se a IA falhar ou demorar, o robô de botões responde no lugar.
+- **Limites:** até 300 respostas com IA por loja por dia (`WHATSAPP_AI_DAILY_LIMIT`) e 30 por cliente por dia. Passando disso, o robô de botões responde até o dia seguinte.
+- **Privacidade:** vai para a IA o texto da conversa (últimas 12 mensagens) e os dados públicos da loja. O telefone e o nome do cliente **não** vão.
+- **Modelo:** `claude-opus-5-5` por padrão. Para gastar menos, troque `WHATSAPP_AI_MODEL` para `claude-haiku-5-5`.
+
+### Ativar na plataforma (Firebase)
+1. Crie uma conta em **platform.claude.com**, cadastre um meio de pagamento e defina um **limite de gasto mensal** (Settings → Limits).
+2. Crie uma chave em **API Keys**. **Não cole a chave no chat nem em arquivos.**
+3. No Cloud Shell (https://shell.cloud.google.com):
+   `firebase apphosting:secrets:set ANTHROPIC_API_KEY --project cardapio-onlinee`
+   Cole a chave quando ele pedir e responda **sim** para liberar o acesso ao backend `cardapio`.
+4. No `apphosting.yaml`, adicione `ANTHROPIC_API_KEY` vindo do segredo e publique.
+5. Confira em **Admin → Configurações → Integrações**: "IA do robô do WhatsApp: ligada".
+
 ## Problemas comuns
 | Mensagem no painel | O que fazer |
 |---|---|
 | Token do WhatsApp inválido ou vencido | Gere o token permanente (passo 4) e conecte de novo. O token temporário de 24 h expira. |
 | Identificação do número não encontrada | Confira o Phone number ID (não é o número de telefone). |
 | Falta salvar o aviso na Meta | Faça o passo 7. |
+| Badge "IA: ainda não disponível" | A plataforma ainda não tem o segredo `ANTHROPIC_API_KEY` (veja "Ativar na plataforma"). |
 | Última falha ao responder | Veja o texto: em geral, app não publicado ou número sem pagamento cadastrado na Meta. |

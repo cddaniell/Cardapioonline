@@ -6,6 +6,7 @@ import { appUrl, emailConfirmationRequired, emailDeliveryActive, gmailConfigured
 import { storageDriver } from '../media/storage';
 import { platformWalletId } from '../payments/pix';
 import { asaasEnv } from '../payments/asaas';
+import { aiConfigured, aiDailyLimit, aiModel } from '../whatsapp/ai';
 
 /** Identidade da plataforma (platform_settings.marca). O WhatsApp é guardado só com números e DDI. */
 export const brandSchema = z.object({
@@ -34,6 +35,7 @@ export function integrations(env = process.env): Integration[] {
     { key: 'email', name: 'Envio de e-mails', on: realDeliveryConfigured(env), detail: gmailConfigured(env) ? `Gmail · remetente: ${env.GMAIL_USER?.trim()}` : resendConfigured(env) ? `Resend · remetente: ${env.MAIL_FROM}` : emailDeliveryActive(env) ? 'Modo de teste (links no log)' : 'Desligado: confirmação de e-mail e recuperação de senha não são enviadas.', howTo: 'Gmail: MAIL_DRIVER=gmail, GMAIL_USER e GMAIL_APP_PASSWORD (docs/FIREBASE.md). Ou Resend: MAIL_DRIVER=resend, RESEND_API_KEY e MAIL_FROM (docs/PRODUCAO.md, seção 1).' },
     { key: 'confirmacao', name: 'Confirmação de e-mail', on: emailConfirmationRequired(env), detail: emailConfirmationRequired(env) ? 'Exigida para publicar o cardápio.' : 'Desligada: as lojas publicam sem confirmar o e-mail.', howTo: 'EMAIL_CONFIRMATION_REQUIRED=1 (precisa do envio de e-mails ligado).' },
     { key: 'pix', name: 'Pix online (Asaas)', on: !!platformWalletId(), detail: platformWalletId() ? `Ligado · ambiente ${asaasEnv() === 'producao' ? 'produção (dinheiro real)' : 'de testes (sandbox)'}` : 'Desligado: as lojas só aceitam Pix na entrega.', howTo: 'ASAAS_PLATFORM_WALLET_ID e ASAAS_ENV (docs/PRODUCAO.md, seção 5).' },
+    { key: 'ia', name: 'IA do robô do WhatsApp', on: aiConfigured(env), detail: aiConfigured(env) ? `Ligada · modelo ${aiModel(env)} · até ${aiDailyLimit(env)} respostas por loja por dia. Cada loja escolhe se usa.` : 'Desligada: o robô responde só com botões.', howTo: 'Segredo ANTHROPIC_API_KEY (chave da Anthropic). Opcional: WHATSAPP_AI_MODEL e WHATSAPP_AI_DAILY_LIMIT (docs/WHATSAPP.md).' },
     { key: 'fotos', name: 'Fotos dos produtos', on: true, detail: s3 ? 'Cloudflare R2 (recomendado)' : 'Guardadas no banco de dados (funciona; para muitas lojas, use o R2).', howTo: s3 ? undefined : 'S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY e S3_PUBLIC_URL (docs/PRODUCAO.md, seção 3).' },
     { key: 'cripto', name: 'Chave de criptografia', on: (env.APP_ENCRYPTION_KEY?.length ?? 0) >= 32, detail: (env.APP_ENCRYPTION_KEY?.length ?? 0) >= 32 ? 'Configurada (protege o MFA e as chaves do Asaas).' : 'Faltando ou curta demais.', howTo: 'APP_ENCRYPTION_KEY com 32+ caracteres. Nunca troque depois de usar.' },
   ];
