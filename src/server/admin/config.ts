@@ -2,7 +2,7 @@ import 'server-only';
 import { z } from 'zod';
 import type { Tx } from '../db';
 import { audit } from '../audit';
-import { appUrl, emailConfirmationRequired, emailDeliveryActive, resendConfigured } from '../mailer';
+import { appUrl, emailConfirmationRequired, emailDeliveryActive, gmailConfigured, realDeliveryConfigured, resendConfigured } from '../mailer';
 import { storageDriver } from '../media/storage';
 import { platformWalletId } from '../payments/pix';
 import { asaasEnv } from '../payments/asaas';
@@ -31,7 +31,7 @@ export function integrations(env = process.env): Integration[] {
   const s3 = storageDriver(env) === 's3';
   return [
     { key: 'site', name: 'Endereço do site', on: !!(env.APP_URL || env.RENDER_EXTERNAL_URL), detail: appUrl(env), howTo: 'Variável APP_URL com o endereço definitivo (seu domínio).' },
-    { key: 'email', name: 'Envio de e-mails (Resend)', on: resendConfigured(env), detail: resendConfigured(env) ? `Remetente: ${env.MAIL_FROM}` : emailDeliveryActive(env) ? 'Modo de teste (links no log)' : 'Desligado: confirmação de e-mail e recuperação de senha não são enviadas.', howTo: 'MAIL_DRIVER=resend, RESEND_API_KEY e MAIL_FROM (docs/PRODUCAO.md, seção 1).' },
+    { key: 'email', name: 'Envio de e-mails', on: realDeliveryConfigured(env), detail: gmailConfigured(env) ? `Gmail · remetente: ${env.GMAIL_USER?.trim()}` : resendConfigured(env) ? `Resend · remetente: ${env.MAIL_FROM}` : emailDeliveryActive(env) ? 'Modo de teste (links no log)' : 'Desligado: confirmação de e-mail e recuperação de senha não são enviadas.', howTo: 'Gmail: MAIL_DRIVER=gmail, GMAIL_USER e GMAIL_APP_PASSWORD (docs/FIREBASE.md). Ou Resend: MAIL_DRIVER=resend, RESEND_API_KEY e MAIL_FROM (docs/PRODUCAO.md, seção 1).' },
     { key: 'confirmacao', name: 'Confirmação de e-mail', on: emailConfirmationRequired(env), detail: emailConfirmationRequired(env) ? 'Exigida para publicar o cardápio.' : 'Desligada: as lojas publicam sem confirmar o e-mail.', howTo: 'EMAIL_CONFIRMATION_REQUIRED=1 (precisa do envio de e-mails ligado).' },
     { key: 'pix', name: 'Pix online (Asaas)', on: !!platformWalletId(), detail: platformWalletId() ? `Ligado · ambiente ${asaasEnv() === 'producao' ? 'produção (dinheiro real)' : 'de testes (sandbox)'}` : 'Desligado: as lojas só aceitam Pix na entrega.', howTo: 'ASAAS_PLATFORM_WALLET_ID e ASAAS_ENV (docs/PRODUCAO.md, seção 5).' },
     { key: 'fotos', name: 'Fotos dos produtos', on: true, detail: s3 ? 'Cloudflare R2 (recomendado)' : 'Guardadas no banco de dados (funciona; para muitas lojas, use o R2).', howTo: s3 ? undefined : 'S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY e S3_PUBLIC_URL (docs/PRODUCAO.md, seção 3).' },

@@ -1,8 +1,32 @@
 # Produção: e-mail, banco com backup e erros
 
-Guia para quem administra a plataforma no Render. Nada aqui exige mexer no código.
+Guia para quem administra a plataforma. Nada aqui exige mexer no código.
 
-## 1. Ligar o envio de e-mails (Resend)
+## 1. Ligar o envio de e-mails
+
+Há duas opções. A **Opção A (Gmail)** é grátis e não precisa de domínio. A **Opção B (Resend)** é melhor quando houver domínio próprio.
+
+### Opção A: Gmail (grátis, cerca de 500 e-mails por dia)
+
+Os e-mails saem do Gmail da empresa (ex.: `Nextinvincible86@gmail.com`).
+
+1. Na conta Google da empresa, ligue a **verificação em duas etapas**: https://myaccount.google.com/signinoptions/twosv
+2. Crie uma **senha de app** com o nome `Cardapio`: https://myaccount.google.com/apppasswords
+   O Google mostra um código de 16 letras. **Não cole esse código no chat nem em arquivos.**
+3. No Cloud Shell (https://shell.cloud.google.com), rode:
+   `firebase apphosting:secrets:set GMAIL_APP_PASSWORD --project cardapio-onlinee`
+   Cole o código quando ele pedir. Quando perguntar se libera o acesso para o backend `cardapio`, responda **sim**.
+   Se esquecer de liberar: `firebase apphosting:secrets:grantaccess GMAIL_APP_PASSWORD --backend cardapio --project cardapio-onlinee`
+4. No `apphosting.yaml`, deixe:
+   - `MAIL_DRIVER` = `gmail`
+   - `GMAIL_USER` = o Gmail da empresa
+   - `MAIL_FROM_NAME` = o nome que aparece como remetente (ex.: `Next Cardápio Online`)
+   - `GMAIL_APP_PASSWORD` vindo do segredo do passo 3
+5. Confira em **Admin → Configurações → Integrações**: "Envio de e-mails: Gmail". Teste "Esqueci a senha" com o seu e-mail (olhe também o spam).
+
+Se o Google trocar a senha da conta, a senha de app para de valer: crie outra e repita o passo 3.
+
+### Opção B: Resend (com domínio próprio)
 
 Enquanto o envio estiver desligado:
 - o lojista **publica a loja sem confirmar o e-mail** (ninguém fica travado);

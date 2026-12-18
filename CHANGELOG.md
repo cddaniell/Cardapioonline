@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.29.4] — 2026-12-18 — E-mails pelo Gmail
+
+### Adicionado
+- **Envio de e-mails pelo Gmail** (`MAIL_DRIVER=gmail`): "esqueci a senha" e "confirmar e-mail" podem sair do Gmail da empresa, de graça, sem domínio próprio.
+  - Usa uma senha de app do Google (`GMAIL_APP_PASSWORD`), guardada como segredo no servidor.
+  - O nome do remetente vem de `MAIL_FROM_NAME`; quebras de linha e aspas são removidas.
+  - Se o Gmail falhar, o erro é registrado sem detalhes do servidor e a tela não quebra.
+- **Admin → Integrações** mostra se o envio está ligado e por qual serviço (Gmail ou Resend).
+
+### Documentação
+- `docs/PRODUCAO.md`: passo a passo do Gmail (verificação em duas etapas, senha de app, segredo no Firebase).
+
 ## [0.29.3] — 2026-12-17 — Backup: trava contra cópia sem as lojas
 
 ### Corrigido

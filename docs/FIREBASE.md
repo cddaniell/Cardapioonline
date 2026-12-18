@@ -92,6 +92,7 @@ Mande o endereço do site. O Claude coloca `REDIRECT_TO` no Render, para os link
 
 | Sintoma | O que fazer |
 |---|---|
+| Quero ligar os e-mails (esqueci a senha, confirmar e-mail) | Siga a Opção A de `docs/PRODUCAO.md` (Gmail). O segredo se chama `GMAIL_APP_PASSWORD`. |
 | Publicação falha com "secret not found" | Confira os nomes dos 3 segredos, letra por letra. |
 | Publicação falha na etapa "preparer" com "Error resolving secret version" | O segredo existe, mas o site não tem permissão para lê-lo. No Cloud Shell (https://shell.cloud.google.com), rode: `firebase apphosting:secrets:grantaccess DATABASE_URL,APP_ENCRYPTION_KEY,PLATFORM_CLAIM_TOKEN --backend cardapio --project cardapio-onlinee` e depois `firebase apphosting:rollouts:create cardapio --git-branch main --project cardapio-onlinee`. |
 | Links de pedido ou QR Code com endereço errado | Ajuste `APP_URL` no `apphosting.yaml` (por exemplo, ao ligar um domínio próprio). |
