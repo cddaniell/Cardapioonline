@@ -46,6 +46,16 @@ export async function toggleBotAction(_: ActionState, form: FormData): Promise<A
   });
 }
 
+export async function toggleAiAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('integracoes.gerenciar');
+    const enabled = z.enum(['0', '1']).parse(form.get('enabled')) === '1';
+    await withTenant(w.tenantId, async tx => wa.setAiEnabled(tx, (await currentStore(tx)).id, w, enabled));
+    done();
+    return { ok: true, message: enabled ? 'IA ligada: o robô conversa com o cliente e manda o link do cardápio.' : 'IA desligada: o robô volta a responder só com os botões.' };
+  });
+}
+
 export async function saveGreetingAction(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(form, async () => {
     const w = await ctx('integracoes.gerenciar');

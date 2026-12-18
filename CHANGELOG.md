@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.30.0] — 2026-12-18 — Robô do WhatsApp conversa com IA
+
+### Adicionado
+- **Conversa com IA no robô do WhatsApp** (opcional, cada loja liga em *Robô do WhatsApp → Conversa com IA*):
+  - o cliente escreve do jeito dele e o robô responde dúvidas sobre cardápio, preços, horário, entrega e pagamento, com os dados da loja;
+  - quando o cliente quer pedir, manda o link do cardápio;
+  - reclamação ou problema passa para a equipe ("Falar com atendente").
+- A IA não anota pedido, não inventa preço e não manda link de outro site. Botões continuam com a resposta fixa. Se a IA falhar, o robô de botões responde.
+- Limites: 300 respostas com IA por loja por dia (`WHATSAPP_AI_DAILY_LIMIT`) e 30 por cliente. O painel mostra quantas foram usadas hoje.
+- Admin → Integrações mostra "IA do robô do WhatsApp".
+- Migration 0024: `whatsapp_accounts.ai_enabled` e `whatsapp_messages.by_ai`.
+
+### Privacidade
+- Vai para a IA (Anthropic) só o texto da conversa e os dados públicos da loja; telefone e nome do cliente não vão. A política de privacidade explica.
+
+### Documentação
+- `docs/WHATSAPP.md`: seção "Conversa com IA" e como ativar na plataforma.
+
 ## [0.29.4] — 2026-12-18 — E-mails pelo Gmail
 
 ### Adicionado

@@ -64,6 +64,7 @@ try {
   await form.getByRole('button', { name: 'Conectar WhatsApp' }).click();
   ok(await seen(a.getByTestId('numero-whatsapp').getByText('+55 11 4000-1234')), 'número conectado');
   ok(await seen(a.getByText('Falta salvar o aviso na Meta')), 'avisa que falta o passo na Meta');
+  ok(await seen(a.getByTestId('bloco-ia').getByText('Ainda não disponível')), 'IA aparece como ainda não disponível sem a chave da plataforma');
   const hookUrl = (await a.getByTestId('url-webhook').textContent())!;
   const verify = (await a.getByTestId('token-verificacao').textContent())!;
   const hookPath = new URL(hookUrl).pathname;

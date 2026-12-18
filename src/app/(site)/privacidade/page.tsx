@@ -12,6 +12,7 @@ export default async function PrivacyPage() {
       <h2>Quais dados tratamos</h2><p>Dos responsáveis por estabelecimentos: nome, e-mail, telefone e dados da empresa. Dos consumidores que fazem pedidos: nome, telefone, endereço de entrega e itens do pedido.</p>
       <h2>Papéis</h2><p>{nome} é controladora dos dados das contas dos estabelecimentos. Para os dados dos consumidores, cada estabelecimento é o controlador e {nome} atua como operadora.</p>
       <h2>Finalidade</h2><p>Prestar o serviço, processar pedidos, cobrar a assinatura, prevenir fraudes e cumprir obrigações legais.</p>
+      <h2>Robô do WhatsApp</h2><p>Se a loja usar o robô do WhatsApp, as mensagens trocadas com ela ficam guardadas por até 90 dias. Quando a loja liga as respostas com inteligência artificial, o texto da conversa é enviado à Anthropic (Claude) só para escrever a resposta. Seu telefone e seu nome não são enviados.</p>
       <h2>Isolamento</h2><p>Os dados de cada estabelecimento ficam separados. Um estabelecimento não tem acesso aos dados de outro.</p>
       <h2>Segurança</h2><p>Senhas são armazenadas com hash, o acesso administrativo exige verificação em duas etapas e as ações sensíveis ficam registradas em auditoria.</p>
       <h2>Seus direitos</h2><p>Você pode pedir acesso, correção, portabilidade e exclusão dos seus dados{emailSuporte ? <> pelo e-mail <a className="underline" href={`mailto:${emailSuporte}`}>{emailSuporte}</a></> : ' pelos canais de suporte'}. Alguns dados podem ser mantidos pelo prazo exigido em lei.</p>

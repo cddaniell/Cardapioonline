@@ -8,7 +8,9 @@ import { recordError } from '../monitoring';
 import { trackingToken } from '../orders/token';
 import { loadStorefront } from '../storefront/service';
 import { phoneInfo, sendReply } from './graph';
-import { decide, phonesFromWaId, type BotOrder, type Reply } from '@/lib/whatsapp-bot';
+import { BUTTONS, HUMAN_MINUTES, decide, phonesFromWaId, type BotOrder, type Reply } from '@/lib/whatsapp-bot';
+import { AI_HISTORY, AI_PER_CONVERSATION_DAILY, finalText, storeBrief, toTurns, type AiStore } from '@/lib/whatsapp-ai';
+import { aiConfigured, aiDailyLimit, askAi } from './ai';
 import { ORDER_STATUS, isFinal, type OrderStatus } from '@/lib/order-status';
 import { stateLabel } from '@/lib/hours';
 
@@ -21,22 +23,33 @@ const MAX_REPLIES_PER_MINUTE = 6;
 const RETENTION_DAYS = 90;
 
 const last4 = (s: string) => s.replace(/\D/g, '').slice(-4);
+/** Começo do dia de hoje no horário de São Paulo (limite diário da IA). */
+function startOfDay(now = new Date()): Date {
+  const day = now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  return new Date(`${day}T00:00:00-03:00`);
+}
 
 // Painel ------------------------------------------------------------------------------------
 
 export interface WhatsappStatus {
   connected: boolean; hookId: string | null; verifyToken: string | null; displayPhone: string | null; verifiedName: string | null;
   enabled: boolean; greeting: string; webhookVerifiedAt: Date | null; lastMessageAt: Date | null; lastError: string | null;
+  /** A loja ligou as respostas com IA. */
+  aiEnabled: boolean;
+  /** Respostas com IA hoje (fuso de São Paulo). */
+  aiToday: number;
 }
 
 export async function accountStatus(tx: Tx, storeId: string): Promise<WhatsappStatus> {
   const [a] = await tx`
-    SELECT hook_id, verify_token_enc, display_phone, verified_name, enabled, greeting, webhook_verified_at, last_message_at, last_error
+    SELECT hook_id, verify_token_enc, display_phone, verified_name, enabled, greeting, webhook_verified_at, last_message_at, last_error, ai_enabled,
+      (SELECT count(*)::int FROM whatsapp_messages m WHERE m.store_id = whatsapp_accounts.store_id AND m.by_ai AND m.created_at >= ${startOfDay()}) AS ai_today
     FROM whatsapp_accounts WHERE store_id = ${storeId}`;
-  if (!a) return { connected: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null };
+  if (!a) return { connected: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiToday: 0 };
   return {
     connected: true, hookId: a.hook_id, verifyToken: decrypt(a.verify_token_enc), displayPhone: a.display_phone, verifiedName: a.verified_name,
     enabled: a.enabled, greeting: a.greeting, webhookVerifiedAt: a.webhook_verified_at, lastMessageAt: a.last_message_at, lastError: a.last_error,
+    aiEnabled: a.ai_enabled, aiToday: a.ai_today,
   };
 }
 
@@ -68,6 +81,14 @@ export async function setBotEnabled(tx: Tx, storeId: string, w: Who, enabled: bo
   const r = await tx`UPDATE whatsapp_accounts SET enabled = ${enabled} WHERE store_id = ${storeId} RETURNING id`;
   if (!r.length) throw new AppError('nao_encontrado', 'Conecte o WhatsApp primeiro.');
   await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: enabled ? 'whatsapp.ligado' : 'whatsapp.desligado', targetType: 'store', targetId: storeId, ip: w.ip });
+}
+
+/** Liga ou desliga as respostas com IA da loja. */
+export async function setAiEnabled(tx: Tx, storeId: string, w: Who, enabled: boolean) {
+  if (enabled && !aiConfigured()) throw new AppError('recurso_indisponivel', 'A IA ainda não foi ativada na plataforma. Fale com o suporte.');
+  const r = await tx`UPDATE whatsapp_accounts SET ai_enabled = ${enabled} WHERE store_id = ${storeId} RETURNING id`;
+  if (!r.length) throw new AppError('nao_encontrado', 'Conecte o WhatsApp primeiro.');
+  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: enabled ? 'whatsapp.ia_ligada' : 'whatsapp.ia_desligada', targetType: 'store', targetId: storeId, ip: w.ip });
 }
 
 export async function saveGreeting(tx: Tx, storeId: string, w: Who, greeting: string) {
@@ -148,7 +169,7 @@ export function parseIncoming(body: unknown, phoneNumberId: string): Incoming[] 
   return out;
 }
 
-interface Account { id: string; tenant_id: string; store_id: string; phone_number_id: string; access_token_enc: string; app_secret_enc: string; enabled: boolean; greeting: string }
+interface Account { id: string; tenant_id: string; store_id: string; phone_number_id: string; access_token_enc: string; app_secret_enc: string; enabled: boolean; greeting: string; ai_enabled: boolean }
 
 /**
  * Aviso de mensagem nova. Confere a assinatura (X-Hub-Signature-256 com a chave secreta do app
@@ -157,7 +178,7 @@ interface Account { id: string; tenant_id: string; store_id: string; phone_numbe
 export async function handleWebhook(hookId: string, signature: string | null, raw: string, now = new Date()): Promise<{ status: number; result: string }> {
   if (!validHook(hookId)) return { status: 404, result: 'desconhecido' };
   const acc = await withPlatform(async tx => (await tx<Account[]>`
-    SELECT id, tenant_id, store_id, phone_number_id, access_token_enc, app_secret_enc, enabled, greeting FROM whatsapp_accounts WHERE hook_id = ${hookId}`)[0]);
+    SELECT id, tenant_id, store_id, phone_number_id, access_token_enc, app_secret_enc, enabled, greeting, ai_enabled FROM whatsapp_accounts WHERE hook_id = ${hookId}`)[0]);
   if (!acc) return { status: 404, result: 'desconhecido' };
   const expected = 'sha256=' + createHmac('sha256', decrypt(acc.app_secret_enc)).update(raw).digest('hex');
   if (!signature || !sameText(expected, signature)) return { status: 401, result: 'assinatura_invalida' };
@@ -202,25 +223,66 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
 
     const d = decide(m.text, { humanUntil: conv.human_until, lastMenuAt: conv.last_menu_at },
       { name: store.name, greeting: acc.greeting, menuUrl: `${origin}/loja/${store.slug}`, status, weekly: store.weekly, address: store.address }, lastOrder, now);
-    if (d.humanUntil !== undefined) {
-      await tx`UPDATE whatsapp_conversations SET human_until = ${d.humanUntil}, human_requested_at = ${d.humanUntil ? now : null} WHERE id = ${conv.id}`;
+    const menuUrl = `${origin}/loja/${store.slug}`;
+    const inHuman = !!conv.human_until && conv.human_until > now;
+    const typed = !(BUTTONS as readonly { id: string }[]).some(b => b.id === m.text.trim());
+    // A IA responde o que o cliente digitou. Botões, "menu" e pedido de atendente seguem as regras fixas.
+    if (acc.ai_enabled && aiConfigured() && typed && !inHuman && d.intent !== 'voltar' && d.intent !== 'atendente') {
+      const since = startOfDay(now);
+      const [{ store_n, conv_n }] = await tx`
+        SELECT count(*)::int AS store_n, count(*) FILTER (WHERE conversation_id = ${conv.id})::int AS conv_n
+        FROM whatsapp_messages WHERE store_id = ${acc.store_id} AND by_ai AND created_at >= ${since}`;
+      if (store_n < aiDailyLimit() && conv_n < AI_PER_CONVERSATION_DAILY) {
+        const rows = (await tx<{ direction: 'recebida' | 'enviada'; body: string }[]>`
+          SELECT direction, body FROM whatsapp_messages WHERE conversation_id = ${conv.id} ORDER BY created_at DESC, id DESC LIMIT ${AI_HISTORY}`).reverse();
+        const aiStore: AiStore = {
+          name: store.name, greeting: acc.greeting, menuUrl, status, weekly: store.weekly, address: store.address,
+          description: store.description, delivery: store.delivery, pickup: store.pickup, pickupEta: store.pickupEta, payments: store.payments,
+          deliveryMode: store.deliveryMode, areas: store.areas,
+          categories: store.categories.map(c => ({ name: c.name, products: c.products })),
+        };
+        return { convId: conv.id as string, fallback: d, ai: { brief: storeBrief(aiStore, lastOrder), turns: toTurns(rows), menuUrl, trackUrl: lastOrder?.trackUrl ?? null } };
+      }
     }
-    if (d.showedMenu) await tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${conv.id}`;
-    return d.replies.length ? { convId: conv.id as string, replies: d.replies } : null;
+    await applyDecision(tx, conv.id, d, now);
+    return d.replies.length ? { convId: conv.id as string, fallback: d, ai: null } : null;
   });
   if (!plan) return false;
-  await deliver(acc, m.from, plan.convId, plan.replies);
+  if (plan.ai) {
+    const got = await askAi(plan.ai.brief, plan.ai.turns).catch(async err => { await recordError(err, { source: 'tarefa', route: '/whatsapp/ia' }); return null; });
+    if (got) {
+      const body = finalText(got, plan.ai.menuUrl, plan.ai.trackUrl);
+      const human = got.acao === 'atendente';
+      await withTenant(acc.tenant_id, tx => human
+        ? tx`UPDATE whatsapp_conversations SET human_until = ${new Date(now.getTime() + HUMAN_MINUTES * 60_000)}, human_requested_at = ${now} WHERE id = ${plan.convId}`
+        : tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${plan.convId}`);
+      // Sem atendente, a resposta leva os 3 botões (limite de 1024 letras da Meta).
+      const reply: Reply = !human && body.length <= 1024 ? { kind: 'buttons', body } : { kind: 'text', body };
+      await deliver(acc, m.from, plan.convId, [reply], true);
+      return true;
+    }
+    await withTenant(acc.tenant_id, tx => applyDecision(tx, plan.convId, plan.fallback, now));
+    if (!plan.fallback.replies.length) return false;
+  }
+  await deliver(acc, m.from, plan.convId, plan.fallback.replies);
   return true;
 }
 
-async function deliver(acc: Account, to: string, convId: string, replies: Reply[]) {
+async function applyDecision(tx: Tx, convId: string, d: ReturnType<typeof decide>, now: Date) {
+  if (d.humanUntil !== undefined) {
+    await tx`UPDATE whatsapp_conversations SET human_until = ${d.humanUntil}, human_requested_at = ${d.humanUntil ? now : null} WHERE id = ${convId}`;
+  }
+  if (d.showedMenu) await tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${convId}`;
+}
+
+async function deliver(acc: Account, to: string, convId: string, replies: Reply[], byAi = false) {
   const token = decrypt(acc.access_token_enc);
   for (const r of replies) {
     try {
       const wamid = await sendReply(acc.phone_number_id, token, to, r);
       await withTenant(acc.tenant_id, async tx => {
-        await tx`INSERT INTO whatsapp_messages (tenant_id, store_id, conversation_id, direction, wamid, body)
-                 VALUES (${acc.tenant_id}, ${acc.store_id}, ${convId}, 'enviada', ${wamid}, ${r.body.slice(0, 1000)}) ON CONFLICT (wamid) DO NOTHING`;
+        await tx`INSERT INTO whatsapp_messages (tenant_id, store_id, conversation_id, direction, wamid, body, by_ai)
+                 VALUES (${acc.tenant_id}, ${acc.store_id}, ${convId}, 'enviada', ${wamid}, ${r.body.slice(0, 1000)}, ${byAi}) ON CONFLICT (wamid) DO NOTHING`;
         await tx`UPDATE whatsapp_accounts SET last_message_at = now(), last_error = NULL WHERE id = ${acc.id}`;
       });
     } catch (err) {
