@@ -2,6 +2,9 @@
  * Envio de e-mail.
  *
  * MAIL_DRIVER=resend   envia pela API do Resend (precisa de RESEND_API_KEY e MAIL_FROM).
+ * MAIL_DRIVER=gmail    envia pelo Gmail (SMTP) com uma "senha de app" do Google
+ *                      (precisa de GMAIL_USER e GMAIL_APP_PASSWORD; grátis, ~500 e-mails/dia).
+ *                      O remetente é sempre a própria conta do Gmail (o Gmail não aceita outro).
  * MAIL_DRIVER=console  não envia. Escreve no log só o assunto. Destinatário e links
  *                      (confirmação, nova senha) só aparecem com MAIL_LOG_LINKS=1 e o app
  *                      em endereço local (localhost), para desenvolvimento e CI.
@@ -11,6 +14,8 @@
  * (`emailDeliveryActive`). Enquanto o envio não estiver configurado, ninguém fica travado
  * esperando um e-mail que não vai chegar.
  */
+import nodemailer from 'nodemailer';
+
 export interface Mail { to: string; subject: string; text: string }
 
 export class MailNotConfiguredError extends Error {
@@ -32,9 +37,37 @@ export function resendConfigured(env: Env = process.env): boolean {
   return env.MAIL_DRIVER === 'resend' && !!env.RESEND_API_KEY?.trim() && !!env.MAIL_FROM?.trim();
 }
 
+/** Senha de app do Google: 16 letras (o Google mostra em grupos de 4 com espaços). */
+const appPassword = (env: Env) => (env.GMAIL_APP_PASSWORD ?? '').replace(/\s+/g, '');
+
+export function gmailConfigured(env: Env = process.env): boolean {
+  return env.MAIL_DRIVER === 'gmail' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.GMAIL_USER?.trim() ?? '') && appPassword(env).length >= 16;
+}
+
+/** Remetente do Gmail: o nome pode mudar (MAIL_FROM_NAME), o endereço é sempre a conta. */
+export function gmailFrom(env: Env = process.env): string {
+  const name = (env.MAIL_FROM_NAME ?? 'Cardápio Online').replace(/["<>\r\n]/g, '').trim() || 'Cardápio Online';
+  return `"${name}" <${env.GMAIL_USER?.trim()}>`;
+}
+
+/** Envio real ligado (Resend ou Gmail)? */
+export function realDeliveryConfigured(env: Env = process.env): boolean {
+  return resendConfigured(env) || gmailConfigured(env);
+}
+
 /** Há uma forma real de o usuário receber o link? Só então a confirmação de e-mail é exigida. */
 export function emailDeliveryActive(env: Env = process.env): boolean {
-  return resendConfigured(env) || ((env.MAIL_DRIVER ?? 'console') === 'console' && mayLogLinks(env));
+  return realDeliveryConfigured(env) || ((env.MAIL_DRIVER ?? 'console') === 'console' && mayLogLinks(env));
+}
+
+let gmailTransport: ReturnType<typeof nodemailer.createTransport> | null = null;
+function gmail() {
+  gmailTransport ??= nodemailer.createTransport({
+    host: 'smtp.gmail.com', port: 465, secure: true,
+    auth: { user: process.env.GMAIL_USER!.trim(), pass: appPassword(process.env) },
+    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000,
+  });
+  return gmailTransport;
 }
 
 /**
@@ -67,6 +100,17 @@ export async function sendMail(mail: Mail): Promise<void> {
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`Falha no envio de e-mail (HTTP ${res.status}).`);
+    return;
+  }
+  if (driver === 'gmail') {
+    if (!gmailConfigured()) throw new MailNotConfiguredError();
+    try {
+      await gmail().sendMail({ from: gmailFrom(), to: mail.to, subject: mail.subject, text: mail.text });
+    } catch (e) {
+      // Sem detalhes do servidor na mensagem (podem citar o endereço); o código basta para diagnosticar.
+      const code = (e as { code?: string; responseCode?: number }).code ?? (e as { responseCode?: number }).responseCode ?? 'desconhecido';
+      throw new Error(`Falha no envio de e-mail pelo Gmail (${code}).`);
+    }
     return;
   }
   throw new Error(`MAIL_DRIVER desconhecido: ${driver}`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emailConfirmationRequired, emailDeliveryActive, mayLogLinks, redactLinks, resendConfigured } from '@/server/mailer';
+import { emailConfirmationRequired, emailDeliveryActive, gmailConfigured, gmailFrom, mayLogLinks, realDeliveryConfigured, redactLinks, resendConfigured } from '@/server/mailer';
 import { normalizeRoute, scrub } from '@/server/monitoring';
 
 describe('e-mail: quando enviar, quando logar e quando exigir confirmação', () => {
@@ -17,6 +17,25 @@ describe('e-mail: quando enviar, quando logar e quando exigir confirmação', ()
     expect(resendConfigured({ MAIL_DRIVER: 'resend' })).toBe(false);
     expect(resendConfigured({ MAIL_DRIVER: 'resend', RESEND_API_KEY: 'x', MAIL_FROM: ' ' })).toBe(false);
     expect(resendConfigured({ MAIL_DRIVER: 'resend', RESEND_API_KEY: 'x', MAIL_FROM: 'Loja <a@b.com>' })).toBe(true);
+  });
+
+  it('Gmail só conta como configurado com a conta e a senha de app (16 letras, com ou sem espaços)', () => {
+    expect(gmailConfigured({ MAIL_DRIVER: 'gmail' })).toBe(false);
+    expect(gmailConfigured({ MAIL_DRIVER: 'gmail', GMAIL_USER: 'loja@gmail.com' })).toBe(false);
+    expect(gmailConfigured({ MAIL_DRIVER: 'gmail', GMAIL_USER: 'loja@gmail.com', GMAIL_APP_PASSWORD: 'curta' })).toBe(false);
+    expect(gmailConfigured({ MAIL_DRIVER: 'gmail', GMAIL_USER: 'sem-arroba', GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop' })).toBe(false);
+    expect(gmailConfigured({ MAIL_DRIVER: 'gmail', GMAIL_USER: 'loja@gmail.com', GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop' })).toBe(true);
+    expect(gmailConfigured({ MAIL_DRIVER: 'console', GMAIL_USER: 'loja@gmail.com', GMAIL_APP_PASSWORD: 'abcdefghijklmnop' })).toBe(false);
+    const gm = { MAIL_DRIVER: 'gmail', GMAIL_USER: 'loja@gmail.com', GMAIL_APP_PASSWORD: 'abcdefghijklmnop', APP_URL: 'https://site.com.br' };
+    expect(realDeliveryConfigured(gm)).toBe(true);
+    expect(emailDeliveryActive(gm)).toBe(true);
+    expect(emailConfirmationRequired({ ...gm, EMAIL_CONFIRMATION_REQUIRED: '1' })).toBe(true);
+  });
+
+  it('remetente do Gmail é sempre a própria conta; o nome não injeta cabeçalho', () => {
+    expect(gmailFrom({ GMAIL_USER: ' loja@gmail.com ' })).toBe('"Cardápio Online" <loja@gmail.com>');
+    expect(gmailFrom({ GMAIL_USER: 'loja@gmail.com', MAIL_FROM_NAME: 'Next Cardápio' })).toBe('"Next Cardápio" <loja@gmail.com>');
+    expect(gmailFrom({ GMAIL_USER: 'loja@gmail.com', MAIL_FROM_NAME: 'X"\r\nBcc: a@b.com <c>' })).toBe('"XBcc: a@b.com c" <loja@gmail.com>');
   });
 
   it('confirmação de e-mail só é exigida quando há envio real', () => {
