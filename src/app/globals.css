@@ -23,7 +23,20 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text
 
 :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
 
+/* Site público: o topo entra suave ao abrir a página; os balões do celular flutuam. */
+@keyframes subir { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes flutuar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.entrar { animation: subir 0.6s ease-out both; }
+.flutuar { animation: flutuar 5s ease-in-out infinite; }
+/* Fundo quadriculado bem leve atrás do topo da página. */
+.fundo-grade {
+  background-image: linear-gradient(to right, rgb(120 113 108 / 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgb(120 113 108 / 0.08) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .entrar, .flutuar { animation: none !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
