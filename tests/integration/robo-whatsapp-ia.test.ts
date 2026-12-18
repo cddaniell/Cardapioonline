@@ -79,7 +79,8 @@ describe('robô do WhatsApp com IA', () => {
     expect(JSON.stringify(body)).not.toContain('11912340001');
     expect(body.messages).toEqual([{ role: 'user', content: 'Oi, vocês têm X-Burguer? Quanto custa?' }]);
     expect(body.output_config?.effort).toBe('low');
-    expect(body.fallbacks).toBe('default');
+    expect(body.model).toBe('claude-haiku-5-5');
+    expect(body.fallbacks).toBeUndefined();
 
     const [reply] = sentTo(s, from);
     expect(reply.body).toContain('Temos sim!');
@@ -93,6 +94,17 @@ describe('robô do WhatsApp com IA', () => {
     ai.queue.push({ resposta: 'A entrega no Centro sai por R$ 5,00.', acao: 'responder' });
     await send(s, from, { text: 'e a entrega?' });
     expect(lastAiRequest().messages.map(m => m.role)).toEqual(['user', 'assistant', 'user']);
+  });
+
+  it('com um modelo maior configurado, pede a troca automática em caso de recusa', async () => {
+    const s = await shop('ia-modelo');
+    process.env.WHATSAPP_AI_MODEL = 'claude-opus-5-5';
+    try {
+      await send(s, '5511912340009', { text: 'oi' });
+      expect(lastAiRequest().model).toBe('claude-opus-5-5');
+      expect(lastAiRequest().fallbacks).toBe('default');
+      expect(ai.requests[ai.requests.length - 1].headers['anthropic-beta']).toContain('server-side-fallback-2026-07-01');
+    } finally { delete process.env.WHATSAPP_AI_MODEL; }
   });
 
   it('botões tocados seguem as regras fixas, sem IA', async () => {

@@ -16,7 +16,10 @@ type Env = Record<string, string | undefined>;
 export function aiConfigured(env: Env = process.env): boolean {
   return (env.ANTHROPIC_API_KEY ?? '').trim().length >= 20;
 }
-export const aiModel = (env: Env = process.env) => env.WHATSAPP_AI_MODEL?.trim() || 'claude-opus-5-5';
+/** Padrão: o modelo mais barato (Claude Haiku 5.5). Troque com WHATSAPP_AI_MODEL. */
+export const aiModel = (env: Env = process.env) => env.WHATSAPP_AI_MODEL?.trim() || 'claude-haiku-5-5';
+/** Modelos com troca automática de modelo em caso de recusa (o Haiku não tem). */
+export const hasServerFallback = (model: string) => /^claude-(opus-5|sonnet-5-5|fable-5)/.test(model);
 export function aiDailyLimit(env: Env = process.env): number {
   const n = Number(env.WHATSAPP_AI_DAILY_LIMIT);
   return Number.isInteger(n) && n >= 0 ? n : AI_DAILY_LIMIT_DEFAULT;
@@ -31,11 +34,11 @@ const Answer = z.object({
 export async function askAi(brief: string, turns: { role: 'user' | 'assistant'; content: string }[]): Promise<AiAnswer | null> {
   if (!aiConfigured() || !turns.length) return null;
   const client = new Anthropic({ timeout: 15_000, maxRetries: 1 });
+  const model = aiModel();
   const res = await client.beta.messages.parse({
-    model: aiModel(),
+    model,
     max_tokens: 2000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+    ...(hasServerFallback(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
     output_config: { effort: 'low', format: betaZodOutputFormat(Answer) },
     system: [
       { type: 'text', text: systemPrompt() },

@@ -34,7 +34,7 @@ Com a IA ligada, o cliente pode escrever do jeito dele ("tem pizza de calabresa?
 - **Botões continuam:** quem toca nos botões recebe a resposta fixa, sem IA. Se a IA falhar ou demorar, o robô de botões responde no lugar.
 - **Limites:** até 300 respostas com IA por loja por dia (`WHATSAPP_AI_DAILY_LIMIT`) e 30 por cliente por dia. Passando disso, o robô de botões responde até o dia seguinte.
 - **Privacidade:** vai para a IA o texto da conversa (últimas 12 mensagens) e os dados públicos da loja. O telefone e o nome do cliente **não** vão.
-- **Modelo:** `claude-opus-5-5` por padrão. Para gastar menos, troque `WHATSAPP_AI_MODEL` para `claude-haiku-5-5`.
+- **Modelo:** `claude-haiku-5-5` por padrão, o mais barato (menos de R$ 0,01 por resposta). Para respostas mais caprichadas (e cerca de 30 vezes mais caras), troque `WHATSAPP_AI_MODEL` para `claude-sonnet-5-5` ou `claude-opus-5-5`.
 
 ### Ativar na plataforma (Firebase)
 1. Crie uma conta em **platform.claude.com**, cadastre um meio de pagamento e defina um **limite de gasto mensal** (Settings → Limits).
