@@ -1,5 +1,5 @@
 # Firebase App Hosting (site). O banco fica no Supabase. Ver docs/FIREBASE.md.
-# Os segredos (DATABASE_URL, APP_ENCRYPTION_KEY, PLATFORM_CLAIM_TOKEN) ficam no Cloud Secret Manager,
+# Os segredos (DATABASE_URL, APP_ENCRYPTION_KEY, PLATFORM_CLAIM_TOKEN, GMAIL_APP_PASSWORD) ficam no Cloud Secret Manager,
 # nunca neste arquivo.
 runConfig:
   # 0 = sem custo parado. A primeira visita depois de um tempo sem uso leva alguns segundos.
@@ -21,8 +21,15 @@ env:
     availability: [RUNTIME]
   - variable: NEXT_TELEMETRY_DISABLED
     value: "1"
+  # E-mails (esqueci a senha, confirmar e-mail) saem do Gmail da empresa. Ver docs/PRODUCAO.md.
   - variable: MAIL_DRIVER
-    value: console
+    value: gmail
+    availability: [RUNTIME]
+  - variable: GMAIL_USER
+    value: Nextinvincible86@gmail.com
+    availability: [RUNTIME]
+  - variable: MAIL_FROM_NAME
+    value: Next Cardápio Online
     availability: [RUNTIME]
   # Endereço público do site: links de acompanhar pedido, QR Code do cartaz, e-mails.
   # Ao ligar um domínio próprio, troque aqui.
@@ -37,4 +44,7 @@ env:
     availability: [RUNTIME]
   - variable: PLATFORM_CLAIM_TOKEN
     secret: PLATFORM_CLAIM_TOKEN
+    availability: [RUNTIME]
+  - variable: GMAIL_APP_PASSWORD
+    secret: GMAIL_APP_PASSWORD
     availability: [RUNTIME]
