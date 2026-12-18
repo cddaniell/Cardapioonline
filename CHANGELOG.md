@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.31.0] — 2026-12-18 — Site com visual novo
+
+### Alterado
+- **Página inicial** com visual novo:
+  - topo com ilustração de um cardápio no celular e avisos de "pedido novo";
+  - seção "Como funciona" em 3 passos;
+  - recursos em blocos de tamanhos diferentes;
+  - preço em destaque ("R$ 0 de mensalidade");
+  - perguntas em cartões que abrem e fecham;
+  - chamada final em fundo escuro.
+- **Cabeçalho**: menu em pílula, menu para celular (antes o celular não tinha menu) e troca de tema dentro dele.
+- **Rodapé**: colunas de Produto, Legal e Fale com a gente (WhatsApp e e-mail de suporte).
+- **Página de preços**: cartão com o que está incluído, exemplos de taxa e o que não é cobrado.
+- Animações leves (topo e balões flutuando), desligadas para quem pede menos movimento no aparelho.
+
 ## [0.30.1] — 2026-12-18 — IA do WhatsApp no modelo mais barato
 
 ### Alterado
