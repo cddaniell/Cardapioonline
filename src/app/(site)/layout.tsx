@@ -52,8 +52,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-10 pt-14 text-sm sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr]">
           <div>
             <Logo name={brand.nome} />
-            <p className="mt-4 max-w-xs text-stone-600 dark:text-stone-400">Cardápio digital, pedidos e gestão para lanchonetes, pizzarias e restaurantes. Sem mensalidade: você só paga quando vende.</p>
-            <ButtonLink href="/cadastro" size="sm" className="mt-5 rounded-full">Criar minha loja grátis</ButtonLink>
+            <p className="mt-4 max-w-xs text-stone-600 dark:text-stone-400">Cardápio digital, pedidos e gestão para lanchonetes, pizzarias e restaurantes.</p>
+            <ButtonLink href="/cadastro" size="sm" className="mt-5 rounded-full">Criar minha loja</ButtonLink>
           </div>
           <nav aria-label="Produto" className="space-y-2.5">
             <p className="font-semibold text-stone-900 dark:text-white">Produto</p>
