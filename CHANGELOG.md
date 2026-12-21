@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.31.1] — 2026-12-21 — Página inicial sem preços (Fase 1, parte 1)
+
+### Alterado
+- **Página inicial** não mostra mais planos, mensalidade nem taxa:
+  - saiu o bloco "R$ 0 de mensalidade" com os exemplos de taxa;
+  - saíram as perguntas sobre taxa; a pergunta "Onde vejo quanto custa?" aponta para a página Preços;
+  - "Sem mensalidade" e "grátis" saíram do topo, da seção "Por que" e do rodapé.
+- A página **Preços** continua igual, com as condições em vigor (taxa por pedido), até a troca para os planos fixos.
+- Teste ponta a ponta confere que a página inicial não mostra planos, mensalidade nem taxa.
+
+### Documentação
+- `docs/REESTRUTURACAO.md`: auditoria da Fase 0 e plano das fases 1 a 10.
+
 ## [0.31.0] — 2026-12-18 — Site com visual novo
 
 ### Alterado

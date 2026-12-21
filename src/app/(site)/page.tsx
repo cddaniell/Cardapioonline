@@ -4,8 +4,7 @@ import { AVAILABLE } from '@/lib/availability';
 import { Soon } from '@/components/soon';
 import { ButtonLink } from '@/components/ui/button';
 import { getBrand } from '@/server/settings';
-import { demoStoreSlug, publicPricing } from '@/server/plans';
-import { FeeExamples } from '@/components/fee-examples';
+import { demoStoreSlug } from '@/server/plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,10 +28,8 @@ const STEPS = [
 const FAQ = [
   ['Preciso instalar algum aplicativo?', 'Não. O cardápio abre no navegador do celular, e o painel funciona no computador, tablet ou celular.'],
   ['Os pedidos chegam no meu WhatsApp?', AVAILABLE.pedidos ? 'Sim. O cliente monta o carrinho, finaliza sem criar conta e é levado ao WhatsApp da sua loja com a mensagem do pedido pronta. O pedido fica registrado com número e link de acompanhamento, e aparece no seu painel com aviso sonoro.' : 'Em breve. O cliente vai finalizar no cardápio e ser levado ao WhatsApp da sua loja com a mensagem do pedido pronta. Hoje o cliente já vê o cardápio completo e chama a loja no WhatsApp com um toque.'],
-  ['Quanto custa?', 'Não há mensalidade nem taxa de adesão. A plataforma cobra um percentual sobre os pedidos feitos pelo sistema. Sem pedidos, você não paga nada.'],
-  ['Todos os recursos estão incluídos?', 'Sim. Tudo o que for lançado fica disponível para todos os estabelecimentos, sem mensalidade. Os itens marcados como "Em breve" ainda estão em construção.'],
-  ['Pedido de balcão ou de mesa paga taxa?', 'Não. A taxa vale só para pedidos concluídos feitos pelo cardápio online.'],
-  ['Pedido cancelado paga taxa?', 'Não. A taxa vale apenas para pedidos concluídos.'],
+  ['Onde vejo quanto custa?', 'Na página Preços, no menu do site. Lá estão as condições atuais e como a cobrança é feita.'],
+  ['O que significa "Em breve"?', 'São recursos que ainda estão em construção. Eles aparecem no painel assim que ficam prontos.'],
   ['Funcionários têm acesso a tudo?', 'Não. Cada funcionário recebe uma função (caixa, cozinha, entregador etc.) e vê só o que ela permite.'],
   ['Como funciona a privacidade dos dados dos meus clientes?', 'Os dados dos seus clientes pertencem ao seu estabelecimento e não são compartilhados com outras lojas. Veja a política de privacidade.'],
 ];
@@ -78,7 +75,7 @@ function PhoneMock() {
 }
 
 export default async function Home() {
-  const [brand, pricing, demo] = await Promise.all([getBrand(), publicPricing().catch(() => null), demoStoreSlug().catch(() => null)]);
+  const [brand, demo] = await Promise.all([getBrand(), demoStoreSlug().catch(() => null)]);
   return (
     <>
       {/* Topo */}
@@ -100,7 +97,7 @@ export default async function Home() {
                 : <ButtonLink href="/funcionalidades" size="lg" variant="secondary" className="rounded-full px-7">O que já funciona</ButtonLink>}
             </div>
             <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-stone-600 lg:justify-start dark:text-stone-400">
-              {['Sem mensalidade', 'Sem instalar aplicativo', 'Pedido sem cadastro'].map(t => (
+              {['Funciona no celular', 'Sem instalar aplicativo', 'Pedido sem cadastro'].map(t => (
                 <li key={t} className="inline-flex items-center gap-1.5"><Check className="size-4 text-emerald-600" aria-hidden />{t}</li>
               ))}
             </ul>
@@ -183,7 +180,7 @@ export default async function Home() {
         </div>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {[[HeartHandshake, 'Relação direta com o cliente', 'O contato e o histórico de pedidos ficam com o seu estabelecimento.'],
-            [Wallet, 'Você só paga quando vende', 'Sem mensalidade: a plataforma cobra um percentual dos pedidos. Mês sem pedidos, conta zerada.'],
+            [Wallet, 'Sem intermediário no seu pedido', 'O cliente pede direto para você, pelo seu link, e o pedido chega no seu painel e no seu WhatsApp.'],
             [Smartphone, 'Fácil para todo mundo', 'Botões grandes, palavras simples e pedido sem cadastro: seu cliente pede sem pedir ajuda.']].map(([Icon, t, d]) => {
             const I = Icon as typeof Wallet;
             return (
@@ -194,35 +191,6 @@ export default async function Home() {
               </div>
             );
           })}
-        </div>
-      </section>
-
-      {/* Preço */}
-      <section id="precos" className="px-4 pb-24">
-        <div className="mx-auto max-w-5xl rounded-[2rem] bg-gradient-to-br from-brand-500 via-orange-500 to-amber-400 p-px shadow-xl shadow-brand-600/10">
-          <div className="grid items-center gap-10 rounded-[calc(2rem-1px)] bg-white p-8 md:grid-cols-2 md:p-12 dark:bg-stone-950">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Preço</p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Você só paga quando vende</h2>
-              <p className="mt-4 flex items-end gap-2"><span className="text-6xl font-extrabold tracking-tight">R$ 0</span><span className="pb-2 text-stone-500">de mensalidade</span></p>
-              <ul className="mt-6 space-y-2.5 text-sm">
-                {['Sem taxa de adesão', 'Todos os recursos incluídos', 'Pedidos de balcão e de mesa não pagam taxa', 'Pedido cancelado não paga taxa'].map(t => (
-                  <li key={t} className="flex items-center gap-2"><Check className="size-4 shrink-0 text-emerald-600" aria-hidden />{t}</li>
-                ))}
-              </ul>
-              {pricing && <p className="mt-6 rounded-xl bg-stone-50 px-4 py-3 text-sm font-medium dark:bg-stone-900">Taxa: {pricing.description}.</p>}
-              <div className="mt-6 flex flex-wrap items-center gap-4">
-                <ButtonLink href="/cadastro" size="lg" className="rounded-full px-7">Criar minha loja</ButtonLink>
-                <a href="/precos" className="text-sm font-medium text-brand-700 underline-offset-4 hover:underline dark:text-brand-100">Como a taxa é calculada</a>
-              </div>
-            </div>
-            {pricing && (
-              <div className="rounded-2xl bg-stone-50 p-6 ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800">
-                <p className="mb-3 text-sm font-semibold">Exemplos de taxa por pedido</p>
-                <FeeExamples profile={pricing.profile} />
-              </div>
-            )}
-          </div>
         </div>
       </section>
 
@@ -250,7 +218,7 @@ export default async function Home() {
           <div className="relative">
             <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Pronto para receber pedidos pelo seu link?</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/80">Crie a conta, cadastre o estabelecimento e compartilhe o cardápio.</p>
-            <div className="mt-8 flex justify-center"><ButtonLink href="/cadastro" size="lg" variant="secondary" className="rounded-full px-8">Criar conta grátis</ButtonLink></div>
+            <div className="mt-8 flex justify-center"><ButtonLink href="/cadastro" size="lg" variant="secondary" className="rounded-full px-8">Criar minha conta</ButtonLink></div>
             {(brand.emailSuporte || brand.whatsappSuporte) && (
               <p className="mt-8 text-sm text-white/70">Suporte: {brand.emailSuporte && <a href={`mailto:${brand.emailSuporte}`} className="underline">{brand.emailSuporte}</a>}
                 {brand.emailSuporte && brand.whatsappSuporte && ' · '}
