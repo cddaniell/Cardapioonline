@@ -10,12 +10,12 @@ const ok = (label: string): Item => ({ label, ready: true });
 const when = (ready: boolean) => (label: string): Item => ({ label, ready });
 
 /** Transparência: cada item mostra se já funciona. Os valores vêm de src/lib/availability.ts. */
-const GROUPS: { title: string; later?: boolean; items: Item[] }[] = [
+const GROUPS: { title: string; items: Item[] }[] = [
   { title: 'Conta e loja', items: [ok('Cadastro e login seguros'), ok('Recuperação de senha e confirmação de e-mail'), ok('Cadastro do estabelecimento com endereço exclusivo'), ok('Link, QR Code e compartilhamento no WhatsApp'), ok('Funções e permissões por funcionário'), ok('Taxa por percentual dos pedidos, sem mensalidade')] },
   { title: 'Cardápio', items: [...['Categorias e produtos com foto', 'Tamanhos e adicionais (ex.: ponto da carne, extras)', 'Pizza meio a meio e bordas', 'Botão de esgotado a um toque', 'Duplicar e arquivar produtos pelo celular'].map(when(AVAILABLE.cadastroCardapio)), ...['Cardápio completo para o cliente, com busca', 'Horários de funcionamento e pausa de pedidos', 'Entrega e retirada, com taxa por bairro'].map(when(AVAILABLE.cardapio))] },
   { title: 'Pedidos', items: [...['Carrinho e pedido sem criar conta', 'Pedido enviado ao WhatsApp da loja', 'Acompanhamento do pedido por link'].map(when(AVAILABLE.pedidos)), ...['Painel de pedidos com aviso sonoro', 'Impressão do pedido (58 e 80 mm)', 'Vendas do dia e produtos mais vendidos'].map(when(AVAILABLE.painelPedidos))] },
   { title: 'Taxa e pagamento', items: [...['Extrato de taxas por pedido e fatura mensal'].map(when(AVAILABLE.faturaTaxas)), ...['Pix online com divisão automática da taxa'].map(when(AVAILABLE.pixOnline))] },
-  { title: 'Gestão (mais adiante)', later: true, items: ['PDV para balcão, telefone e mesas', 'Tela da cozinha', 'Estoque, ficha técnica e compras', 'Caixa e financeiro', 'Cupons e fidelidade'].map(when(false)) },
+  { title: 'Gestão', items: [...['PDV para balcão, telefone e mesas', 'Tela da cozinha'].map(when(AVAILABLE.operacao)), ...['Estoque de produtos', 'Caixa e financeiro'].map(when(AVAILABLE.financeiro)), ...['Ficha técnica e compras', 'Cupons e fidelidade'].map(when(false))] },
 ];
 
 export default function FeaturesPage() {
@@ -29,7 +29,7 @@ export default function FeaturesPage() {
           return (
             <section key={g.title}>
               <div className="flex items-center gap-3"><h2 className="text-xl font-semibold">{g.title}</h2>
-                {all ? <Badge tone="success">Disponível</Badge> : g.later ? <Badge>Depois das primeiras lojas</Badge> : null}</div>
+                {all ? <Badge tone="success">Disponível</Badge> : null}</div>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">{g.items.map(i => (
                 <li key={i.label} className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm dark:border-stone-800">{i.label}{!i.ready && <Soon />}</li>
               ))}</ul>

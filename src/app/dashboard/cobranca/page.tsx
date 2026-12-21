@@ -9,6 +9,7 @@ import { withTenant } from '@/server/db';
 import { tenantBilling } from '@/server/billing/service';
 import { describeProfile, feeApplies } from '@/server/billing/commission';
 import * as fees from '@/server/billing/fees';
+import { monthlyTier } from '@/lib/monthly-pricing';
 import { formatCents } from '@/lib/money';
 import { DUE_DAYS, formatDay, monthLabel, monthOf, PLATFORM_TZ } from '@/lib/billing';
 
@@ -30,6 +31,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const month = asked && options.includes(asked) ? asked : current;
   const lines = await withTenant(access.tenantId, tx => fees.monthFees(tx, access.tenantId, month));
   const sum = fees.summarize(lines);
+  const simulatedTier = monthlyTier(sum.orders);
   const invoice = invoices.find(i => i.month === month);
   const charging = feeApplies(billing.status, billing.trialEndsAt);
 

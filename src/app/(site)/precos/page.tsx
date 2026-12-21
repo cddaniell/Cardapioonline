@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Check, X } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button';
+import { MonthlyTiers } from '@/components/billing/monthly-tiers';
 import { FeeExamples } from '@/components/fee-examples';
 import { publicPricing } from '@/server/plans';
 import { AVAILABLE } from '@/lib/availability';
@@ -29,7 +30,7 @@ export default async function PricingPage() {
       <div className="mx-auto max-w-5xl px-4 py-20">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Preços</p>
-          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">Sem mensalidade. Você só paga quando vende.</h1>
+          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">Modelo atual: você só paga quando vende.</h1>
           <p className="mt-4 text-lg text-stone-600 dark:text-stone-400">Sem mensalidade e sem taxa de adesão. A plataforma cobra um percentual dos pedidos.</p>
         </div>
 
@@ -61,6 +62,8 @@ export default async function PricingPage() {
             </div>
           </div>
         ) : <p className="mx-auto mt-10 max-w-xl rounded-2xl bg-stone-100 p-5 text-center dark:bg-stone-900">A taxa está sendo definida. Fale com o suporte.</p>}
+
+        <MonthlyTiers />
 
         <div className="mx-auto mt-20 max-w-3xl">
           <h2 className="text-2xl font-bold tracking-tight">Como funciona</h2>
