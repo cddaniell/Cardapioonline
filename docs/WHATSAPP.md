@@ -61,3 +61,7 @@ A migration 0025 adiciona uma fila por loja. A primeira tentativa é feita após
 Uma resposta explícita de limite da Meta permite nova tentativa com espera crescente, até quatro tentativas e dentro do prazo de 15 minutos. Em erro de rede, resposta 5xx ou envio interrompido, confira a conversa no WhatsApp antes de responder manualmente. O painel mostra o último erro da conexão. O texto da fila é esvaziado ao finalizar e o registro segue a retenção existente. Pausar o robô interrompe novas retiradas da fila.
 
 A fila usa nova tabela e mantém compatibilidade com as conversas existentes. Para reverter o código, desative `WHATSAPP_OUTBOX_DEFER`, verifique pendências e envios sem confirmação primeiro e suspenda o comando agendado. Preserve a migration aplicada e o histórico na base.
+
+### Hospedagem sem cron local
+
+Configure `WHATSAPP_OUTBOX_JOB_TOKEN` como segredo de runtime, com valor aleatório de pelo menos 32 caracteres. Agende uma requisição POST por minuto a `/api/tarefas/whatsapp` com o cabeçalho `Authorization: Bearer <segredo>`. A URL aceita somente POST e não recebe identificador de loja. O processamento usa os vínculos da fila e o escopo de cada tenant. Valide a resposta em ambiente de teste antes de ativar o envio diferido. Use apenas um agendamento regular por ambiente e guarde o token no cofre da hospedagem e do agendador. No Firebase, vincule o segredo de runtime ao backend antes de publicar.
