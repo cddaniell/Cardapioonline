@@ -61,6 +61,8 @@ export default async function WhatsappPage() {
                     <b>{acc.displayPhone}</b>{acc.verifiedName ? ` · ${acc.verifiedName}` : ''}
                     {acc.lastMessageAt && <span className="text-stone-500"> · última resposta {when(acc.lastMessageAt)}</span>}
                   </p>
+                  {acc.outboxPending > 0 && <p className="text-sm">Respostas na fila: {acc.outboxPending}</p>}
+                  {acc.outboxAttention > 0 && <p className="text-sm">Respostas com falha ou sem confirmação nas últimas 24 horas: {acc.outboxAttention}. Confira a conversa no WhatsApp.</p>}
                   {acc.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200 dark:bg-red-950/30 dark:text-red-200 dark:ring-red-900">Última falha ao responder: {acc.lastError}</p>}
                   <div className="space-y-3 rounded-xl bg-stone-50 p-4 dark:bg-stone-800/50">
                     <p className="text-sm font-medium">Último passo, na Meta: WhatsApp → Configuração → Webhook → Editar. Cole os dois campos abaixo, salve e, em &quot;Campos do webhook&quot;, assine <b>messages</b>.</p>

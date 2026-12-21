@@ -7,7 +7,8 @@ import { decrypt, encrypt } from '../crypto';
 import { recordError } from '../monitoring';
 import { trackingToken } from '../orders/token';
 import { loadStorefront } from '../storefront/service';
-import { phoneInfo, sendReply } from './graph';
+import { phoneInfo } from './graph';
+import { drainWhatsappStore, enqueueReplies } from './outbox';
 import { BUTTONS, HUMAN_MINUTES, decide, phonesFromWaId, type BotOrder, type Reply } from '@/lib/whatsapp-bot';
 import { AI_HISTORY, AI_PER_CONVERSATION_DAILY, finalText, storeBrief, toTurns, type AiStore } from '@/lib/whatsapp-ai';
 import { aiConfigured, aiDailyLimit, askAi } from './ai';
@@ -38,18 +39,25 @@ export interface WhatsappStatus {
   aiEnabled: boolean;
   /** Respostas com IA hoje (fuso de São Paulo). */
   aiToday: number;
+  outboxPending: number;
+  outboxAttention: number;
 }
 
 export async function accountStatus(tx: Tx, storeId: string): Promise<WhatsappStatus> {
   const [a] = await tx`
     SELECT hook_id, verify_token_enc, display_phone, verified_name, enabled, greeting, webhook_verified_at, last_message_at, last_error, ai_enabled,
-      (SELECT count(*)::int FROM whatsapp_messages m WHERE m.store_id = whatsapp_accounts.store_id AND m.by_ai AND m.created_at >= ${startOfDay()}) AS ai_today
+      (SELECT count(*)::int FROM whatsapp_messages m WHERE m.store_id = whatsapp_accounts.store_id AND m.by_ai AND m.created_at >= ${startOfDay()}) AS ai_today,
+      (SELECT count(*)::int FROM whatsapp_outbox o WHERE o.store_id = whatsapp_accounts.store_id
+        AND o.phone_number_id = whatsapp_accounts.phone_number_id AND o.state IN ('pending', 'sending')) AS outbox_pending,
+      (SELECT count(*)::int FROM whatsapp_outbox o WHERE o.store_id = whatsapp_accounts.store_id
+        AND o.phone_number_id = whatsapp_accounts.phone_number_id AND o.state IN ('unknown', 'failed')
+        AND o.created_at >= now() - interval '24 hours') AS outbox_attention
     FROM whatsapp_accounts WHERE store_id = ${storeId}`;
-  if (!a) return { connected: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiToday: 0 };
+  if (!a) return { connected: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiToday: 0, outboxPending: 0, outboxAttention: 0 };
   return {
     connected: true, hookId: a.hook_id, verifyToken: decrypt(a.verify_token_enc), displayPhone: a.display_phone, verifiedName: a.verified_name,
     enabled: a.enabled, greeting: a.greeting, webhookVerifiedAt: a.webhook_verified_at, lastMessageAt: a.last_message_at, lastError: a.last_error,
-    aiEnabled: a.ai_enabled, aiToday: a.ai_today,
+    aiEnabled: a.ai_enabled, aiToday: a.ai_today, outboxPending: a.outbox_pending, outboxAttention: a.outbox_attention,
   };
 }
 
@@ -175,7 +183,10 @@ interface Account { id: string; tenant_id: string; store_id: string; phone_numbe
  * Aviso de mensagem nova. Confere a assinatura (X-Hub-Signature-256 com a chave secreta do app
  * da loja), ignora repetidos (wamid) e responde pelo número da loja.
  */
-export async function handleWebhook(hookId: string, signature: string | null, raw: string, now = new Date()): Promise<{ status: number; result: string }> {
+export async function handleWebhook(
+  hookId: string, signature: string | null, raw: string, now = new Date(),
+  deferDelivery?: (deliver: () => Promise<void>) => void,
+): Promise<{ status: number; result: string }> {
   if (!validHook(hookId)) return { status: 404, result: 'desconhecido' };
   const acc = await withPlatform(async tx => (await tx<Account[]>`
     SELECT id, tenant_id, store_id, phone_number_id, access_token_enc, app_secret_enc, enabled, greeting, ai_enabled FROM whatsapp_accounts WHERE hook_id = ${hookId}`)[0]);
@@ -191,6 +202,11 @@ export async function handleWebhook(hookId: string, signature: string | null, ra
   for (const m of msgs) {
     if (!acc.enabled || now.getTime() - m.at.getTime() > MAX_AGE_MS) continue;
     if (await answer(acc, m, now)) answered++;
+  }
+  if (answered) {
+    const deliver = () => drainWhatsappStore(acc.tenant_id, acc.store_id);
+    if (deferDelivery) deferDelivery(deliver);
+    else await deliver();
   }
   if (Math.random() < 0.02) await purgeOld().catch(() => {});
   return { status: 200, result: msgs.length ? `respondidas:${answered}` : 'sem_mensagem' };
@@ -245,6 +261,7 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
       }
     }
     await applyDecision(tx, conv.id, d, now);
+    await enqueueReplies(tx, acc, conv.id, m.wamid, d.replies);
     return d.replies.length ? { convId: conv.id as string, fallback: d, ai: null } : null;
   });
   if (!plan) return false;
@@ -253,18 +270,25 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
     if (got) {
       const body = finalText(got, plan.ai.menuUrl, plan.ai.trackUrl);
       const human = got.acao === 'atendente';
-      await withTenant(acc.tenant_id, tx => human
-        ? tx`UPDATE whatsapp_conversations SET human_until = ${new Date(now.getTime() + HUMAN_MINUTES * 60_000)}, human_requested_at = ${now} WHERE id = ${plan.convId}`
-        : tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${plan.convId}`);
-      // Sem atendente, a resposta leva os 3 botões (limite de 1024 letras da Meta).
       const reply: Reply = !human && body.length <= 1024 ? { kind: 'buttons', body } : { kind: 'text', body };
-      await deliver(acc, m.from, plan.convId, [reply], true);
-      return true;
+      return withTenant(acc.tenant_id, async tx => {
+        if (!(await canFinishAi(tx, plan.convId))) return false;
+        if (human) {
+          await tx`UPDATE whatsapp_conversations SET human_until = ${new Date(now.getTime() + HUMAN_MINUTES * 60_000)}, human_requested_at = ${now} WHERE id = ${plan.convId}`;
+        } else {
+          await tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${plan.convId}`;
+        }
+        await enqueueReplies(tx, acc, plan.convId, m.wamid, [reply], true);
+        return true;
+      });
     }
-    await withTenant(acc.tenant_id, tx => applyDecision(tx, plan.convId, plan.fallback, now));
-    if (!plan.fallback.replies.length) return false;
+    return withTenant(acc.tenant_id, async tx => {
+      if (!(await canFinishAi(tx, plan.convId))) return false;
+      await applyDecision(tx, plan.convId, plan.fallback, now);
+      await enqueueReplies(tx, acc, plan.convId, m.wamid, plan.fallback.replies);
+      return plan.fallback.replies.length > 0;
+    });
   }
-  await deliver(acc, m.from, plan.convId, plan.fallback.replies);
   return true;
 }
 
@@ -275,28 +299,16 @@ async function applyDecision(tx: Tx, convId: string, d: ReturnType<typeof decide
   if (d.showedMenu) await tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${convId}`;
 }
 
-async function deliver(acc: Account, to: string, convId: string, replies: Reply[], byAi = false) {
-  const token = decrypt(acc.access_token_enc);
-  for (const r of replies) {
-    try {
-      const wamid = await sendReply(acc.phone_number_id, token, to, r);
-      await withTenant(acc.tenant_id, async tx => {
-        await tx`INSERT INTO whatsapp_messages (tenant_id, store_id, conversation_id, direction, wamid, body, by_ai)
-                 VALUES (${acc.tenant_id}, ${acc.store_id}, ${convId}, 'enviada', ${wamid}, ${r.body.slice(0, 1000)}, ${byAi}) ON CONFLICT (wamid) DO NOTHING`;
-        await tx`UPDATE whatsapp_accounts SET last_message_at = now(), last_error = NULL WHERE id = ${acc.id}`;
-      });
-    } catch (err) {
-      const msg = err instanceof AppError ? err.message : 'Falha ao enviar a resposta.';
-      await withTenant(acc.tenant_id, tx => tx`UPDATE whatsapp_accounts SET last_error = ${msg.slice(0, 300)} WHERE id = ${acc.id}`);
-      await recordError(err, { source: 'tarefa', route: '/whatsapp/enviar' });
-      return;
-    }
-  }
+async function canFinishAi(tx: Tx, conversationId: string) {
+  const [conversation] = await tx`SELECT human_until IS NULL OR human_until <= now() AS available
+    FROM whatsapp_conversations WHERE id = ${conversationId} FOR UPDATE`;
+  return conversation?.available === true;
 }
 
 /** Mensagens e conversas paradas há mais de 90 dias são apagadas (dados pessoais só pelo tempo necessário). */
 export async function purgeOld() {
   await withPlatform(async tx => {
+    await tx`DELETE FROM whatsapp_outbox WHERE created_at < now() - make_interval(days => ${RETENTION_DAYS})`;
     await tx`DELETE FROM whatsapp_messages WHERE created_at < now() - make_interval(days => ${RETENTION_DAYS})`;
     await tx`DELETE FROM whatsapp_conversations WHERE coalesce(last_in_at, created_at) < now() - make_interval(days => ${RETENTION_DAYS})`;
   });
