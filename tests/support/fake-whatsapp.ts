@@ -12,6 +12,7 @@ export class FakeWhatsapp {
   numbers = new Map<string, { token: string; display: string; name: string }>();
   sent: { phoneId: string; to: string; type: string; body: string; buttons: string[] }[] = [];
   private seq = 0;
+  nextSendStatus = 0;
 
   addNumber(phoneId: string, token: string, display = '+55 11 4000-0000', name = 'Loja Teste') { this.numbers.set(phoneId, { token, display, name }); }
 
@@ -34,6 +35,11 @@ export class FakeWhatsapp {
     if (req.method === 'GET' && !sub) return [200, { display_phone_number: n.display, verified_name: n.name, id: phoneId }];
     if (req.method === 'POST' && sub === 'messages') {
       const b = JSON.parse(await read(req));
+      if (this.nextSendStatus) {
+        const status = this.nextSendStatus;
+        this.nextSendStatus = 0;
+        return [status, { error: { message: 'Falha simulada' } }];
+      }
       const body = b.type === 'text' ? b.text.body : b.interactive.body.text;
       const buttons = b.type === 'interactive' ? b.interactive.action.buttons.map((x: { reply: { title: string } }) => x.reply.title) : [];
       this.sent.push({ phoneId, to: b.to, type: b.type, body, buttons });

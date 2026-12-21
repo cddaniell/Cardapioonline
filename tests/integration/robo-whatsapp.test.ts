@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { withPlatform, withTenant } from '@/server/db';
+import { drainWhatsappStore } from '@/server/whatsapp/outbox';
 import * as wa from '@/server/whatsapp/service';
 import * as pos from '@/server/pos/service';
 import { counterSaleSchema } from '@/lib/pos-validation';
@@ -33,6 +34,37 @@ const send = (s: Shop, from: string, msg: { text?: string; button?: string }, op
 const sentTo = (s: Shop, to: string) => fake.sent.filter(m => m.phoneId === s.phoneId && m.to === to);
 
 describe('robô do WhatsApp', () => {
+  it('recupera saída limitada pela Meta com isolamento e sem enviar duas vezes', async () => {
+    const s = await shop('wa-outbox');
+    const other = await shop('wa-outbox-isolamento');
+    const from = '5511999991234';
+    const id = 'wamid.outbox.retry';
+    fake.nextSendStatus = 429;
+    await send(s, from, { text: 'oi' }, { id });
+    expect(sentTo(s, from)).toHaveLength(0);
+    expect(await withTenant(other.tenantId, tx => tx`SELECT id FROM whatsapp_outbox WHERE store_id = ${s.storeId}`)).toHaveLength(0);
+    await withTenant(s.tenantId, tx => tx`UPDATE whatsapp_outbox SET available_at = now()
+      WHERE incoming_wamid = ${id} AND state = 'pending'`);
+    await Promise.all([drainWhatsappStore(s.tenantId, s.storeId), drainWhatsappStore(s.tenantId, s.storeId)]);
+    await send(s, from, { text: 'oi' }, { id });
+    expect(sentTo(s, from)).toHaveLength(1);
+    const [job] = await withTenant(s.tenantId, tx => tx`SELECT state, attempts, body FROM whatsapp_outbox WHERE incoming_wamid = ${id}`);
+    expect(job).toMatchObject({ state: 'sent', attempts: 2, body: '' });
+  });
+
+  it('registra falha ambígua sem reenviar automaticamente', async () => {
+    const s = await shop('wa-outbox-incerto');
+    const from = '5511999995678';
+    const id = 'wamid.outbox.unknown';
+    fake.nextSendStatus = 500;
+    await send(s, from, { text: 'oi' }, { id });
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    await send(s, from, { text: 'oi' }, { id });
+    const [job] = await withTenant(s.tenantId, tx => tx`SELECT state, attempts FROM whatsapp_outbox WHERE incoming_wamid = ${id}`);
+    expect(job).toMatchObject({ state: 'unknown', attempts: 1 });
+    expect(sentTo(s, from)).toHaveLength(0);
+  });
+
   it('conecta conferindo o número na Meta e recusa token errado ou número de outra loja', async () => {
     const s = await shop('wa-con');
     const st = await withTenant(s.tenantId, tx => wa.accountStatus(tx, s.storeId));
