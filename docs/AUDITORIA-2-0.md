@@ -38,8 +38,8 @@ A URL pública anterior ao deploy 2.0 é [Cardápio Online no Firebase](https://
 
 ## Evidências locais
 
-- Checagem de tipos e build padrão do Next.js concluídos. 310 testes unitários e de integração passaram em 42 arquivos no PostgreSQL com papel comum e RLS.
-- Os 24 fluxos E2E passaram na revisão `1794e20`, incluindo o cupom da criação ao pedido móvel e a conferência dos centavos no banco. A revisão com a conciliação de parcelas passou pela checagem de tipos e pelo build.
+- Checagem de tipos e build padrão do Next.js concluídos. 312 testes unitários e de integração passaram em 43 arquivos no PostgreSQL com papel comum e RLS.
+- Os 24 fluxos E2E passaram no build Webpack de `34ab638`, em quatro bancos isolados. Foram exercitados WhatsApp, Pix e e-mail com servidores de teste locais. O PDV confirmou a recuperação da tela offline e o envio sem duplicação.
 - O atendimento passou pelo navegador em viewport móvel e pelo cenário E2E do robô, com busca, histórico, passagem para equipe, silêncio do robô e devolução.
 - Axe passou nas telas auditadas, incluindo teste de Escape, preferência de cor e movimento reduzido. Início, login e preços foram conferidos em 320, 390, 768 e 1440 px.
 - O servidor aplicou 32 migrations automaticamente em um banco descartável, com o modo de inicialização previsto para o Firebase. Um backup do banco de testes foi restaurado em outra base, onde o comando de migration foi executado novamente sem reaplicar as já registradas. A restauração incluiu a tabela de parcelas e um registro de teste. O backup de produção depende do acesso autorizado.
