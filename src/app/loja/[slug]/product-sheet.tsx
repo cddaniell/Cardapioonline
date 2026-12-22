@@ -144,23 +144,23 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
           <div className="flex items-center justify-between gap-4">
             <span className="font-bold">Quantidade</span>
             <div className="flex items-center gap-1 rounded-2xl ring-1 ring-stone-300">
-              <button type="button" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Diminuir quantidade" className="grid size-14 place-items-center"><Minus className="size-6" aria-hidden /></button>
+              <button type="button" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Diminuir quantidade" className="action-motion grid size-14 place-items-center"><Minus className="size-6" aria-hidden /></button>
               <span aria-live="polite" className="w-8 text-center text-xl font-bold">{qty}</span>
-              <button type="button" onClick={() => setQty(Math.min(50, qty + 1))} aria-label="Aumentar quantidade" className="grid size-14 place-items-center"><Plus className="size-6" aria-hidden /></button>
+              <button type="button" onClick={() => setQty(Math.min(50, qty + 1))} aria-label="Aumentar quantidade" className="action-motion grid size-14 place-items-center"><Plus className="size-6" aria-hidden /></button>
             </div>
           </div>
         </>
       )}
 
-      <div className="sticky bottom-0 -mx-5 space-y-2 border-t border-stone-200 bg-white px-5 py-3">
+      <div className="customer-bottom sticky bottom-0 -mx-5 space-y-2 border-t border-stone-200 bg-white px-5 py-3">
         {product.available && !canOrder && closedReason && <p className="rounded-xl bg-amber-50 px-4 py-2 text-amber-900">{closedReason}</p>}
         {tried && !priced.ok && <p role="alert" className="font-medium text-red-700">{priced.error}</p>}
         {product.available && canOrder ? (
-          <button type="button" onClick={add} style={{ background: colors.primary, color: colors.onPrimary }} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-semibold">
+          <button type="button" onClick={add} style={{ background: colors.primary, color: colors.onPrimary }} className="customer-cta action-motion flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-semibold">
             <Check className="size-6" aria-hidden />Adicionar{priced.ok ? ` · ${formatCents(priced.value.lineCents)}` : ''}
           </button>
         ) : null}
-        <button type="button" onClick={onClose} className="h-12 w-full rounded-2xl font-medium ring-1 ring-stone-300">Voltar ao cardápio</button>
+        <button type="button" onClick={onClose} className="action-motion h-12 w-full rounded-2xl font-medium ring-1 ring-stone-300">Voltar ao cardápio</button>
       </div>
     </div>
   );

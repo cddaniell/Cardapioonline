@@ -18,3 +18,15 @@ A análise usou as imagens de capa e as descrições públicas dos cinco Reels. 
 - Toggle, botão de envio, estados de progresso e mensagens de confirmação. [Microinterações](https://www.instagram.com/reel/DgFUOPxtOJK/) · [Galeria Uiverse](https://uiverse.io/buttons)
 
 No benchmark funcional, o Brendi apresenta delivery próprio, cardápio digital, WhatsApp com IA e zero comissão por pedido. O Anota AI apresenta centralização de pedidos, estoque, finanças e relatórios. A organização por áreas segue as necessidades desses fluxos, com componentes e identidade visual próprios. [Brendi](https://brendi.com.br/) · [Anota AI](https://www.anota.ai/)
+
+## Movimento no cardápio e na compra
+
+| Referência | O que a capa permite identificar | Aplicação |
+| --- | --- | --- |
+| `Df5TYQDoAQ3` | Painéis escuros e oito formas de abrir a navegação lateral | A navegação da gestão mantém o desenho agrupado e a gaveta. No cardápio, categorias e carrinho recebem feedback nos controles que já fazem parte da compra. |
+| `Dg1CcgPszkw` | Comparação visual de duas telas móveis | A entrada do cabeçalho e a confirmação enfatizam a ação principal. |
+| `Dg06bz9Mhxk` | Comparação de detalhes da interface e controle de confirmação | O detalhe do produto usa uma abertura curta com fundo escurecido. As opções condicionais aparecem junto ao campo que as abriu. |
+| `DhHq-Ojpyeq` | Tela de autenticação com destaque visual para a ação principal | O botão principal do fluxo responde à pressão e recebe um brilho curto no acionamento. |
+| `DgFUOPxtOJK` | Catálogo visual de controles, seletores e indicadores | A quantidade no carrinho, o preço, o envio do pedido e a etapa atual recebem feedback específico. |
+
+As cinco páginas retornaram a capa, sem um arquivo de vídeo reproduzível no acesso disponível. A implementação usa efeitos CSS próprios e a galeria pública de botões do [Uiverse](https://uiverse.io/buttons) como referência adicional de pressão e brilho. A preferência por movimento reduzido mantém os estados visíveis sem deslocamento. O tema claro da loja, introduzido no PR #47 para preservar a legibilidade da ficha, continua ativo. As barras da compra reservam espaço para a área segura inferior do celular.
