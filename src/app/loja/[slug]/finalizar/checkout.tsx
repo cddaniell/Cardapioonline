@@ -8,7 +8,7 @@ import type { PublicStore } from '@/server/storefront/service';
 import { formatCents, parseMoney } from '@/lib/money';
 import { priceCart, priceSelection } from '@/lib/cart';
 import { placeOrderAction, quoteCouponAction } from '../actions';
-import { loadCustomer, saveCustomer, useCart } from '../cart';
+import { loadCustomer, saveCustomer, saveLastOrder, useCart } from '../cart';
 import { MapPicker, type LatLng } from '@/components/map-picker';
 import { findZone } from '@/lib/zones';
 
@@ -87,6 +87,7 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
       });
       if (r.ok) {
         saveCustomer({ name: f.name, phone: f.phone, areaId: byMap ? '' : f.areaId, street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference });
+        saveLastOrder(store.slug, cart.lines);
         cart.clear();
         router.push(`/pedido/${r.token}?novo=1`);
         return;

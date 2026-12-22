@@ -45,3 +45,21 @@ export function useCart(slug: string) {
 export interface SavedCustomer { name: string; phone: string; areaId: string; street: string; streetNumber: string; complement: string; reference: string }
 export const loadCustomer = (): Partial<SavedCustomer> => { try { return JSON.parse(localStorage.getItem('cliente:v1') ?? '{}'); } catch { return {}; } };
 export const saveCustomer = (c: SavedCustomer) => localStorage.setItem('cliente:v1', JSON.stringify(c));
+
+/**
+ * Último pedido feito NESTE aparelho, por loja, para o botão "Peça de novo".
+ * Só ids e quantidades (como o carrinho): nada de nome, telefone ou endereço. Preço e
+ * disponibilidade são conferidos de novo na vitrine e no servidor. Some depois de 90 dias.
+ */
+const lastKey = (slug: string) => `ultimo-pedido:${slug}`;
+const LAST_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+export function saveLastOrder(slug: string, lines: CartLine[]) {
+  try { localStorage.setItem(lastKey(slug), JSON.stringify({ at: Date.now(), lines: lines.map(({ key: _k, ...sel }) => sel) })); } catch { /* sem espaço: tudo bem */ }
+}
+export function loadLastOrder(slug: string): CartSelection[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(lastKey(slug)) ?? 'null');
+    if (!v || !Array.isArray(v.lines) || typeof v.at !== 'number' || Date.now() - v.at > LAST_TTL_MS) return [];
+    return v.lines.filter((l: CartSelection) => l && typeof l.productId === 'string' && Number.isInteger(l.quantity) && l.quantity > 0);
+  } catch { return []; }
+}

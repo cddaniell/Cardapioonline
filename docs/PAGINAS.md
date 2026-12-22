@@ -12,7 +12,7 @@
 | `/dashboard/pdv`, `/cozinha`, `/compras`, `/funcionarios` | Estabelecimento | permissão + plano | Fase 3 |
 | `/dashboard/marketing` | Estabelecimento | por permissão | Fase 5 |
 | `/dashboard/integracoes` | Estabelecimento | `integracoes.gerenciar` | Fase 6 |
-| `/loja/[slug]` | Cardápio público | Público (só publicadas) / prévia para a equipe | Etapa 2 (vitrine completa) |
+| `/loja/[slug]` | Cardápio público | Público (só publicadas) / prévia para a equipe | Etapa 2 (vitrine completa). "Peça de novo": último pedido do aparelho (só ids e quantidades, 90 dias) |
 | `/loja/[slug]/finalizar` | Cardápio público | Público (loja publicada) | Etapa 3 |
 | `/dashboard/pedidos` (`?ver=finalizados`), `/dashboard/pedidos/[id]` | Estabelecimento | `pedidos.visualizar`; avançar: `pedidos.atualizar_status`; cancelar: `pedidos.cancelar`; alterar itens: `pedidos.criar`; desconto/acréscimo/taxa: `descontos.aplicar`; pagamento, endereço e cliente: `pedidos.atualizar_status` | Etapa 4, edição 0.22 |
 | `/dashboard/caixa` (`?ver=<id>` detalhe de caixa fechado) | Estabelecimento | `caixa.operar` (abrir, sangria, suprimento) e `caixa.fechar` (fechar, ver esperado e histórico) + recurso `pdv` | 0.23 |
