@@ -12,8 +12,9 @@
 | `/dashboard/pdv`, `/cozinha`, `/compras`, `/funcionarios` | Estabelecimento | permissão + plano | Fase 3 |
 | `/dashboard/marketing` | Estabelecimento | por permissão | Fase 5 |
 | `/dashboard/integracoes` | Estabelecimento | `integracoes.gerenciar` | Fase 6 |
-| `/loja/[slug]` | Cardápio público | Público (só publicadas) / prévia para a equipe | Etapa 2 (vitrine completa) |
+| `/loja/[slug]` | Cardápio público | Público (só publicadas) / prévia para a equipe | Etapa 2 (vitrine completa). Tem dados estruturados schema.org (Restaurant) para o Google, menos em prévia e demonstração |
 | `/loja/[slug]/finalizar` | Cardápio público | Público (loja publicada) | Etapa 3 |
+| `/loja/[slug]/manifest.webmanifest` | Cardápio público | Público (loja publicada) | Cardápio instalável: nome, cor e logo da loja; escopo preso a `/loja/[slug]/` |
 | `/dashboard/pedidos` (`?ver=finalizados`), `/dashboard/pedidos/[id]` | Estabelecimento | `pedidos.visualizar`; avançar: `pedidos.atualizar_status`; cancelar: `pedidos.cancelar`; alterar itens: `pedidos.criar`; desconto/acréscimo/taxa: `descontos.aplicar`; pagamento, endereço e cliente: `pedidos.atualizar_status` | Etapa 4, edição 0.22 |
 | `/dashboard/caixa` (`?ver=<id>` detalhe de caixa fechado) | Estabelecimento | `caixa.operar` (abrir, sangria, suprimento) e `caixa.fechar` (fechar, ver esperado e histórico) + recurso `pdv` | 0.23 |
 | `/offline`, `/painel.webmanifest`, `/sw.js` | Público (sem dados) | — | 0.24 (PWA) |

@@ -10,6 +10,39 @@ import { stateLabel } from '@/lib/hours';
 import { Vitrine } from './vitrine';
 import { redirectIfMoved } from './moved';
 
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const appUrl = () => (process.env.APP_URL ?? '').replace(/\/$/, '');
+
+/**
+ * Dados estruturados (schema.org) para o Google mostrar a loja na busca: nome, endereço, horário,
+ * telefone e link do cardápio. Só dados que a página já mostra ao público. `<` escapado para
+ * o JSON nunca fechar a tag script.
+ */
+function jsonLd(store: NonNullable<Awaited<ReturnType<typeof load>>>): string {
+  const url = `${appUrl()}/loja/${store.slug}`;
+  const abs = (u: string | null) => (u ? (u.startsWith('http') ? u : `${appUrl()}${u}`) : undefined);
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'Restaurant',
+    name: store.name,
+    description: store.description || undefined,
+    url, hasMenu: url, servesCuisine: store.segment || undefined,
+    image: abs(store.coverLargeUrl ?? store.logoUrl),
+    logo: abs(store.logoUrl),
+    telephone: store.whatsapp ? `+${((d: string) => (d.length <= 11 ? `55${d}` : d))(store.whatsapp.replace(/\D/g, ''))}` : undefined,
+    address: store.city ? {
+      '@type': 'PostalAddress', streetAddress: store.address || undefined,
+      addressLocality: store.city, addressRegion: store.state || undefined, addressCountry: 'BR',
+    } : undefined,
+    geo: store.location ? { '@type': 'GeoCoordinates', latitude: store.location.lat, longitude: store.location.lng } : undefined,
+    openingHoursSpecification: store.weekly.map(h => ({
+      '@type': 'OpeningHoursSpecification', dayOfWeek: `https://schema.org/${DAYS[h.weekday]}`, opens: h.opens, closes: h.closes,
+    })),
+    paymentAccepted: [store.payments.cash && 'Dinheiro', store.payments.card && 'Cartão', store.payments.pix && 'Pix'].filter(Boolean).join(', ') || undefined,
+  };
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
 type Params = { params: Promise<{ slug: string }>; searchParams: Promise<{ previa?: string }> };
 
 /** Loja publicada; ou prévia (?previa=1) para quem tem vínculo ativo com o estabelecimento. */
@@ -29,6 +62,10 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
     robots: store.preview || store.demo ? { index: false } : undefined,
     openGraph: { title: store.name, description, type: 'website', locale: 'pt_BR', url: `/loja/${store.slug}`, images: [{ url: image }] },
     twitter: { card: 'summary_large_image', title: store.name, description, images: [image] },
+    // Cardápio instalável (adicionar à tela inicial) só da loja publicada.
+    ...(store.preview ? {} : { manifest: `/loja/${store.slug}/manifest.webmanifest` }),
+    appleWebApp: { capable: true, title: store.name.slice(0, 12), statusBarStyle: 'default' },
+    ...(store.logoUrl ? { icons: { apple: store.logoUrl } } : {}),
   };
 }
 
@@ -42,5 +79,8 @@ export default async function StorePage({ params, searchParams }: Params) {
     accent: readableOn(store.primaryColor), header: store.secondaryColor, onHeader: textOn(store.secondaryColor),
   };
   const status = store.status ? { kind: store.status.state, ...stateLabel(store.status, now, store.timezone) } : null;
-  return <Vitrine store={store} colors={colors} status={status} />;
+  return <>
+    {!store.preview && !store.demo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(store) }} />}
+    <Vitrine store={store} colors={colors} status={status} />
+  </>;
 }
