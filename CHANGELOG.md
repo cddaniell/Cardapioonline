@@ -4,6 +4,11 @@
 
 ### Corrigido
 - O site abre no tema escuro por padrão e isso vazava para o cardápio do cliente: na ficha do produto, o tamanho escolhido ficava branco sobre branco (invisível) e o botão de baixo aparecia vazio. Cardápio, finalizar e acompanhar pedido agora ficam sempre no tema claro, com as cores da loja, também ao navegar sem recarregar. O painel e o site continuam com o tema escolhido.
+## [0.34.0] — 2026-12-22 — Peça de novo
+
+### Novo
+- Cardápio público: quem já pediu naquele celular vê "Peça de novo" com os itens do último pedido e o preço de hoje. Um toque coloca tudo no carrinho para conferir e enviar. Itens que saíram do cardápio ficam de fora, com aviso.
+- O último pedido fica só no aparelho do cliente (ids e quantidades, sem dados pessoais) e expira em 90 dias.
 
 ## [0.33.0] — 2026-12-22 — Cardápio instalável, Google e botões maiores
 

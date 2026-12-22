@@ -120,6 +120,18 @@ try {
   const forged = await c.goto(`${BASE}/pedido/${orderId}.${'A'.repeat(32)}`);
   ok(forged?.status() === 404, 'link de acompanhamento com assinatura falsa não abre');
 
+  console.log('Peça de novo');
+  await c.goto(`${BASE}/loja/${store.slug}`);
+  const again = c.getByTestId('peca-de-novo');
+  ok(await seen(again), 'cardápio mostra "Peça de novo" depois do pedido');
+  const againText = (await again.textContent()) ?? '';
+  ok(againText.includes('2× X-Burguer') && againText.includes('Calabresa') && againText.replace(/\u00a0/g, ' ').includes('R$ 121,80'), 'último pedido com itens e preço de hoje (sem a taxa)');
+  await again.getByRole('button', { name: /^Colocar no carrinho/ }).click();
+  const lines = await c.evaluate(slug => JSON.parse(localStorage.getItem(`carrinho:${slug}`) ?? '[]').length, store.slug);
+  ok(lines === 2, 'itens do último pedido foram para o carrinho');
+  ok(!(await again.count()), '"Peça de novo" some com o carrinho cheio');
+  ok(!(await c.evaluate(slug => localStorage.getItem(`ultimo-pedido:${slug}`) ?? '', store.slug)).match(/11988887777|Flores/), 'último pedido guardado sem telefone nem endereço');
+  await c.evaluate(slug => localStorage.removeItem(`carrinho:${slug}`), store.slug);
   console.log('Cardápio sempre claro');
   await c.evaluate(() => localStorage.setItem('tema', 'escuro'));
   await c.goto(`${BASE}/loja/${store.slug}`);

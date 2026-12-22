@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AtSign, Bike, Check, ChevronRight, Clock, CreditCard, Info, Lightbulb, MapPin, MessageCircle, Plus, Search, ShieldCheck,
-  ShoppingBag, Sparkles, Star, Store, UtensilsCrossed, X,
+  RotateCcw, ShoppingBag, Sparkles, Star, Store, UtensilsCrossed, X,
 } from 'lucide-react';
 import type { PublicCategory, PublicProduct, PublicStore } from '@/server/storefront/service';
 import { priceSelection } from '@/lib/cart';
 import { ProductSheet } from './product-sheet';
-import { useCart } from './cart';
+import { loadLastOrder, useCart } from './cart';
+import type { CartSelection } from '@/lib/cart';
 import { formatCents } from '@/lib/money';
 import { fold, whatsappLink } from '@/lib/text';
 import { WEEKDAYS } from '@/lib/hours';
@@ -44,6 +45,19 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
     for (const l of cart.lines) m.set(l.productId, (m.get(l.productId) ?? 0) + l.quantity);
     return m;
   }, [cart.lines]);
+  // "Peça de novo": último pedido deste aparelho, só com o que ainda está à venda e com o preço de hoje.
+  const [last, setLast] = useState<CartSelection[]>([]);
+  useEffect(() => { setLast(loadLastOrder(store.slug)); }, [store.slug]);
+  const again = useMemo(() => {
+    const byId = new Map(store.categories.flatMap(c => c.products).map(p => [p.id, p]));
+    const items = last.flatMap(l => {
+      const p = byId.get(l.productId); const r = priceSelection(store, l);
+      if (!p || !p.available || !r.ok) return [];
+      const size = l.sizeId ? p.sizes.find(z => z.id === l.sizeId)?.name : null;
+      return [{ sel: l, label: `${l.quantity}× ${p.name}${size ? ` ${size}` : ''}`, cents: r.value.lineCents }];
+    });
+    return { items, total: items.reduce((n, i) => n + i.cents, 0), missing: last.length - items.length };
+  }, [last, store]);
   // Sem horário cadastrado (status null) a loja recebe pedidos; fechada ou pausada, não.
   const canOrder = !store.preview && !store.demo && (!status || status.kind === 'aberta');
   const closedReason = store.preview ? 'Prévia: os pedidos começam quando o cardápio for publicado.'
@@ -156,6 +170,19 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
           {minOrder > 0 && <InfoTile icon={<ShoppingBag className="size-5" aria-hidden />} title="Pedido mínimo" text={formatCents(minOrder)} sub="para entrega" />}
         </ul>
         {store.description && <p className="mt-4 text-stone-700">{store.description}</p>}
+
+        {canOrder && cart.ready && cart.lines.length === 0 && again.items.length > 0 && (
+          <section data-testid="peca-de-novo" aria-labelledby="peca-de-novo-titulo" className="mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
+            <p id="peca-de-novo-titulo" className="flex items-center gap-2 font-bold"><RotateCcw className="size-5 text-[var(--loja-destaque)]" aria-hidden />Peça de novo</p>
+            <p className="mt-1 text-[15px] text-stone-700">{again.items.map(i => i.label).join(', ')}</p>
+            {again.missing > 0 && <p className="mt-1 text-sm text-stone-500">{again.missing === 1 ? '1 item do último pedido não está disponível hoje.' : `${again.missing} itens do último pedido não estão disponíveis hoje.`}</p>}
+            <button type="button" onClick={() => { for (const i of again.items) cart.add(i.sel); hideTip(); toast('Seu último pedido foi para o carrinho. Confira antes de enviar.'); }}
+              style={{ background: colors.primary, color: colors.onPrimary }}
+              className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold shadow-sm">
+              Colocar no carrinho · {formatCents(again.total)}
+            </button>
+          </section>
+        )}
 
         {showTip && canOrder && store.categories.length > 0 && (
           <aside data-testid="dica-como-pedir" aria-labelledby="como-pedir" className="relative mt-4 rounded-2xl bg-white p-4 pr-14 shadow-sm ring-1 ring-stone-200">
