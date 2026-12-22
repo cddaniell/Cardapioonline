@@ -21,10 +21,10 @@ export function OrderArtwork({ segment }: { segment: string }) {
   const name = Object.hasOwn(artwork, segment) ? artwork[segment as keyof typeof artwork] : artwork.Outro;
 
   return (
-    <div aria-hidden className="customer-pop relative mx-auto aspect-square w-32 overflow-hidden rounded-2xl bg-stone-50 ring-1 ring-stone-200 sm:w-40">
+    <div aria-hidden className="customer-pop relative mx-auto aspect-square w-36 overflow-hidden rounded-2xl bg-stone-50 shadow-sm ring-1 ring-stone-200 sm:w-44">
       <Image unoptimized src={`/img/confirmacao/${name}.webp`} alt="" width={384} height={384} data-testid="arte-confirmacao"
         className="size-full object-cover" />
-      <span className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-full bg-emerald-800 text-white ring-2 ring-stone-50 sm:size-9">
+      <span className="customer-receipt-mark absolute bottom-2 right-2 grid size-8 place-items-center rounded-full bg-emerald-800 text-white shadow-sm ring-2 ring-stone-50 sm:size-9">
         <Check className="size-5" strokeWidth={2.5} />
       </span>
     </div>
