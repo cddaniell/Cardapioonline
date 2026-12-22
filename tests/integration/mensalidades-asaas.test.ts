@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { withPlatform, withTenant } from '@/server/db';
+import { POST } from '@/app/api/pagamentos/asaas/mensalidades/route';
 import { asaas } from '@/server/payments/asaas';
 import { classifySubscription, currentMonthly, listMonthlyPayments, syncMonthlyPayments } from '@/server/billing/monthly-asaas';
 import { newOwnerWithStore } from '../support/factory';
@@ -59,6 +60,48 @@ describe('mensalidade Asaas da plataforma', () => {
       expect(await rows()).toMatchObject([{ status: 'divergente' }]);
     } finally {
       provider.mockRestore();
+    }
+  });
+
+
+  it('autentica o webhook e usa dados consultados no Asaas, com repetição sem duplicatas', async () => {
+    const owner = await newOwnerWithStore('parcelas-webhook');
+    const [sub] = await withPlatform(tx => tx`
+      INSERT INTO platform_monthly_subscriptions (tenant_id, plan_code, price_cents, provider_env,
+        provider_customer_id, provider_subscription_id, status, first_due_date)
+      VALUES (${owner.tenantId}, 'essencial', 7999, 'sandbox', 'cus_webhook', 'sub_webhook', 'ativa', '2027-01-01')
+      RETURNING id`);
+    vi.stubEnv('ASAAS_ENV', 'sandbox');
+    vi.stubEnv('ASAAS_PLATFORM_BILLING_ENABLED', '1');
+    vi.stubEnv('ASAAS_PLATFORM_API_KEY', 'chave-de-teste');
+    const secret = 'token-local-do-webhook-1234567890123456';
+    vi.stubEnv('ASAAS_PLATFORM_WEBHOOK_TOKEN', secret);
+    const provider = vi.spyOn(asaas, 'getPayment');
+    const send = (token: string) => POST(new Request('http://localhost/api/pagamentos/asaas/mensalidades', {
+      method: 'POST',
+      headers: { 'asaas-access-token': token, 'content-type': 'application/json' },
+      body: JSON.stringify({ event: 'PAYMENT_RECEIVED', payment: { id: 'pay_webhook', subscription: 'sub_webhook', value: 1, status: 'RECEIVED' } }),
+    }));
+    const remote = { id: 'pay_webhook', externalReference: null, billingType: 'BOLETO', customer: 'cus_webhook',
+      subscription: 'sub_webhook', dueDate: '2027-01-01', value: 79.99, status: 'PENDING' };
+    try {
+      provider.mockResolvedValue(remote);
+      expect((await send('token-incorreto')).status).toBe(401);
+      expect(provider).not.toHaveBeenCalled();
+      expect((await send(secret)).status).toBe(200);
+      expect((await send(secret)).status).toBe(200);
+      const rows = () => withTenant(owner.tenantId, tx => listMonthlyPayments(tx, sub.id));
+      expect(await rows()).toMatchObject([{ amount_cents: 7999, status: 'pendente' }]);
+      const received = { ...remote, status: 'RECEIVED' };
+      provider.mockResolvedValue(received);
+      expect((await send(secret)).status).toBe(200);
+      expect(await rows()).toMatchObject([{ amount_cents: 7999, status: 'recebida' }]);
+      provider.mockRejectedValue(new Error('indisponível'));
+      expect((await send(secret)).status).toBe(503);
+      expect(await rows()).toMatchObject([{ status: 'recebida' }]);
+    } finally {
+      provider.mockRestore();
+      vi.unstubAllEnvs();
     }
   });
 

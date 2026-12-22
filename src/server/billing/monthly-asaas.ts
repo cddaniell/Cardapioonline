@@ -84,20 +84,18 @@ export async function startMonthly(input: { tenantId: string; planCode: string; 
   }
 }
 
-const paymentPage = z.object({
-  hasMore: z.boolean(),
-  data: z.array(z.object({
-    id: z.string().regex(/^pay_[a-zA-Z0-9_-]{1,80}$/),
-    customer: z.string(),
-    subscription: z.string(),
-    dueDate: z.iso.date(),
-    value: z.number().nonnegative().max(21474836.47),
-    status: z.string(),
-    deleted: z.boolean().optional(),
-  })).max(100),
+const providerPayment = z.object({
+  id: z.string().regex(/^pay_[a-zA-Z0-9_-]{1,80}$/),
+  customer: z.string(),
+  subscription: z.string(),
+  dueDate: z.iso.date(),
+  value: z.number().nonnegative().max(21474836.47),
+  status: z.string(),
+  deleted: z.boolean().optional(),
 });
 
-type ProviderPayment = z.infer<typeof paymentPage>['data'][number];
+const paymentPage = z.object({ hasMore: z.boolean(), data: z.array(providerPayment).max(100) });
+type ProviderPayment = z.infer<typeof providerPayment>;
 
 export function classifyMonthlyPayment(payment: ProviderPayment, expectedCents: number): MonthlyPaymentStatus {
   if (toCents(payment.value) !== expectedCents) return 'divergente';
@@ -139,9 +137,14 @@ export async function syncMonthlyPayments(row: MonthlyRow, apiKey: string, subsc
       throw new AppError('recurso_indisponivel', 'A consulta de parcelas está incompleta. Confira o extrato no Asaas.');
     offset += page.data.length;
   }
-  if (!payments.size) return 0;
+  await saveMonthlyPayments(row, [...payments.values()], checked);
+  return payments.size;
+}
+
+async function saveMonthlyPayments(row: MonthlyRow, payments: ProviderPayment[], checked: Date) {
+  if (!payments.length) return;
   await withPlatform(async tx => {
-    const entries = [...payments.values()].map(payment => ({
+    const entries = payments.map(payment => ({
       tenant_id: row.tenant_id, subscription_id: row.id, provider_payment_id: payment.id,
       due_date: payment.dueDate, amount_cents: toCents(payment.value),
       status: classifyMonthlyPayment(payment, row.price_cents), checked_at: checked,
@@ -151,7 +154,27 @@ export async function syncMonthlyPayments(row: MonthlyRow, apiKey: string, subsc
       SET due_date = EXCLUDED.due_date, amount_cents = EXCLUDED.amount_cents, status = EXCLUDED.status, checked_at = EXCLUDED.checked_at
       WHERE platform_monthly_payments.checked_at <= EXCLUDED.checked_at`;
   });
-  return payments.size;
+}
+
+/** O corpo do webhook identifica a parcela. Valor, vínculo e situação vêm da API do Asaas. */
+export async function syncMonthlyPaymentNotice(paymentId: string, subscriptionHint?: string) {
+  const { apiKey, env } = config();
+  const row = await withPlatform(async tx => {
+    const matches = await tx<MonthlyRow[]>`
+      SELECT s.* FROM platform_monthly_subscriptions s
+      WHERE s.provider_env = ${env} AND s.provider_subscription_id IS NOT NULL AND s.status <> 'divergente'
+        AND (s.provider_subscription_id = ${subscriptionHint ?? null} OR EXISTS (
+          SELECT 1 FROM platform_monthly_payments p WHERE p.subscription_id = s.id AND p.provider_payment_id = ${paymentId}
+        )) LIMIT 2`;
+    return matches.length === 1 ? matches[0] : null;
+  });
+  if (!row) return false;
+  const checked = new Date();
+  const payment = providerPayment.parse(await asaas.getPayment(apiKey, paymentId));
+  if (payment.id !== paymentId || payment.customer !== row.provider_customer_id || payment.subscription !== row.provider_subscription_id)
+    throw new AppError('conflito', 'O Asaas retornou uma parcela de outro cliente ou assinatura.');
+  await saveMonthlyPayments(row, [payment], checked);
+  return true;
 }
 
 async function resolveMonthly(apiKey: string, row: MonthlyRow) {

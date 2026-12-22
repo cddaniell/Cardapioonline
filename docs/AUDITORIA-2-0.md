@@ -21,7 +21,7 @@ A comparação começou em `952a88a`, com a base `48f26a7` da `main`. Foram inve
 | Cardápio | Tem personalização por estabelecimento, QR, vitrine responsiva, áreas por mapa e checkout visitante. Uso de movimento reduzido aplicado ao acompanhamento da barra de categorias. |
 | Relacionamento | CRM existente lista clientes e segmentos. Pontos foram integrados ao checkout mediante adesão e lançados uma vez na conclusão. A regra fica congelada no pedido e o estorno do Pix reverte os pontos. Campanhas têm rascunhos, estimativa por segmento, dupla confirmação via WhatsApp e descadastro. Cupons fixos têm validade, mínimo e limite de pedidos no checkout. Carteira pública autenticada, resgate, cashback e envio automatizado seguem pendentes. |
 | WhatsApp e IA | Cloud API oficial e IA de atendimento existentes. Integração da fila durável e agendador autenticado. Coexistência, Embedded Signup, conversas no painel e IA de gestão e vendas ainda exigem implementação e homologação. |
-| Asaas e cobrança | Pix de loja e split original existem. Catálogo 2.0, criação de assinatura mensal por boleto e consulta no Asaas usam credencial da plataforma. A consulta manual também concilia as parcelas e distingue pagamentos confirmados e recebidos. Webhook de parcelas e suspensão automática por mensalidade ainda pendentes. A transição da comissão fica desativada sem data de corte. |
+| Asaas e cobrança | Pix de loja e split original existem. Catálogo 2.0, criação de assinatura mensal por boleto e consulta no Asaas usam credencial da plataforma. A consulta manual também concilia as parcelas e distingue pagamentos confirmados e recebidos. O webhook opcional consulta e atualiza parcelas de assinaturas vinculadas. Suspensão automática por mensalidade segue pendente. A transição da comissão fica desativada sem data de corte. |
 | Offline e recuperação | PWA e fila offline do PDV já existem. O uso offline de outros módulos continua fora do funcionamento atual. Backup e restauração foram exercitados em banco local descartável. |
 | LGPD e termos | Esquemas de isolamento, pedidos de privacidade e auditoria existentes preservados. O texto de remuneração acompanha o corte. Revisão jurídica, identificação do fornecedor e aceite eletrônico versionado de produção continuam pendentes. |
 
@@ -38,7 +38,7 @@ A URL pública anterior ao deploy 2.0 é [Cardápio Online no Firebase](https://
 
 ## Evidências locais
 
-- Checagem de tipos e build padrão do Next.js concluídos. 308 testes unitários e de integração passaram em 42 arquivos no PostgreSQL com papel comum e RLS.
+- Checagem de tipos e build padrão do Next.js concluídos. 309 testes unitários e de integração passaram em 42 arquivos no PostgreSQL com papel comum e RLS.
 - Os 24 fluxos E2E passaram na revisão `1794e20`, incluindo o cupom da criação ao pedido móvel e a conferência dos centavos no banco. A revisão com a conciliação de parcelas passou pela checagem de tipos e pelo build.
 - Axe passou nas telas auditadas, incluindo teste de Escape, preferência de cor e movimento reduzido. Início, login e preços foram conferidos em 320, 390, 768 e 1440 px.
 - O servidor aplicou 32 migrations automaticamente em um banco descartável, com o modo de inicialização previsto para o Firebase. Um backup do banco de testes foi restaurado em outra base, onde o comando de migration foi executado novamente sem reaplicar as já registradas. A restauração incluiu a tabela de parcelas e um registro de teste. O backup de produção depende do acesso autorizado.
