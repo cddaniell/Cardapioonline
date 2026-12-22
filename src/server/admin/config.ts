@@ -7,6 +7,7 @@ import { storageDriver } from '../media/storage';
 import { platformWalletId } from '../payments/pix';
 import { asaasEnv } from '../payments/asaas';
 import { aiConfigured, aiDailyLimit, aiModel } from '../whatsapp/ai';
+import { transcriptionConfigured } from '../whatsapp/transcribe';
 
 /** Identidade da plataforma (platform_settings.marca). O WhatsApp é guardado só com números e DDI. */
 export const brandSchema = z.object({
@@ -37,6 +38,7 @@ export function integrations(env = process.env): Integration[] {
     { key: 'confirmacao', name: 'Confirmação de e-mail', on: emailConfirmationRequired(env), detail: emailConfirmationRequired(env) ? 'Exigida para publicar o cardápio.' : 'Desligada: as lojas publicam sem confirmar o e-mail.', howTo: 'EMAIL_CONFIRMATION_REQUIRED=1 (precisa do envio de e-mails ligado).' },
     { key: 'pix', name: 'Pix online (Asaas)', on: !!platformWalletId(), detail: platformWalletId() ? `Ligado · ambiente ${asaasEnv() === 'producao' ? 'produção (dinheiro real)' : 'de testes (sandbox)'}` : 'Desligado: as lojas só aceitam Pix na entrega.', howTo: 'ASAAS_PLATFORM_WALLET_ID e ASAAS_ENV (docs/PRODUCAO.md, seção 5).' },
     { key: 'ia', name: 'IA do robô do WhatsApp', on: aiConfigured(env), detail: aiConfigured(env) ? `Ligada · modelo ${aiModel(env)} · até ${aiDailyLimit(env)} respostas por loja por dia. Cada loja escolhe se usa.` : 'Desligada: o robô responde só com botões.', howTo: 'Segredo ANTHROPIC_API_KEY (chave da Anthropic). Opcional: WHATSAPP_AI_MODEL e WHATSAPP_AI_DAILY_LIMIT (docs/WHATSAPP.md).' },
+    { key: 'audio', name: 'Áudios no WhatsApp', on: transcriptionConfigured(env), detail: transcriptionConfigured(env) ? `Ligado · Speech-to-Text do Google · áudios de até 1 minuto${aiConfigured(env) ? '' : ' (precisa da IA ligada para funcionar)'}.` : 'Desligado: quando o cliente manda áudio, o robô pede para escrever.', howTo: 'Ative a API Cloud Speech-to-Text no projeto do Google, dê o papel "Cloud Speech Client" à conta de serviço do servidor e defina WHATSAPP_AUDIO_DRIVER=google (docs/WHATSAPP.md).' },
     { key: 'fotos', name: 'Fotos dos produtos', on: true, detail: s3 ? 'Cloudflare R2 (recomendado)' : 'Guardadas no banco de dados (funciona; para muitas lojas, use o R2).', howTo: s3 ? undefined : 'S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY e S3_PUBLIC_URL (docs/PRODUCAO.md, seção 3).' },
     { key: 'cripto', name: 'Chave de criptografia', on: (env.APP_ENCRYPTION_KEY?.length ?? 0) >= 32, detail: (env.APP_ENCRYPTION_KEY?.length ?? 0) >= 32 ? 'Configurada (protege o MFA e as chaves do Asaas).' : 'Faltando ou curta demais.', howTo: 'APP_ENCRYPTION_KEY com 32+ caracteres. Nunca troque depois de usar.' },
   ];

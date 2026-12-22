@@ -29,6 +29,16 @@ export interface AiStore extends BotStore {
   categories: AiMenuCategory[];
 }
 
+/** Marca, no histórico, as mensagens que chegaram como áudio (o texto ao lado é a transcrição). */
+export const VOICE_MARK = '🎤';
+
+/** Resposta quando o cliente manda um áudio que o robô não conseguiu ouvir. */
+export function audioFallbackText(listening: boolean): string {
+  return listening
+    ? 'Recebi seu áudio 🎧, mas não consegui entender direitinho. Pode escrever o que precisa ou mandar outro áudio mais curto? Se preferir, toque em uma opção:'
+    : 'Recebi seu áudio 🎧, mas por aqui ainda não consigo ouvir. Pode escrever o que precisa? Se preferir, toque em uma opção:';
+}
+
 export type AiAction = 'responder' | 'cardapio' | 'atendente';
 export interface AiAnswer { resposta: string; acao: AiAction }
 
@@ -75,6 +85,9 @@ export function storeBrief(store: AiStore, lastOrder: BotOrder | null): string {
 export function systemPrompt(): string {
   return [
     'Você é o atendente virtual de uma lanchonete no WhatsApp. Escreva em português do Brasil, de forma simpática, curta e simples, como um bom atendente de balcão. Muitos clientes têm pouca intimidade com o celular.',
+    'Converse de um jeito natural, como uma pessoa da loja falaria: responda primeiro exatamente o que o cliente perguntou, use as palavras dele, varie as frases e não repita a mesma saudação ou "Posso ajudar em algo mais?" em toda mensagem. Cumprimente só no começo da conversa. Nada de textos formais ou de propaganda.',
+    'Se o cliente perguntar se está falando com um robô ou com uma pessoa, diga com naturalidade que é o atendente virtual da loja e que pode chamar alguém da equipe se ele quiser. Nunca diga que é uma pessoa.',
+    `Mensagens que começam com ${VOICE_MARK} chegaram como áudio e foram passadas para texto automaticamente: pode haver pequenos erros de transcrição. Entenda pelo contexto e, se ficar em dúvida, pergunte de forma simples.`,
     'Seu objetivo é tirar dúvidas e levar o cliente a fazer o pedido pelo link do cardápio. Você não anota pedidos pela conversa: quando o cliente quiser pedir, explique que é rápido pelo link e mande o link.',
     'Use só as informações da loja que estão no resumo. Nunca invente preço, item, sabor, promoção, taxa, prazo ou horário. Se não souber, diga que não tem essa informação e ofereça falar com um atendente.',
     'Não prometa descontos, brindes, estornos nem exceções. Reclamação, problema com pedido, troca, cancelamento ou pedido de falar com uma pessoa: use a ação "atendente".',

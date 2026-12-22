@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.32.0] — 2026-12-22 — Robô do WhatsApp ouve áudios e conversa mais natural
+
+### Adicionado
+- **Áudios do cliente**: com a IA ligada e a escuta ativada pela plataforma (`WHATSAPP_AUDIO_DRIVER=google`), o robô baixa o áudio pela API oficial da Meta, transforma em texto no Speech-to-Text do Google e a IA responde por escrito.
+  - Histórico mostra 🎤 com o texto entendido; o áudio não é guardado.
+  - Áudio que não deu para ouvir (ou escuta desligada): o robô pede para escrever, com os botões.
+  - Respeita o limite diário de IA da loja e o atendimento humano.
+- **"Lida" e "digitando..."**: com a IA ligada, a mensagem do cliente é marcada como lida e aparece "digitando..." enquanto a resposta é preparada.
+- Admin → Integrações mostra "Áudios no WhatsApp"; painel do WhatsApp explica a situação dos áudios.
+
+### Alterado
+- A IA conversa de um jeito mais natural: responde direto o que foi perguntado, varia as frases e cumprimenta só no começo. Se perguntarem, diz que é o atendente virtual da loja (nunca finge ser uma pessoa).
+- Política de privacidade cita o envio do áudio ao Google só para virar texto.
+
 ## [0.31.1] — 2026-12-21 — Página inicial sem preços (Fase 1, parte 1)
 
 ### Alterado

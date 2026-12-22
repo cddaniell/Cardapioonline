@@ -45,6 +45,25 @@ Com a IA ligada, o cliente pode escrever do jeito dele ("tem pizza de calabresa?
 4. No `apphosting.yaml`, adicione `ANTHROPIC_API_KEY` vindo do segredo e publique.
 5. Confira em **Admin → Configurações → Integrações**: "IA do robô do WhatsApp: ligada".
 
+### Áudios do cliente (opcional)
+Com a IA ligada, o robô também ouve áudios de até 1 minuto: o áudio é baixado pela API oficial da Meta,
+vira texto no **Speech-to-Text do Google Cloud** e a IA responde por escrito, como se o cliente tivesse digitado.
+No histórico da conversa, a mensagem aparece com 🎤 e o texto entendido. O áudio em si não é guardado.
+
+- Sem a escuta ligada (ou se o Google falhar), o robô responde: "Recebi seu áudio, pode escrever?" com os botões.
+- Conta no limite diário de IA da loja (`WHATSAPP_AI_DAILY_LIMIT`). Com atendente humano na conversa, o robô não responde, mas a equipe vê o texto do áudio.
+- Não há chave nova: o servidor usa a própria conta de serviço do Google (a mesma do Firebase).
+- Custo: cobrado pelo Google por minuto de áudio, na mesma conta do Firebase. Confira o preço atual em cloud.google.com/speech-to-text/pricing antes de ligar.
+
+Para ativar (no projeto `cardapio-onlinee`):
+1. Em https://console.cloud.google.com/apis/library/speech.googleapis.com?project=cardapio-onlinee, toque em **Ativar**.
+2. Em **IAM** (https://console.cloud.google.com/iam-admin/iam?project=cardapio-onlinee), encontre a conta de serviço usada pelo App Hosting
+   (`firebase-app-hosting-compute@cardapio-onlinee.iam.gserviceaccount.com`) e adicione o papel **Cloud Speech Client**.
+3. No `apphosting.yaml`, adicione a variável `WHATSAPP_AUDIO_DRIVER` com o valor `google` e publique.
+4. Confira em **Admin → Configurações → Integrações**: "Áudios no WhatsApp: ligado".
+
+Opcional: `WHATSAPP_AUDIO_MODEL` (padrão `long`). Em testes, `GCE_METADATA_HOST` e `SPEECH_API_URL` apontam para o servidor falso.
+
 ## Problemas comuns
 | Mensagem no painel | O que fazer |
 |---|---|

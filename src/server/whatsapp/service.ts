@@ -7,11 +7,12 @@ import { decrypt, encrypt } from '../crypto';
 import { recordError } from '../monitoring';
 import { trackingToken } from '../orders/token';
 import { loadStorefront } from '../storefront/service';
-import { phoneInfo } from './graph';
+import { downloadMedia, markReadTyping, phoneInfo } from './graph';
+import { AUDIO_MAX_BYTES, transcribe, transcriptionConfigured } from './transcribe';
 import { confirmMarketingChoice } from '../marketing/service';
 import { drainWhatsappStore, enqueueReplies } from './outbox';
 import { BUTTONS, HUMAN_MINUTES, decide, phonesFromWaId, type BotOrder, type Reply } from '@/lib/whatsapp-bot';
-import { AI_HISTORY, AI_PER_CONVERSATION_DAILY, finalText, storeBrief, toTurns, type AiStore } from '@/lib/whatsapp-ai';
+import { AI_HISTORY, AI_PER_CONVERSATION_DAILY, VOICE_MARK, audioFallbackText, finalText, storeBrief, toTurns, type AiStore } from '@/lib/whatsapp-ai';
 import { aiConfigured, aiDailyLimit, askAi } from './ai';
 import { ORDER_STATUS, isFinal, type OrderStatus } from '@/lib/order-status';
 import { stateLabel } from '@/lib/hours';
@@ -183,9 +184,9 @@ export async function verifyWebhook(hookId: string, mode: string | null, token: 
   return challenge;
 }
 
-interface Incoming { wamid: string; from: string; at: Date; text: string; name: string | null }
+interface Incoming { wamid: string; from: string; at: Date; text: string; name: string | null; audioId?: string; voice?: boolean }
 
-/** Extrai as mensagens de texto/botão do aviso. Outros tipos (foto, áudio) viram texto vazio (o robô mostra o menu). */
+/** Extrai as mensagens de texto/botão/áudio do aviso. Outros tipos (foto, vídeo) viram texto vazio (o robô mostra o menu). */
 export function parseIncoming(body: unknown, phoneNumberId: string): Incoming[] {
   const out: Incoming[] = [];
   const entries = (body as { object?: string; entry?: unknown[] })?.entry;
@@ -202,7 +203,9 @@ export function parseIncoming(body: unknown, phoneNumberId: string): Incoming[] 
         const text = m.type === 'text' ? String((m.text as { body?: string })?.body ?? '')
           : m.type === 'interactive' ? String(i?.button_reply?.id ?? i?.list_reply?.id ?? '')
           : m.type === 'button' ? String((m.button as { text?: string })?.text ?? '') : '';
-        out.push({ wamid, from, at: new Date(Number(m.timestamp ?? 0) * 1000), text: text.slice(0, 1000), name: names.get(from)?.slice(0, 80) ?? null });
+        const audioId = m.type === 'audio' ? String((m.audio as { id?: string })?.id ?? '') : '';
+        out.push({ wamid, from, at: new Date(Number(m.timestamp ?? 0) * 1000), text: text.slice(0, 1000), name: names.get(from)?.slice(0, 80) ?? null,
+          ...(m.type === 'audio' ? { voice: true, ...(/^[A-Za-z0-9_-]{1,100}$/.test(audioId) ? { audioId } : {}) } : {}) });
       }
     }
   }
@@ -233,7 +236,10 @@ export async function handleWebhook(
   let answered = 0;
   for (const m of msgs) {
     if (!acc.enabled || now.getTime() - m.at.getTime() > MAX_AGE_MS) continue;
-    if (await answer(acc, m, now)) answered++;
+    const aiOn = acc.ai_enabled && aiConfigured();
+    if (aiOn && (m.voice || m.text.trim())) await markReadTyping(acc.phone_number_id, decrypt(acc.access_token_enc), m.wamid);
+    const ready = m.voice ? await listen(acc, m, now, aiOn) : m;
+    if (await answer(acc, ready, now)) answered++;
   }
   if (answered) {
     const deliver = () => drainWhatsappStore(acc.tenant_id, acc.store_id);
@@ -242,6 +248,29 @@ export async function handleWebhook(
   }
   if (Math.random() < 0.02) await purgeOld().catch(() => {});
   return { status: 200, result: msgs.length ? `respondidas:${answered}` : 'sem_mensagem' };
+}
+
+/**
+ * Áudio do cliente: com a IA ligada e a transcrição configurada, vira texto e segue como mensagem escrita.
+ * Repetidos, loja no limite do dia ou falha: segue sem texto e o robô pede para escrever.
+ */
+async function listen(acc: Account, m: Incoming, now: Date, aiOn: boolean): Promise<Incoming> {
+  if (!aiOn || !m.audioId || !transcriptionConfigured()) return m;
+  const allowed = await withTenant(acc.tenant_id, async tx => {
+    const [seen] = await tx`SELECT 1 FROM whatsapp_messages WHERE wamid = ${m.wamid}`;
+    if (seen) return false;
+    const [{ n }] = await tx`SELECT count(*)::int AS n FROM whatsapp_messages WHERE store_id = ${acc.store_id} AND by_ai AND created_at >= ${startOfDay(now)}`;
+    return n < aiDailyLimit();
+  });
+  if (!allowed) return m;
+  try {
+    const file = await downloadMedia(m.audioId, decrypt(acc.access_token_enc), AUDIO_MAX_BYTES);
+    const text = file ? await transcribe(file.data) : null;
+    return text ? { ...m, text } : m;
+  } catch (err) {
+    await recordError(err, { source: 'tarefa', route: '/whatsapp/audio' });
+    return m;
+  }
 }
 
 async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
@@ -253,7 +282,7 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
       RETURNING id, human_until, last_menu_at`;
     const ins = await tx`
       INSERT INTO whatsapp_messages (tenant_id, store_id, conversation_id, direction, wamid, body)
-      VALUES (${acc.tenant_id}, ${acc.store_id}, ${conv.id}, 'recebida', ${m.wamid}, ${m.text}) ON CONFLICT (wamid) DO NOTHING RETURNING id`;
+      VALUES (${acc.tenant_id}, ${acc.store_id}, ${conv.id}, 'recebida', ${m.wamid}, ${m.voice ? `${VOICE_MARK} ${m.text.trim() || '(áudio)'}` : m.text}) ON CONFLICT (wamid) DO NOTHING RETURNING id`;
     if (!ins.length) return null; // aviso repetido
     const [{ n }] = await tx`SELECT count(*)::int AS n FROM whatsapp_messages WHERE conversation_id = ${conv.id} AND direction = 'enviada' AND created_at > ${new Date(now.getTime() - 60_000)}`;
     if (n >= MAX_REPLIES_PER_MINUTE) return null;
@@ -264,6 +293,14 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
     const origin = (process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:3000').replace(/\/$/, '');
     const status = store.status ? { kind: store.status.state, ...stateLabel(store.status, now, store.timezone) } : null;
     const phones = phonesFromWaId(m.from);
+    if (m.voice && !m.text.trim()) {
+      // Áudio que não deu para ouvir: pede para escrever, com os botões. Com atendente, a equipe vê no histórico.
+      if (conv.human_until && conv.human_until > now) return null;
+      const fallback: ReturnType<typeof decide> = { intent: 'menu', replies: [{ kind: 'buttons', body: audioFallbackText(acc.ai_enabled && aiConfigured() && transcriptionConfigured()) }], showedMenu: true };
+      await applyDecision(tx, conv.id, fallback, now);
+      await enqueueReplies(tx, acc, conv.id, m.wamid, fallback.replies);
+      return { convId: conv.id as string, fallback, ai: null };
+    }
     const command = m.text.trim().toLocaleUpperCase('pt-BR');
     if (command === 'ACEITO OFERTAS' || command === 'PARAR OFERTAS') {
       const accept = command === 'ACEITO OFERTAS';
