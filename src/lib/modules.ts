@@ -19,6 +19,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'estoque', label: 'Estoque', href: '/dashboard/estoque', icon: 'Boxes', permission: 'estoque.visualizar', feature: 'estoque', phase: 1 },
   { key: 'compras', label: 'Compras e fornecedores', href: '/dashboard/compras', icon: 'Truck', permission: 'estoque.gerenciar', feature: 'estoque', phase: 3 },
   { key: 'clientes', label: 'Clientes', href: '/dashboard/clientes', icon: 'Users', permission: 'clientes.visualizar', phase: 1 },
+  { key: 'avaliacoes', label: 'Avaliações', href: '/dashboard/avaliacoes', icon: 'Star', permission: 'clientes.visualizar', phase: 1 },
   { key: 'fidelidade', label: 'Fidelidade', href: '/dashboard/fidelidade', icon: 'Gift', permission: 'marketing.gerenciar', feature: 'fidelidade', phase: 1 },
   { key: 'marketing', label: 'Campanhas', href: '/dashboard/marketing', icon: 'Megaphone', permission: 'marketing.gerenciar', feature: 'campanhas', phase: 1 },
   { key: 'financeiro', label: 'Financeiro', href: '/dashboard/financeiro', icon: 'Wallet', permission: 'financeiro.visualizar', feature: 'financeiro', phase: 1 },

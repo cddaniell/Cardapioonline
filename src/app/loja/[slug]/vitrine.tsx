@@ -141,6 +141,13 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
           <div className="relative z-10 min-w-0 pt-3">
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{store.name}</h1>
             <p className="opacity-85">{store.segment}{store.city ? ` · ${store.city}` : ''}</p>
+            {store.rating && (
+              <p data-testid="nota-loja" className="mt-0.5 flex items-center gap-1 text-[15px] font-semibold">
+                <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden />
+                <span>{store.rating.average.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
+                <span className="font-normal opacity-85">({store.rating.count} {store.rating.count === 1 ? 'avaliação' : 'avaliações'})</span>
+              </p>
+            )}
           </div>
         </div>
       </header>

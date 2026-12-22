@@ -5,6 +5,7 @@ import type { Tx } from '../db';
 import { mediaUrl, type MediaRef } from '../media/storage';
 import { storeAcceptsPixOnline } from '../payments/pix';
 import { toLatLng } from '@/lib/geo';
+import { MIN_PUBLIC_REVIEWS, storeRating } from '../reviews/service';
 import { storeState, type SpecialDay, type StoreState, type WeeklyShift } from '@/lib/hours';
 
 /**
@@ -35,6 +36,8 @@ export interface PublicStore {
   demo: boolean;
   /** Aceita Pix online pelo Asaas (pagar agora, pelo celular). */
   pixOnline: boolean;
+  /** Média das avaliações dos clientes; null com menos de MIN_PUBLIC_REVIEWS notas. */
+  rating: { average: number; count: number } | null;
 }
 
 interface StoreRow {
@@ -151,5 +154,6 @@ async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Pro
     payments: { cash: s.pay_cash, card: s.pay_card, pix: s.pay_pix }, areas,
     pizzaRule: s.pizza_price_rule, categories, preview: s.preview, demo: s.is_demo,
     pixOnline: !s.preview && !s.is_demo && s.pay_pix && await storeAcceptsPixOnline(tx, s.id),
+    rating: await (async () => { const r = await storeRating(tx, s.id); return r.count >= MIN_PUBLIC_REVIEWS ? r : null; })(),
   };
 }

@@ -16,6 +16,8 @@ import { formatTime } from '@/lib/hours';
 import { textOn } from '@/lib/color';
 import { AutoRefresh } from './refresh';
 import { PixBox } from './pix';
+import { ReviewForm } from './review';
+import { canReview, reviewForOrder } from '@/server/reviews/service';
 import { orderPix, PIX_STATUS, syncPayment } from '@/server/payments/pix';
 
 export const metadata: Metadata = { title: 'Acompanhar pedido', robots: { index: false, follow: false } };
@@ -35,6 +37,9 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
   }
   const points = o.status === 'concluido' ? await withPlatform(tx => orderPoints(tx, orderId)) : 0;
   const marketing = await withPlatform(tx => marketingRequestForOrder(tx, orderId));
+  const review = o.status === 'concluido'
+    ? await withPlatform(async tx => ({ done: await reviewForOrder(tx, orderId), open: await canReview(tx, orderId) }))
+    : null;
   const waiting = o.status === 'aguardando_pagamento';
   const isNew = (await searchParams).novo === '1';
   const trackUrl = `${await publicOrigin()}/pedido/${token}`;
@@ -72,6 +77,13 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
         <section className="rounded-xl bg-white p-4 text-sm ring-1 ring-stone-200">
           {marketing.pending && marketing.destination && <a className="block font-medium underline" href={whatsappLink(marketing.destination, 'ACEITO OFERTAS')}>Confirmar ofertas pelo WhatsApp</a>}
           <MarketingOptOut token={token} />
+        </section>
+      )}
+      {review && (review.done || review.open) && (
+        <section aria-label="Avaliação" className="rounded-2xl bg-white p-5 ring-1 ring-stone-200">
+          {review.done
+            ? <p data-testid="avaliacao-feita" className="font-medium">Você avaliou este pedido com {review.done.rating} {review.done.rating === 1 ? 'estrela' : 'estrelas'}. Obrigado!</p>
+            : <ReviewForm token={token} color={o.store.primaryColor} onColor={textOn(o.store.primaryColor)} />}
         </section>
       )}
       {points > 0 && <p className="feedback-in rounded-xl bg-emerald-50 px-4 py-3 font-medium text-emerald-900">{points} {points === 1 ? 'ponto registrado' : 'pontos registrados'} nesta compra.</p>}

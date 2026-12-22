@@ -100,6 +100,7 @@ try {
   const send = c.getByRole('button', { name: /^Enviar pedido/ });
   await send.dblclick();
   await c.waitForURL('**/pedido/**?novo=1', { timeout: 20000 });
+  const trackUrl = c.url().split('?')[0];
   ok(await seen(c.getByRole('heading', { name: 'Pedido #1 recebido!' })), 'pedido #1 recebido');
   const [{ n: count }] = await platform(tx => tx`SELECT count(*)::int AS n FROM orders WHERE store_id = ${store.id}`);
   ok(count === 1, 'toque duplo gravou um pedido só');
@@ -140,6 +141,25 @@ try {
   const sheetBg = await c.getByRole('dialog').evaluate(d => getComputedStyle(d).backgroundColor);
   ok(sheetBg === 'rgb(255, 255, 255)', `ficha do produto com fundo branco (${sheetBg})`);
   await c.keyboard.press('Escape');
+
+  console.log('Avaliação depois de concluído');
+  await c.goto(trackUrl);
+  ok(!(await c.getByTestId('avaliar-pedido').count()), 'pedido em andamento ainda não pede avaliação');
+  await platform(tx => tx`UPDATE orders SET status = 'concluido' WHERE store_id = ${store.id}`);
+  await c.goto(trackUrl);
+  const form = c.getByTestId('avaliar-pedido');
+  ok(await seen(form), 'pedido concluído pede avaliação');
+  ok(await form.getByRole('button', { name: 'Enviar avaliação' }).isDisabled(), 'enviar só depois de escolher as estrelas');
+  await form.getByRole('radio', { name: /^4 estrelas/ }).click();
+  await form.getByRole('textbox').fill('Chegou rápido e quentinho');
+  await form.getByRole('button', { name: 'Enviar avaliação' }).click();
+  ok(await seen(c.getByTestId('avaliacao-enviada').or(c.getByTestId('avaliacao-feita'))), 'cliente vê o agradecimento');
+  const [rv] = await platform(tx => tx`SELECT r.rating, r.comment FROM order_reviews r JOIN orders o ON o.id = r.order_id WHERE o.store_id = ${store.id}`);
+  ok(rv?.rating === 4 && rv.comment === 'Chegou rápido e quentinho', 'avaliação gravada');
+  await c.goto(trackUrl);
+  ok(await seen(c.getByTestId('avaliacao-feita')), 'depois de avaliar mostra a nota em vez do formulário');
+  await shot(c, 'avaliacao');
+  await platform(tx => tx`UPDATE orders SET status = 'novo' WHERE store_id = ${store.id}`);
 
   console.log('Loja pausada não recebe pedido');
   await platform(tx => tx`UPDATE stores SET orders_paused = true WHERE id = ${store.id}`);

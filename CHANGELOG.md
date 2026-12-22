@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.35.0] — 2026-12-22 — Avaliações dos clientes
+
+### Novo
+- Depois que o pedido é concluído, o cliente dá de 1 a 5 estrelas e, se quiser, um comentário, pelo link de acompanhamento. Uma avaliação por pedido, até 30 dias.
+- O cardápio mostra a nota média e a quantidade ao lado do nome da loja, a partir de 3 avaliações.
+- Painel: nova página **Avaliações** (Relacionamento) com média, distribuição das notas e comentários, sem nome nem telefone do cliente.
+- Migration 0034 (`order_reviews`) com RLS. Na exclusão de dados (LGPD), o comentário é apagado e a nota fica.
+
 ## [0.34.1] — 2026-12-22 — Cardápio do cliente sempre claro
 
 ### Corrigido
