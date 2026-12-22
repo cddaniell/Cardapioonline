@@ -108,6 +108,7 @@ export async function resolvePrivacyRequest(tx: Tx, storeId: string, w: Who, id:
     affected = orders.length;
     if (affected) await tx`UPDATE order_items SET notes = '' WHERE store_id = ${storeId} AND order_id = ANY(${orders.map(o => o.id)}::uuid[])`;
     await forgetPhone(tx, storeId, r.customer_phone);
+    await tx`DELETE FROM marketing_preferences WHERE store_id = ${storeId} AND phone = ${r.customer_phone}`;
     await tx`UPDATE privacy_requests SET customer_name = ${REMOVED_NAME}, customer_phone = ${REMOVED_PHONE}, message = '' WHERE id = ${id}`;
   }
   await tx`UPDATE privacy_requests SET status = 'atendido', resolution = ${note || null}, orders_affected = ${r.kind === 'exclusao' ? affected : null},

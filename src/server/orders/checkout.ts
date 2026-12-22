@@ -12,6 +12,7 @@ import { estimateFee } from '../billing/fees';
 import { monthlyBillingActive } from '../billing/policy';
 import { PIX_MINUTES } from '@/lib/cpf';
 import { toLatLng } from '@/lib/geo';
+import { requestMarketingOptIn } from '../marketing/service';
 import { loyaltySettings } from '../loyalty/service';
 
 /**
@@ -103,6 +104,7 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
       await tx`INSERT INTO order_item_options (tenant_id, store_id, order_item_id, group_name, option_name, price_cents, position, product_id)
         VALUES (${tenantId}, ${storeId}, ${it.id}, ${op.groupName}, ${op.optionName}, ${op.priceCents}, ${k + 1}, ${op.productId})`;
   }
+  if (d.marketingOptIn) await requestMarketingOptIn(tx, o.id);
   // Estoque: pedido online só passa se tiver o produto (o Pix aguardando reserva; se cancelar, devolve).
   await syncOrderStock(tx, { tenantId, userId: null }, storeId, o.id, { strict: true });
   await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status) VALUES (${tenantId}, ${storeId}, ${o.id}, NULL, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'})`;

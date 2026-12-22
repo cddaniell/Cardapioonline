@@ -16,13 +16,15 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
   if (!SLUG_PATTERN.test(slug)) notFound();
   const result = await withPlatform(async tx => {
     const found = await loadStorefrontWithIds(tx, slug, null);
-    return found ? { store: found.store, loyalty: await loyaltySettings(tx, found.storeId) } : null;
+    if (!found) return null;
+    const [connected] = await tx`SELECT 1 FROM whatsapp_accounts WHERE store_id = ${found.storeId} AND enabled AND webhook_verified_at IS NOT NULL`;
+    return { store: found.store, loyalty: await loyaltySettings(tx, found.storeId), marketing: !!connected };
   });
   if (!result) { await redirectIfMoved(slug, '/finalizar'); notFound(); }
-  const { store, loyalty } = result;
+  const { store, loyalty, marketing } = result;
   if (store.demo) redirect(`/loja/${store.slug}`);
   const now = new Date();
   const status = store.status ? { kind: store.status.state, ...stateLabel(store.status, now, store.timezone) } : null;
   const colors = { primary: store.primaryColor, onPrimary: textOn(store.primaryColor), accent: readableOn(store.primaryColor) };
-  return <Checkout store={store} colors={colors} status={status} loyaltyUnit={loyalty.enabled ? loyalty.unit_cents : null} />;
+  return <Checkout store={store} colors={colors} status={status} loyaltyUnit={loyalty.enabled ? loyalty.unit_cents : null} marketingAvailable={marketing} />;
 }

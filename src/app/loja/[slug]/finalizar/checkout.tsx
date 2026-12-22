@@ -20,12 +20,13 @@ type Status = { kind: 'aberta' | 'fechada' | 'pausada'; title: string; detail: s
 const input = 'mt-1 block h-14 w-full rounded-xl border-0 px-4 text-[17px] ring-1 ring-stone-300 focus:ring-2 focus:ring-[var(--loja-destaque)]';
 const radio = 'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-4 ring-1 ring-stone-300 has-[:checked]:ring-2 has-[:checked]:ring-[var(--loja-destaque)] has-[:checked]:bg-stone-50';
 
-export function Checkout({ store, colors, status, loyaltyUnit }: { store: PublicStore; colors: { primary: string; onPrimary: string; accent: string }; status: Status; loyaltyUnit: number | null }) {
+export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailable }: { store: PublicStore; colors: { primary: string; onPrimary: string; accent: string }; status: Status; loyaltyUnit: number | null; marketingAvailable: boolean }) {
   const router = useRouter();
   const cart = useCart(store.slug);
   const [key, setKey] = useState('');
   const [pending, start] = useTransition();
   const [loyalty, setLoyalty] = useState(false);
+  const [marketing, setMarketing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const errRef = useRef<HTMLParagraphElement>(null);
@@ -63,6 +64,7 @@ export function Checkout({ store, colors, status, loyaltyUnit }: { store: Public
         street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference,
         location: f.fulfillment === 'entrega' ? location : null,
         payment: f.payment, changeFor: f.payment === 'dinheiro' && f.needChange ? f.changeFor : '', notes: f.notes,
+        marketingOptIn: marketingAvailable && marketing ? true : undefined,
         loyaltyOptIn: loyalty && loyaltyUnit ? true : undefined,
         pixOnline: payNow, cpf: payNow ? f.cpf.replace(/\D/g, '') : '',
       });
@@ -203,6 +205,10 @@ export function Checkout({ store, colors, status, loyaltyUnit }: { store: Public
         {loyaltyUnit && <label className="flex items-start gap-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
           <input type="checkbox" className="mt-1 size-5 accent-[var(--loja-destaque)]" checked={loyalty} onChange={e => setLoyalty(e.target.checked)} />
           <span>Quero registrar pontos nesta compra.<span className="block text-sm text-stone-600">1 ponto a cada {formatCents(loyaltyUnit)} em produtos, depois da conclusão do pedido.</span></span>
+        </label>}
+        {marketingAvailable && <label className="flex items-start gap-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+          <input type="checkbox" className="mt-1 size-5 accent-[var(--loja-destaque)]" checked={marketing} onChange={event => setMarketing(event.target.checked)} />
+          <span>Quero solicitar ofertas desta loja pelo WhatsApp.<span className="block text-sm text-stone-600">Você confirma pelo seu WhatsApp depois de enviar o pedido.</span></span>
         </label>}
         <section aria-label="Resumo" className="space-y-1 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
           <p className="flex justify-between"><span>Produtos</span><span>{formatCents(subtotal)}</span></p>

@@ -16,3 +16,5 @@ A análise usou as imagens de capa e as descrições públicas dos cinco Reels. 
 - Feedback ao confirmar, alvos de toque e escurecimento do fundo. [Detalhes de design](https://www.instagram.com/reel/Dg06bz9Mhxk/)
 - Transição de entrada no login. [Referência de autenticação](https://www.instagram.com/reel/DhHq-Ojpyeq/)
 - Toggle, botão de envio, estados de progresso e mensagens de confirmação. [Microinterações](https://www.instagram.com/reel/DgFUOPxtOJK/) · [Galeria Uiverse](https://uiverse.io/buttons)
+
+No benchmark funcional, o Brendi apresenta delivery próprio, cardápio digital, WhatsApp com IA e zero comissão por pedido. O Anota AI apresenta centralização de pedidos, estoque, finanças e relatórios. A organização por áreas segue as necessidades desses fluxos, com componentes e identidade visual próprios. [Brendi](https://brendi.com.br/) · [Anota AI](https://www.anota.ai/)

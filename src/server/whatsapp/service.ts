@@ -8,6 +8,7 @@ import { recordError } from '../monitoring';
 import { trackingToken } from '../orders/token';
 import { loadStorefront } from '../storefront/service';
 import { phoneInfo } from './graph';
+import { confirmMarketingChoice } from '../marketing/service';
 import { drainWhatsappStore, enqueueReplies } from './outbox';
 import { BUTTONS, HUMAN_MINUTES, decide, phonesFromWaId, type BotOrder, type Reply } from '@/lib/whatsapp-bot';
 import { AI_HISTORY, AI_PER_CONVERSATION_DAILY, finalText, storeBrief, toTurns, type AiStore } from '@/lib/whatsapp-ai';
@@ -232,6 +233,19 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
     const origin = (process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:3000').replace(/\/$/, '');
     const status = store.status ? { kind: store.status.state, ...stateLabel(store.status, now, store.timezone) } : null;
     const phones = phonesFromWaId(m.from);
+    const command = m.text.trim().toLocaleUpperCase('pt-BR');
+    if (command === 'ACEITO OFERTAS' || command === 'PARAR OFERTAS') {
+      const accept = command === 'ACEITO OFERTAS';
+      const affected = await confirmMarketingChoice(tx, acc.store_id, phones, accept);
+      const reply: Reply = { kind: 'text', body: accept
+        ? (affected ? 'Sua autorização para receber ofertas desta loja foi confirmada.' : 'Faça uma nova solicitação de ofertas na finalização do pedido.')
+        : 'Você pediu para deixar de receber ofertas desta loja.' };
+      const inHuman = !!conv.human_until && conv.human_until > now;
+      if (inHuman) return null;
+      const fallback: ReturnType<typeof decide> = { intent: 'menu', replies: [reply], showedMenu: false };
+      await enqueueReplies(tx, acc, conv.id, m.wamid, fallback.replies);
+      return { convId: conv.id as string, fallback, ai: null };
+    }
     const [o] = phones.length ? await tx`
       SELECT id, number, status FROM orders WHERE store_id = ${acc.store_id} AND customer_phone = ANY(${phones}::text[])
         AND NOT is_test AND NOT tab_open ORDER BY created_at DESC LIMIT 1` : [];

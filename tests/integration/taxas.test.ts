@@ -11,6 +11,7 @@ import { checkoutSchema } from '@/lib/order-validation';
 import { fulfillmentSchema } from '@/lib/store-validation';
 import { productSchema } from '@/lib/menu-validation';
 import { monthOf } from '@/lib/billing';
+import { confirmMarketingChoice, listCampaigns, marketingRequestForOrder, optOutByOrder, writeCampaign } from '@/server/marketing/service';
 import { creditCompletedOrder, orderPoints, reverseOrderPoints, saveLoyalty } from '@/server/loyalty/service';
 import { newOwnerWithStore } from '../support/factory';
 
@@ -47,9 +48,9 @@ async function shop(label: string, adminId: string, priceCents = 4000, p: Partia
 type Shop = Awaited<ReturnType<typeof shop>>;
 
 let phone = 11900000000;
-async function order(s: Shop, loyaltyOptIn?: true) {
+async function order(s: Shop, loyaltyOptIn?: true, marketingOptIn?: true) {
   const r = await withPlatform(tx => placeOrder(tx, s.slug, checkoutSchema.parse({
-    idempotencyKey: randomUUID(), expectedTotalCents: s.priceCents + 500, loyaltyOptIn,
+    idempotencyKey: randomUUID(), expectedTotalCents: s.priceCents + 500, loyaltyOptIn, marketingOptIn,
     items: [{ productId: s.product, options: [], quantity: 1, notes: '' }],
     name: 'Cliente Teste', phone: String(phone++), fulfillment: 'entrega', areaId: s.areaId, street: 'Rua A', streetNumber: '1', payment: 'pix', changeFor: '',
   }), { ip: null }));
@@ -63,6 +64,30 @@ async function conclude(s: Shop, id: string) {
 const feeOf = (s: Shop, orderId: string) => withTenant(s.tenantId, async tx => (await tx`SELECT * FROM order_platform_fees WHERE order_id = ${orderId}`)[0]);
 const month = monthOf(new Date(), TZ);
 const future = (months: number) => { const d = new Date(); d.setUTCDate(15); d.setUTCMonth(d.getUTCMonth() + months); return d; };
+
+describe('campanhas com autorização', () => {
+  it('exige confirmação do telefone solicitado, respeita descadastro e isola o público', async () => {
+    const adm = await newAdmin();
+    const s = await shop('crm-consentimento', adm.userId);
+    const other = await shop('crm-outra-loja', adm.userId);
+    const requested = await order(s, undefined, true);
+    const [row] = await withTenant(s.tenantId, tx => tx`SELECT customer_phone FROM orders WHERE id = ${requested}`);
+    const phone = row.customer_phone as string;
+    await withTenant(s.tenantId, tx => writeCampaign(tx, s.storeId, s.who, { name: 'Novos', body: 'Confira o cardápio.', segment: 'novo' }));
+    const lists = () => withTenant(s.tenantId, tx => listCampaigns(tx, s.storeId));
+    expect(await lists()).toMatchObject({ drafts: [{ name: 'Novos' }], counts: [] });
+    expect(await withPlatform(tx => marketingRequestForOrder(tx, requested))).toMatchObject({ pending: true, consent: false });
+    await withTenant(other.tenantId, tx => confirmMarketingChoice(tx, s.storeId, [phone], true));
+    await withTenant(s.tenantId, tx => confirmMarketingChoice(tx, s.storeId, ['11933333333'], true));
+    expect((await lists()).counts).toEqual([]);
+    await withTenant(s.tenantId, tx => confirmMarketingChoice(tx, s.storeId, [phone], true));
+    expect((await lists()).counts).toEqual([{ segment: 'novo', size: 1 }]);
+    expect(await withTenant(other.tenantId, tx => listCampaigns(tx, s.storeId))).toEqual({ drafts: [], counts: [] });
+    await withPlatform(tx => optOutByOrder(tx, requested));
+    await withTenant(s.tenantId, tx => confirmMarketingChoice(tx, s.storeId, [phone], true));
+    expect((await lists()).counts).toEqual([]);
+  });
+});
 
 describe('pontuação de fidelidade', () => {
   it('respeita adesão, congelamento da regra, isolamento e reversão única', async () => {
