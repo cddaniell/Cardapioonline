@@ -38,8 +38,8 @@ A URL pública anterior ao deploy 2.0 é [Cardápio Online no Firebase](https://
 
 ## Evidências locais
 
-- Checagem de tipos e build padrão do Next.js concluídos. 307 testes unitários e de integração passaram em 42 arquivos no PostgreSQL com papel comum e RLS.
-- A suíte de navegador existente passou no commit `39d1e04`. O E2E adicional de cupons passou sobre o build `fa7b838`, da criação ao pedido móvel, com conferência dos centavos no banco.
+- Checagem de tipos e build padrão do Next.js concluídos. 308 testes unitários e de integração passaram em 42 arquivos no PostgreSQL com papel comum e RLS.
+- Os 24 fluxos E2E passaram na revisão `1794e20`, incluindo o cupom da criação ao pedido móvel e a conferência dos centavos no banco. A revisão com a conciliação de parcelas passou pela checagem de tipos e pelo build.
 - Axe passou nas telas auditadas, incluindo teste de Escape, preferência de cor e movimento reduzido. Início, login e preços foram conferidos em 320, 390, 768 e 1440 px.
-- O servidor aplicou 31 migrations automaticamente em um banco descartável, com o mesmo modo de inicialização previsto para o Firebase. Um backup desse banco foi restaurado em outra base, onde o comando de migration foi executado novamente sem reaplicar as já registradas. O backup de produção depende do acesso autorizado.
+- O servidor aplicou 32 migrations automaticamente em um banco descartável, com o modo de inicialização previsto para o Firebase. Um backup do banco de testes foi restaurado em outra base, onde o comando de migration foi executado novamente sem reaplicar as já registradas. A restauração incluiu a tabela de parcelas e um registro de teste. O backup de produção depende do acesso autorizado.
 - Os cenários locais de WhatsApp e Pix usam o ambiente automatizado do repositório. O cadastro OAuth e os serviços Meta e Asaas reais ainda precisam de homologação com contas autorizadas. Não houve deploy de produção durante a auditoria.
