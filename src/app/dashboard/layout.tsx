@@ -34,16 +34,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <p className="text-xs text-stone-500">{access.roleName}</p>
         </div>} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-stone-200 bg-white/90 pl-16 pr-4 backdrop-blur lg:pl-6 dark:border-stone-800 dark:bg-stone-900/90">
+        <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-stone-200 bg-white/95 py-2 pl-16 pr-4 backdrop-blur lg:pl-8 dark:border-stone-800 dark:bg-[#17181c]/95">
           {memberships.length > 1 ? (
-            <form action={switchTenantAction} className="flex items-center gap-2">
+            <form action={switchTenantAction} className="flex min-w-0 items-center gap-2">
               <label htmlFor="tenant" className="sr-only">Estabelecimento</label>
-              <select id="tenant" name="tenantId" defaultValue={access.tenantId} className="h-9 max-w-52 rounded-lg border-0 bg-stone-100 text-sm dark:bg-stone-800">
+              <select id="tenant" name="tenantId" defaultValue={access.tenantId} className="h-10 min-w-0 max-w-32 rounded-lg sm:max-w-52 border-0 bg-stone-100 text-sm dark:bg-stone-800">
                 {memberships.map(m => <option key={m.tenant_id} value={m.tenant_id}>{m.tenant_name}</option>)}
               </select>
               <button className="text-sm text-brand-700 underline dark:text-brand-100">Trocar</button>
             </form>
-          ) : <p className="truncate font-medium">{access.tenantName}</p>}
+          ) : <p className="min-w-0 truncate font-semibold">{access.tenantName}</p>}
           <UserMenu name={user.fullName} email={user.email} accountHref="/dashboard/conta" />
         </header>
         {access.support && (
@@ -61,7 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {!access.support && !user.emailVerified && emailConfirmationRequired() && <VerifyEmailBanner />}
         {can(access, 'pedidos.visualizar') && !access.entitlements.restricted && <OrderAlerts />}
         <OfflineBar /><PwaRegister />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>
     </div>
   );
