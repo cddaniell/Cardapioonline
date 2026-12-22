@@ -86,7 +86,11 @@ describe('pedido de teste', () => {
   it('não entra nos alertas de taxa nem conta como pedido real no funil', async () => {
     const s = await shop('teste-alerta');
     const t = await withTenant(s.tenantId, tx => createTestOrder(tx, s.storeId, s.who));
-    await withPlatform(tx => tx`UPDATE orders SET created_at = now() - interval '2 days' WHERE id = ${t.orderId}`);
+    await withPlatform(async tx => {
+      // O funil mostra as primeiras 100 lojas em ordem de criação.
+      await tx`UPDATE stores SET created_at = '2000-01-01T00:00:00Z' WHERE id = ${s.storeId}`;
+      await tx`UPDATE orders SET created_at = now() - interval '2 days' WHERE id = ${t.orderId}`;
+    });
     const alerts = await withPlatform(feeAlerts);
     expect(alerts.find(a => a.slug === s.slug)).toBeUndefined();
     const stalled = await withPlatform(stalledStores);
