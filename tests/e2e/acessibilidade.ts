@@ -84,14 +84,17 @@ try {
   await a.keyboard.press('Escape');
   await menu.waitFor({ state: 'hidden' });
   ok(await menuToggle.evaluate(el => el === document.activeElement), 'Escape devolve foco ao botão de menu');
-  const accent = a.getByLabel('Cor de destaque');
+  await a.getByLabel('Aparência', { exact: true }).click();
+  const accent = a.getByLabel('Cor de destaque').filter({ visible: true });
   ok(await accent.locator('option').count() === 6, 'laranja e cinco cores alternativas');
   await accent.selectOption('violeta');
   await a.reload();
   ok(await a.locator('html').getAttribute('data-accent') === 'violeta', 'cor escolhida persiste ao recarregar');
+  await a.getByLabel('Aparência', { exact: true }).click();
   await a.getByRole('button', { name: 'Alternar modo claro ou escuro' }).click();
   ok(!(await a.locator('html').getAttribute('class'))?.includes('dark'), 'modo claro acessível pelo painel');
   await a.getByRole('button', { name: 'Alternar modo claro ou escuro' }).click();
+  await a.getByLabel('Aparência', { exact: true }).click();
   await a.emulateMedia({ reducedMotion: 'reduce' });
   await menuToggle.click();
   ok(await menu.evaluate(el => getComputedStyle(el).animationName) === 'none', 'gaveta respeita movimento reduzido');
