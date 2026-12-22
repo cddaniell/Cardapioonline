@@ -21,14 +21,14 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <div className="flex min-h-dvh flex-col bg-white dark:bg-stone-950">
       <header className="sticky top-0 z-30 border-b border-stone-200/70 bg-white/80 backdrop-blur-lg dark:border-stone-800/70 dark:bg-stone-950/80">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4">
           <Logo name={brand.nome} />
           <nav aria-label="Principal" className="hidden items-center gap-1 rounded-full bg-stone-100/80 p-1 text-sm ring-1 ring-stone-200/80 md:flex dark:bg-stone-900/80 dark:ring-stone-800">
             {NAV.map(n => (
               <Link key={n.href} href={n.href} className="rounded-full px-3.5 py-1.5 text-stone-700 transition-colors hover:bg-white hover:text-stone-950 hover:shadow-sm dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white">{n.label}</Link>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <span className="hidden sm:block"><ThemeToggle /></span>
             <ButtonLink href="/login" variant="ghost" size="sm" className="hidden sm:inline-flex">Entrar</ButtonLink>
             <ButtonLink href="/cadastro" size="sm" className="rounded-full shadow-sm shadow-brand-600/30">Criar conta</ButtonLink>

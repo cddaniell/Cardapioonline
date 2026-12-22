@@ -164,7 +164,7 @@ function Step({ done, label, href }: { done: boolean; label: string; href?: stri
   return (
     <li className="flex items-center gap-2">
       <span aria-hidden className={`grid size-5 place-items-center rounded-full text-xs ${done ? 'bg-emerald-600 text-white' : 'ring-1 ring-stone-300 dark:ring-stone-700'}`}>{done ? '✓' : ''}</span>
-      {href && !done ? <a href={href} className="text-brand-700 underline dark:text-brand-100">{label}</a> : <span className={done ? 'text-stone-500 line-through' : ''}>{label}</span>}
+      {href && !done ? <a href={href} className="text-brand-700 underline dark:text-brand-100">{label}</a> : <span className={done ? 'text-stone-500 line-through dark:text-stone-300' : ''}>{label}</span>}
       <span className="sr-only">{done ? '(concluído)' : '(pendente)'}</span>
     </li>
   );
