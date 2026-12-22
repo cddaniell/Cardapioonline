@@ -48,6 +48,7 @@
 | Cozinha | Só avança confirmado → em preparo → pronto (sem pular nem voltar), com trava do pedido e conferência da situação vista; exige `cozinha.operar` ou `pedidos.atualizar_status` e o recurso do plano; auditoria `pedido.status_alterado` com marca `cozinha` |
 | CSP | `Content-Security-Policy` com `default-src 'self'`, imagens só do site e do OpenStreetMap, `object-src`/`frame-src 'none'`, `frame-ancestors 'none'`, `form-action`/`base-uri 'self'`. Limite: `script-src` permite inline (Next sem nonce); migrar para nonce exige renderização dinâmica de todas as páginas. Teste E2E falha se a CSP bloquear algo |
 | Confirmação de e-mail | Exigida para publicar só quando o envio está ativo (`emailDeliveryActive`), para não travar contas sem e-mail configurado |
+| Funções do banco | Funções de gatilho com `search_path = pg_catalog` (migration 0033). `app_tenant_id()` e `app_is_platform()` ficam sem SET para continuarem embutidas nas regras de RLS; só chamam funções nativas |
 
 | Cardápio instalável e Google | Manifesto por loja só para loja publicada (404 em prévia), escopo `/loja/<slug>/`. Dados schema.org só com o que a página já mostra; `<` escapado no JSON para não fechar a tag script; fora de prévia e demonstração |
 ## Pendente (com fase)
