@@ -1,3 +1,7 @@
+import { currentMonthly, platformMonthlyReady } from '@/server/billing/monthly-asaas';
+import { asaasEnv } from '@/server/payments/asaas';
+import { monthlyPlan } from '@/lib/monthly-pricing';
+import { MonthlySubscriptionForm } from '../monthly-form';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -42,7 +46,7 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
     if (tab === 'historico') return { log: await tx<{ action: string; created_at: Date; actor: string | null; metadata: Record<string, unknown> }[]>`
       SELECT a.action, a.created_at, u.full_name AS actor, a.metadata FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
       WHERE a.tenant_id = ${t.id} ORDER BY a.created_at DESC LIMIT 200` };
-    if (tab === 'resumo' && isSuper) return { profiles: (await listProfiles(tx)).filter(p => p.isActive).map(p => ({ id: p.id, name: p.name })) };
+    if (tab === 'resumo' && isSuper) return { profiles: (await listProfiles(tx)).filter(p => p.isActive).map(p => ({ id: p.id, name: p.name })), monthly: await currentMonthly(tx, t.id) };
     return {};
   });
 
@@ -76,6 +80,13 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
             <Stat label="Equipe" value={members.length} />
           </div>
           {isSuper && <Card><h2 className="mb-3 text-lg font-semibold">Configurar pela loja</h2><SupportForm tenantId={t.id} /></Card>}
+          {isSuper && <Card className="space-y-3">
+            <h2 className="text-lg font-semibold">Mensalidade Asaas</h2>
+            <p className="text-sm">Ambiente {asaasEnv() === 'sandbox' ? 'de testes' : 'de produção'}.</p>
+            {extra.monthly && <p className="text-sm">{monthlyPlan(extra.monthly.plan_code)?.name} · {formatCents(extra.monthly.price_cents)} / mês · {extra.monthly.status}</p>}
+            {platformMonthlyReady() ? <MonthlySubscriptionForm tenantId={t.id} hasRequest={!!extra.monthly} />
+              : <p className="text-sm text-stone-600 dark:text-stone-400">Configure a conta de cobrança da plataforma para operar mensalidades.</p>}
+          </Card>}
           <Card className="space-y-1 text-sm">
             <h2 className="mb-2 text-lg font-semibold">Proprietário</h2>
             <p><strong>{t.owner_name}</strong> · {t.owner_email} {t.email_verified_at ? <Badge tone="success">e-mail confirmado</Badge> : <Badge>e-mail não confirmado</Badge>}</p>

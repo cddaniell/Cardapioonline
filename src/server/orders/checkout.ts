@@ -9,6 +9,7 @@ import { priceCart } from '@/lib/cart';
 import type { CheckoutInput } from '@/lib/order-validation';
 import { trackingToken } from './token';
 import { estimateFee } from '../billing/fees';
+import { monthlyBillingActive } from '../billing/policy';
 import { PIX_MINUTES } from '@/lib/cpf';
 import { toLatLng } from '@/lib/geo';
 
@@ -80,15 +81,16 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
 
   const [{ order_seq: number }] = await tx`UPDATE stores SET order_seq = order_seq + 1 WHERE id = ${storeId} RETURNING order_seq`;
   const delivery = d.fulfillment === 'entrega';
+  const commissionEnabled = !monthlyBillingActive(now);
   const [o] = await tx`
     INSERT INTO orders (tenant_id, store_id, number, channel, fulfillment, customer_name, customer_phone, delivery_area_id, area_name,
       street, street_number, complement, reference, customer_lat, customer_lng, payment_method, change_for_cents, notes, subtotal_cents, delivery_fee_cents, total_cents,
-      eta_minutes, idempotency_key, request_hash, status)
+      eta_minutes, idempotency_key, request_hash, status, commission_enabled)
     VALUES (${tenantId}, ${storeId}, ${number}, 'online', ${d.fulfillment}, ${d.name}, ${d.phone}, ${delivery ? t.area!.id : null}, ${delivery ? t.area!.name : null},
       ${delivery ? d.street : null}, ${delivery ? d.streetNumber : null}, ${delivery ? d.complement : null}, ${delivery ? d.reference : null},
       ${delivery && d.location ? d.location.lat : null}, ${delivery && d.location ? d.location.lng : null},
       ${d.payment}, ${d.payment === 'dinheiro' ? d.changeFor : null}, ${d.notes}, ${t.subtotalCents}, ${t.deliveryFeeCents}, ${t.totalCents},
-      ${delivery ? t.area!.etaMinutes : store.pickupEta}, ${d.idempotencyKey}, ${hash}, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'})
+      ${delivery ? t.area!.etaMinutes : store.pickupEta}, ${d.idempotencyKey}, ${hash}, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'}, ${commissionEnabled})
     RETURNING id`;
   for (const [i, l] of t.lines.entries()) {
     const [it] = await tx`
@@ -104,7 +106,9 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status) VALUES (${tenantId}, ${storeId}, ${o.id}, NULL, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'})`;
   if (d.pixOnline) {
     // A taxa prevista vai por split para a plataforma; a cobrança no Asaas é criada depois do commit (startCharge).
-    const fee = await estimateFee(tx, { tenantId, subtotalCents: t.subtotalCents, totalCents: t.totalCents, timezone: store.timezone, now });
+    const fee = commissionEnabled
+      ? await estimateFee(tx, { tenantId, subtotalCents: t.subtotalCents, totalCents: t.totalCents, timezone: store.timezone, now })
+      : 0;
     await tx`INSERT INTO order_payments (tenant_id, store_id, order_id, amount_cents, split_fee_cents, expires_at)
       VALUES (${tenantId}, ${storeId}, ${o.id}, ${t.totalCents}, ${fee}, ${new Date(now.getTime() + PIX_MINUTES * 60_000)})`;
   }

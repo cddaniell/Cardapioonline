@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { withPlatform, withTenant } from '@/server/db';
 import * as menu from '@/server/menu/service';
@@ -64,6 +64,24 @@ const month = monthOf(new Date(), TZ);
 const future = (months: number) => { const d = new Date(); d.setUTCDate(15); d.setUTCMonth(d.getUTCMonth() + months); return d; };
 
 describe('taxa por pedido', () => {
+  it('preserva o pedido anterior e exclui a comissão dos pedidos novos após o corte', async () => {
+    const adm = await newAdmin();
+    const s = await shop('taxa-corte', adm.userId);
+    const oldOrder = await order(s);
+    vi.stubEnv('MONTHLY_BILLING_CUTOVER_AT', '2025-01-01T00:00:00Z');
+    try {
+      const newOrder = await order(s);
+      await conclude(s, oldOrder);
+      expect(await feeOf(s, oldOrder)).toMatchObject({ fee_cents: '200' });
+      await conclude(s, newOrder);
+      expect(await feeOf(s, newOrder)).toBeUndefined();
+      const [row] = await withTenant(s.tenantId, tx => tx`SELECT commission_enabled FROM orders WHERE id = ${newOrder}`);
+      expect(row.commission_enabled).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('congela 5% dos produtos na conclusão, uma vez só; cancelado e mudança de taxa depois não alteram', async () => {
     const adm = await newAdmin();
     const s = await shop('taxa-ok', adm.userId);

@@ -1,3 +1,6 @@
+import { MONTHLY_PLANS } from '@/lib/monthly-pricing';
+import { formatCents } from '@/lib/money';
+import { monthlyBillingActive } from '@/server/billing/policy';
 import type { Metadata } from 'next';
 import { Check, X } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button';
@@ -21,6 +24,7 @@ const INCLUDED = [
 const NO_FEE = ['Mensalidade', 'Taxa de adesão', 'Pedidos de balcão (PDV) e de mesa', 'Pedidos cancelados'];
 
 export default async function PricingPage() {
+  const active = monthlyBillingActive();
   const pricing = await publicPricing().catch(() => null);
   return (
     <div className="relative overflow-hidden">
@@ -29,11 +33,11 @@ export default async function PricingPage() {
       <div className="mx-auto max-w-5xl px-4 py-20">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Preços</p>
-          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">Sem mensalidade. Você só paga quando vende.</h1>
-          <p className="mt-4 text-lg text-stone-600 dark:text-stone-400">Sem mensalidade e sem taxa de adesão. A plataforma cobra um percentual dos pedidos.</p>
+          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">{active ? 'Planos mensais' : 'Modelo atual: você só paga quando vende.'}</h1>
+          <p className="mt-4 text-lg text-stone-600 dark:text-stone-400">{active ? 'Mensalidades fixas. Pedidos novos sem comissão da plataforma.' : 'O modelo em vigor cobra um percentual dos pedidos online concluídos.'}</p>
         </div>
 
-        {pricing ? (
+        {!active && (pricing ? (
           <div className="mx-auto mt-14 max-w-4xl rounded-[2rem] bg-gradient-to-br from-brand-500 via-orange-500 to-amber-400 p-px shadow-xl shadow-brand-600/10">
             <div className="grid gap-10 rounded-[calc(2rem-1px)] bg-white p-8 md:grid-cols-2 md:p-10 dark:bg-stone-950">
               <div>
@@ -60,9 +64,19 @@ export default async function PricingPage() {
               </div>
             </div>
           </div>
-        ) : <p className="mx-auto mt-10 max-w-xl rounded-2xl bg-stone-100 p-5 text-center dark:bg-stone-900">A taxa está sendo definida. Fale com o suporte.</p>}
+        ) : <p className="mx-auto mt-10 max-w-xl rounded-2xl bg-stone-100 p-5 text-center dark:bg-stone-900">A taxa está sendo definida. Fale com o suporte.</p>)}
 
-        <div className="mx-auto mt-20 max-w-3xl">
+        <section aria-labelledby="planos-mensais" className="mx-auto mt-14 max-w-4xl">
+          <h2 id="planos-mensais" className="text-2xl font-bold">{active ? 'Mensalidades 2.0' : 'Mensalidades 2.0 em preparação'}</h2>
+          {!active && <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">Valores mensais previstos para a nova oferta.</p>}
+          <ul className="mt-5 grid gap-4 sm:grid-cols-3">
+            {MONTHLY_PLANS.map(plan => <li key={plan.code} className="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
+              <h3 className="font-semibold">{plan.name}</h3>
+              <p className="mt-2 text-2xl font-bold">{formatCents(plan.cents)} <span className="text-sm font-normal">/ mês</span></p>
+            </li>)}
+          </ul>
+        </section>
+        {!active && <div className="mx-auto mt-20 max-w-3xl">
           <h2 className="text-2xl font-bold tracking-tight">Como funciona</h2>
           <ul className="mt-6 grid gap-3 sm:grid-cols-2">
             {[
@@ -79,7 +93,7 @@ export default async function PricingPage() {
               </li>
             ))}
           </ul>
-        </div>
+        </div>}
       </div>
     </div>
   );
