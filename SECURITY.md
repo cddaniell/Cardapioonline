@@ -49,6 +49,7 @@
 | CSP | `Content-Security-Policy` com `default-src 'self'`, imagens só do site e do OpenStreetMap, `object-src`/`frame-src 'none'`, `frame-ancestors 'none'`, `form-action`/`base-uri 'self'`. Limite: `script-src` permite inline (Next sem nonce); migrar para nonce exige renderização dinâmica de todas as páginas. Teste E2E falha se a CSP bloquear algo |
 | Confirmação de e-mail | Exigida para publicar só quando o envio está ativo (`emailDeliveryActive`), para não travar contas sem e-mail configurado |
 
+| Cardápio instalável e Google | Manifesto por loja só para loja publicada (404 em prévia), escopo `/loja/<slug>/`. Dados schema.org só com o que a página já mostra; `<` escapado no JSON para não fechar a tag script; fora de prévia e demonstração |
 ## Pendente (com fase)
 
 - CSP com nonce (fase 2, junto com o cardápio completo).

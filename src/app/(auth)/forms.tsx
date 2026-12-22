@@ -15,8 +15,8 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
       <Field label="Senha" name="password" type="password" autoComplete="current-password" required state={state} />
       <SubmitButton className="w-full" pendingText="Entrando…">Entrar</SubmitButton>
       <div className="flex justify-between text-sm">
-        <Link href="/recuperar-senha" className="text-brand-700 underline dark:text-brand-100">Esqueci a senha</Link>
-        <Link href="/cadastro" className="text-brand-700 underline dark:text-brand-100">Criar conta</Link>
+        <Link href="/recuperar-senha" className="inline-block py-2.5 text-brand-700 underline dark:text-brand-100">Esqueci a senha</Link>
+        <Link href="/cadastro" className="inline-block py-2.5 text-brand-700 underline dark:text-brand-100">Criar conta</Link>
       </div>
     </form>
   );

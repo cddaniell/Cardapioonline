@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.33.0] — 2026-12-22 — Cardápio instalável, Google e botões maiores
+
+### Novo
+- O cliente pode adicionar o cardápio da loja à tela inicial do celular: abre direto no cardápio, com o nome, a cor e a logo da loja (`/loja/[slug]/manifest.webmanifest`).
+- Dados estruturados (schema.org Restaurant) na página da loja: nome, endereço, horários, telefone e link do cardápio, para o Google mostrar a loja na busca.
+
+### Melhorado
+- Links do rodapé do site e da tela de login com área de toque maior no celular.
+
 ## [0.32.1] — 2026-12-22 — Logo da loja na frente da capa
 
 ### Corrigido
