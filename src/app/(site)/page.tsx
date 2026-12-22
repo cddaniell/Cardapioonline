@@ -15,7 +15,7 @@ const FEATURES = [
   { icon: Bot, title: 'Robô do WhatsApp', text: 'Responde sozinho a qualquer hora: manda o link do cardápio, mostra como está o pedido e chama você quando precisa.', ready: true, dark: true },
   { icon: ClipboardList, title: 'Painel de pedidos', text: 'Pedido novo toca um som. Acompanhe cada etapa até a entrega.', ready: AVAILABLE.painelPedidos },
   { icon: ChefHat, title: 'Cozinha e PDV', text: 'Tela de preparo e caixa para balcão, telefone e mesas.', ready: AVAILABLE.operacao },
-  { icon: Wallet, title: 'Estoque e financeiro', text: 'Ficha técnica, custo dos produtos e fluxo de caixa no mesmo lugar.', ready: AVAILABLE.financeiro },
+  { icon: Wallet, title: 'Estoque e financeiro', text: 'Controle de estoque, despesas e movimentações do caixa.', ready: AVAILABLE.financeiro },
   { icon: ShieldCheck, title: 'Dados protegidos', text: 'Cada estabelecimento enxerga só os próprios dados. Acesso por função.', ready: true },
 ];
 
