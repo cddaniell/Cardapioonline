@@ -35,3 +35,11 @@ Dependências de produção verificadas com `npm audit --omit=dev`, com zero avi
 4. Após verificar as integrações, libere os planos e a data de corte de acordo com os contratos. Registre SHA, horário, responsável e evidências. Se precisar recuar, reponha o build anterior e preserve histórico, schemas aplicados e políticas de comissão já registradas. Confira separadamente as assinaturas já criadas no Asaas.
 
 A URL pública anterior ao deploy 2.0 é [Cardápio Online no Firebase](https://cardapio--cardapio-onlinee.us-east4.hosted.app/).
+
+## Evidências locais
+
+- Checagem de tipos e build padrão do Next.js concluídos. 307 testes unitários e de integração passaram em 42 arquivos no PostgreSQL com papel comum e RLS.
+- A suíte de navegador existente passou no commit `39d1e04`. O E2E adicional de cupons passou sobre o build `fa7b838`, da criação ao pedido móvel, com conferência dos centavos no banco.
+- Axe passou nas telas auditadas, incluindo teste de Escape, preferência de cor e movimento reduzido. Início, login e preços foram conferidos em 320, 390, 768 e 1440 px.
+- Um backup local de dados de teste foi restaurado em banco separado. O teste confirmou 28 migrations, 19 lojas de teste e 14 pedidos de teste. Verificação executada antes da adição das migrations de fidelidade, campanhas e cupons. O backup operacional de produção depende do acesso autorizado.
+- Os cenários locais de WhatsApp e Pix usam o ambiente automatizado do repositório. O cadastro OAuth e os serviços Meta e Asaas reais ainda precisam de homologação com contas autorizadas. Não houve deploy de produção durante a auditoria.
