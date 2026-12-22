@@ -4,6 +4,8 @@ import { withPlatform, type Tx } from '../db';
 import { AppError } from '../errors';
 import { audit } from '../audit';
 import { monthlyPlan } from '@/lib/monthly-pricing';
+import { z } from 'zod';
+import type { MonthlyPaymentStatus } from '@/lib/monthly-payment';
 import { localDate } from '@/lib/hours';
 
 interface MonthlyRow {
@@ -82,16 +84,93 @@ export async function startMonthly(input: { tenantId: string; planCode: string; 
   }
 }
 
+const paymentPage = z.object({
+  hasMore: z.boolean(),
+  data: z.array(z.object({
+    id: z.string().regex(/^pay_[a-zA-Z0-9_-]{1,80}$/),
+    customer: z.string(),
+    subscription: z.string(),
+    dueDate: z.iso.date(),
+    value: z.number().nonnegative().max(21474836.47),
+    status: z.string(),
+    deleted: z.boolean().optional(),
+  })).max(100),
+});
+
+type ProviderPayment = z.infer<typeof paymentPage>['data'][number];
+
+export function classifyMonthlyPayment(payment: ProviderPayment, expectedCents: number): MonthlyPaymentStatus {
+  if (toCents(payment.value) !== expectedCents) return 'divergente';
+  if (payment.deleted) return 'cancelada';
+  switch (payment.status) {
+    case 'PENDING': return 'pendente';
+    case 'OVERDUE': return 'vencida';
+    case 'CONFIRMED': return 'confirmada';
+    case 'RECEIVED':
+    case 'RECEIVED_IN_CASH': return 'recebida';
+    case 'REFUND_REQUESTED':
+    case 'REFUND_IN_PROGRESS': return 'estorno_em_andamento';
+    case 'REFUNDED': return 'estornada';
+    case 'DELETED': return 'cancelada';
+    default: return 'em_verificacao';
+  }
+}
+
+export async function listMonthlyPayments(tx: Tx, subscriptionId: string) {
+  return tx<{ provider_payment_id: string; due_date: string; amount_cents: number; status: MonthlyPaymentStatus; checked_at: Date }[]>`
+    SELECT provider_payment_id, due_date::text, amount_cents, status, checked_at FROM platform_monthly_payments
+    WHERE subscription_id = ${subscriptionId}
+    ORDER BY due_date DESC, provider_payment_id DESC LIMIT 24`;
+}
+
+export async function syncMonthlyPayments(row: MonthlyRow, apiKey: string, subscriptionId: string) {
+  const checked = new Date();
+  const payments = new Map<string, ProviderPayment>();
+  let offset = 0;
+  for (let pageIndex = 0; pageIndex < 10; pageIndex++) {
+    const page = paymentPage.parse(await asaas.listSubscriptionPayments(apiKey, subscriptionId, offset));
+    for (const payment of page.data) {
+      if (payment.customer !== row.provider_customer_id || payment.subscription !== subscriptionId)
+        throw new AppError('conflito', 'A parcela retornada pelo Asaas pertence a outra assinatura ou cliente.');
+      payments.set(payment.id, payment);
+    }
+    if (!page.hasMore) break;
+    if (pageIndex === 9 || page.data.length === 0)
+      throw new AppError('recurso_indisponivel', 'A consulta de parcelas está incompleta. Confira o extrato no Asaas.');
+    offset += page.data.length;
+  }
+  if (!payments.size) return 0;
+  await withPlatform(async tx => {
+    const entries = [...payments.values()].map(payment => ({
+      tenant_id: row.tenant_id, subscription_id: row.id, provider_payment_id: payment.id,
+      due_date: payment.dueDate, amount_cents: toCents(payment.value),
+      status: classifyMonthlyPayment(payment, row.price_cents), checked_at: checked,
+    }));
+    await tx`INSERT INTO platform_monthly_payments ${tx(entries, 'tenant_id', 'subscription_id', 'provider_payment_id', 'due_date', 'amount_cents', 'status', 'checked_at')}
+      ON CONFLICT (subscription_id, provider_payment_id) DO UPDATE
+      SET due_date = EXCLUDED.due_date, amount_cents = EXCLUDED.amount_cents, status = EXCLUDED.status, checked_at = EXCLUDED.checked_at
+      WHERE platform_monthly_payments.checked_at <= EXCLUDED.checked_at`;
+  });
+  return payments.size;
+}
+
+async function resolveMonthly(apiKey: string, row: MonthlyRow) {
+  if (row.provider_subscription_id) return asaas.getSubscription(apiKey, row.provider_subscription_id);
+  const list = await asaas.listCustomerSubscriptions(apiKey, row.provider_customer_id, reference(row.id));
+  const matching = (list.data ?? []).filter(item => item.externalReference === reference(row.id));
+  return matching.length === 1 ? matching[0] : null;
+}
+
 export async function refreshMonthly(tenantId: string, actorUserId: string) {
   const { apiKey } = config();
   const row = await withPlatform(tx => currentMonthly(tx, tenantId));
   if (!row) throw new AppError('nao_encontrado', 'Nenhuma solicitação de mensalidade foi encontrada.');
   try {
-    if (row.provider_subscription_id) return await saveResult(row, await asaas.getSubscription(apiKey, row.provider_subscription_id), actorUserId);
-    const list = await asaas.listCustomerSubscriptions(apiKey, row.provider_customer_id, reference(row.id));
-    const matching = (list.data ?? []).filter(item => item.externalReference === reference(row.id));
-    if (matching.length !== 1) return null;
-    return await saveResult(row, matching[0], actorUserId);
+    const remote = await resolveMonthly(apiKey, row);
+    if (!remote) return null;
+    const status = await saveResult(row, remote, actorUserId);
+    const payments = status === 'divergente' ? 0 : await syncMonthlyPayments(row, apiKey, remote.id);
+    return { status, payments };
   } catch {
     throw new AppError('recurso_indisponivel', 'A consulta ao Asaas falhou. Tente novamente em alguns instantes.');
   }

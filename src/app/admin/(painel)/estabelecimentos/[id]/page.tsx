@@ -1,4 +1,5 @@
-import { currentMonthly, platformMonthlyReady } from '@/server/billing/monthly-asaas';
+import { MonthlyPayments } from '@/components/billing/monthly-payments';
+import { currentMonthly, listMonthlyPayments, platformMonthlyReady } from '@/server/billing/monthly-asaas';
 import { asaasEnv } from '@/server/payments/asaas';
 import { monthlyPlan } from '@/lib/monthly-pricing';
 import { MonthlySubscriptionForm } from '../monthly-form';
@@ -46,7 +47,13 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
     if (tab === 'historico') return { log: await tx<{ action: string; created_at: Date; actor: string | null; metadata: Record<string, unknown> }[]>`
       SELECT a.action, a.created_at, u.full_name AS actor, a.metadata FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
       WHERE a.tenant_id = ${t.id} ORDER BY a.created_at DESC LIMIT 200` };
-    if (tab === 'resumo' && isSuper) return { profiles: (await listProfiles(tx)).filter(p => p.isActive).map(p => ({ id: p.id, name: p.name })), monthly: await currentMonthly(tx, t.id) };
+    if (tab === 'resumo' && isSuper) {
+      const monthly = await currentMonthly(tx, t.id);
+      return {
+        profiles: (await listProfiles(tx)).filter(p => p.isActive).map(p => ({ id: p.id, name: p.name })),
+        monthly, monthlyPayments: monthly ? await listMonthlyPayments(tx, monthly.id) : [],
+      };
+    }
     return {};
   });
 
@@ -84,6 +91,7 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
             <h2 className="text-lg font-semibold">Mensalidade Asaas</h2>
             <p className="text-sm">Ambiente {asaasEnv() === 'sandbox' ? 'de testes' : 'de produção'}.</p>
             {extra.monthly && <p className="text-sm">{monthlyPlan(extra.monthly.plan_code)?.name} · {formatCents(extra.monthly.price_cents)} / mês · {extra.monthly.status}</p>}
+            {extra.monthly && <MonthlyPayments payments={extra.monthlyPayments} />}
             {platformMonthlyReady() ? <MonthlySubscriptionForm tenantId={t.id} hasRequest={!!extra.monthly} />
               : <p className="text-sm text-stone-600 dark:text-stone-400">Configure a conta de cobrança da plataforma para operar mensalidades.</p>}
           </Card>}

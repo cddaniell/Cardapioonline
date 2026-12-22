@@ -1,4 +1,5 @@
-import { currentMonthly } from '@/server/billing/monthly-asaas';
+import { MonthlyPayments } from '@/components/billing/monthly-payments';
+import { currentMonthly, listMonthlyPayments } from '@/server/billing/monthly-asaas';
 import { monthlyPlan } from '@/lib/monthly-pricing';
 import { monthlyBillingActive } from '@/server/billing/policy';
 import type { Metadata } from 'next';
@@ -22,13 +23,16 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const { access } = await requireTenant();
   if (!can(access, 'assinatura.gerenciar')) redirect('/dashboard');
   const current = monthOf(new Date(), PLATFORM_TZ);
-  const { billing, months, invoices, credit, subscription } = await withTenant(access.tenantId, async tx => ({
-    billing: await tenantBilling(tx, access.tenantId),
-    months: await fees.feeMonths(tx, access.tenantId),
-    invoices: await fees.listTenantInvoices(tx, access.tenantId),
-    credit: await fees.pendingCredit(tx, access.tenantId),
-    subscription: await currentMonthly(tx, access.tenantId),
-  }));
+  const { billing, months, invoices, credit, subscription, payments } = await withTenant(access.tenantId, async tx => {
+    const subscription = await currentMonthly(tx, access.tenantId);
+    return {
+      billing: await tenantBilling(tx, access.tenantId),
+      months: await fees.feeMonths(tx, access.tenantId),
+      invoices: await fees.listTenantInvoices(tx, access.tenantId),
+      credit: await fees.pendingCredit(tx, access.tenantId),
+      subscription, payments: subscription ? await listMonthlyPayments(tx, subscription.id) : [],
+    };
+  });
   const options = [...new Set([current, ...months])].sort().reverse();
   const asked = (await searchParams).mes;
   const month = asked && options.includes(asked) ? asked : current;
@@ -44,6 +48,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       {subscription && <Card className="mb-6">
         <h2 className="font-semibold">Mensalidade</h2>
         <p className="mt-2 text-sm">{monthlyPlan(subscription.plan_code)?.name} · {formatCents(subscription.price_cents)} / mês · {subscription.status}</p>
+        <MonthlyPayments payments={payments} />
       </Card>}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">

@@ -63,6 +63,10 @@ export const asaas = {
   },
   getSubscription: (apiKey: string, id: string) =>
     call<AsaasSubscription>(apiKey, 'GET', `/subscriptions/${encodeURIComponent(id)}`),
+  listSubscriptionPayments(apiKey: string, subscriptionId: string, offset: number) {
+    const query = new URLSearchParams({ offset: String(offset), limit: '100' });
+    return call<unknown>(apiKey, 'GET', `/subscriptions/${encodeURIComponent(subscriptionId)}/payments?${query}`);
+  },
   listCustomerSubscriptions(apiKey: string, customer: string, reference: string) {
     const query = new URLSearchParams({ customer, externalReference: reference, limit: '20' });
     return call<{ data?: AsaasSubscription[] }>(apiKey, 'GET', '/subscriptions?' + query);

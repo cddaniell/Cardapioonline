@@ -15,13 +15,16 @@ export async function monthlySubscriptionAction(_: ActionState, form: FormData):
         dueDate: z.iso.date(), agreement: z.literal('on', 'Confirme o aceite do cliente.') }),
       z.object({ action: z.literal('check'), tenantId: z.uuid() }),
     ]).parse(Object.fromEntries(form));
-    const status = data.action === 'create'
-      ? await startMonthly({ ...data, actorUserId: actor.userId })
+    const result = data.action === 'create'
+      ? { status: await startMonthly({ ...data, actorUserId: actor.userId }), payments: null }
       : await refreshMonthly(data.tenantId, actor.userId);
+    const status = result?.status;
     revalidatePath('/admin/estabelecimentos/' + data.tenantId);
     revalidatePath('/dashboard/cobranca');
     if (!status) return { message: 'O Asaas ainda não retornou uma assinatura única para esta solicitação. Confira diretamente na conta da plataforma.' };
     if (status === 'divergente') return { error: 'Os dados retornados pelo Asaas divergem da solicitação. Confira a assinatura no Asaas.' };
-    return { ok: true, message: status === 'ativa' ? 'Assinatura ativa confirmada pelo Asaas.' : 'A assinatura está inativa no Asaas.' };
+    const description = status === 'ativa' ? 'Assinatura ativa no Asaas.' : 'Assinatura inativa no Asaas.';
+    const checked = result?.payments;
+    return { ok: true, message: checked == null ? description : `${description} Parcelas conferidas: ${checked}.` };
   });
 }

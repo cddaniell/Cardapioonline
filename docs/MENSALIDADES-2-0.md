@@ -7,7 +7,7 @@ O catálogo tem Essencial por R$ 79,99, Profissional por R$ 149,99 e Rede por R$
 1. Configure `ASAAS_ENV=sandbox`. Use a chave da conta de cobrança da plataforma em `ASAAS_PLATFORM_API_KEY` e habilite `ASAAS_PLATFORM_BILLING_ENABLED=1` no ambiente de homologação.
 2. Com um cliente de teste cadastrado na conta Asaas da plataforma, abra o estabelecimento como superadministrador, selecione o plano e informe o ID do cliente e o primeiro vencimento. O sistema usa a API de assinaturas do Asaas para uma cobrança mensal por boleto.
 3. A plataforma persiste a solicitação antes do envio. Um duplo envio não cria cobranças paralelas. Se o resultado ficar incerto, consulte o Asaas pelo botão de conferência. Preserve a referência e confira a cobrança antes de reprocessar fora do fluxo.
-4. Confira valor, ciclo, cliente, referência e ambiente. A consulta mostra se a assinatura está ativa no provedor. Confirmação de pagamento e provisionamento automático de benefícios ficam pendentes. A API da conta de cobrança SaaS é separada do Pix das lojas.
+4. Confira valor, ciclo, cliente, referência e ambiente. A consulta do superadministrador atualiza a assinatura e suas parcelas. O painel diferencia confirmação, recebimento, vencimento, estorno e valor divergente. Verifique os resultados na conta de homologação. Atualização por webhook e provisionamento automático de benefícios ficam pendentes. A API da conta de cobrança SaaS é separada do Pix das lojas.
 
 ## Data de corte da comissão
 
