@@ -67,6 +67,7 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending || checkingCoupon || !key || !canOrder) return;
     setError(null); setFields({});
     if (byMap && f.fulfillment === 'entrega' && !location) { setError('Marque no mapa onde entregar: a taxa depende do local.'); return; }
     if (byMap && f.fulfillment === 'entrega' && !zone) { setError('Este endereço está fora da área de entrega da loja. Confira o ponto no mapa ou escolha retirar.'); return; }
@@ -94,7 +95,7 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
       }
       setError(r.error); setFields(r.fields ?? {});
       if (r.refresh) { setQuoted(null); router.refresh(); }
-      requestAnimationFrame(() => errRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      requestAnimationFrame(() => errRef.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' }));
     });
   }
 
@@ -250,6 +251,7 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
 
       <div className="customer-bottom fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto max-w-xl space-y-2">
+          <span role="status" className="sr-only">{pending ? (payNow ? 'Gerando o Pix…' : 'Enviando o pedido…') : ''}</span>
           {error && <p ref={errRef} role="alert" className="rounded-xl bg-red-50 px-4 py-2 font-medium text-red-800">{error}</p>}
           <button type="submit" form="pedido-form" aria-busy={pending} disabled={pending || checkingCoupon || !key || !canOrder}
             style={{ background: colors.primary, color: colors.onPrimary }} className="customer-cta action-motion flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl px-3 text-lg font-semibold disabled:opacity-60">

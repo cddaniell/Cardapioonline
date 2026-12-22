@@ -51,8 +51,14 @@ try {
 
   console.log('Cliente monta o carrinho');
   await c.goto(`${BASE}/loja/${store.slug}`);
-  await c.getByRole('button', { name: /^X-Burguer/ }).click();
+  const product = c.getByRole('button', { name: /^X-Burguer/ });
+  await product.click();
   const dlg = c.getByRole('dialog');
+  await dlg.waitFor();
+  await c.keyboard.press('Escape');
+  await c.waitForFunction(() => !document.querySelector<HTMLDialogElement>('dialog.customer-sheet')?.open);
+  ok(await product.evaluate(element => element === document.activeElement), 'Escape devolve o foco ao produto');
+  await product.click();
   await dlg.getByRole('button', { name: /^Adicionar/ }).click();
   ok(await seen(dlg.getByText('X-Burguer: escolha ponto da carne.')), 'adicional obrigatório é cobrado antes de adicionar');
   await dlg.getByText('Bem passado').click();

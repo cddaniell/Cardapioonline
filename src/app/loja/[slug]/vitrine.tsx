@@ -1,6 +1,6 @@
 'use client';
 import { PIZZA_RULES } from '@/lib/cart';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AtSign, Bike, Check, ChevronRight, Clock, CreditCard, Info, Lightbulb, MapPin, MessageCircle, Plus, Search, ShieldCheck,
@@ -33,8 +33,8 @@ const TIP_KEY = 'dica-como-pedir:v1';
 
 export function Vitrine({ store, colors, status }: { store: PublicStore; colors: Colors; status: Status }) {
   const [q, setQ] = useState('');
-  const [open, setOpen] = useState<{ product: PublicProduct; category: PublicCategory } | null>(null);
-  const [added, setAdded] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ product: PublicProduct; category: PublicCategory; revision: number } | null>(null);
+  const [added, setAdded] = useState<{ message: string; revision: number } | null>(null);
   const [active, setActive] = useState<string | null>(store.categories[0]?.id ?? null);
   const [showTip, setShowTip] = useState(false);
   const cart = useCart(store.slug);
@@ -66,6 +66,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
     : status?.kind === 'fechada' ? `A loja está fechada agora. ${status.detail}.` : null;
   const dialog = useRef<HTMLDialogElement>(null);
   const nav = useRef<HTMLElement>(null);
+  const revision = useRef(0);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const style = { '--loja': colors.primary, '--loja-texto': colors.onPrimary, '--loja-destaque': colors.accent } as React.CSSProperties;
 
@@ -102,13 +103,19 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
     if (chip && nav.current) nav.current.scrollTo({ left: chip.offsetLeft - 16, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }, [active]);
 
+  useLayoutEffect(() => {
+    if (open && !dialog.current?.open) dialog.current?.showModal();
+  }, [open]);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
   function show(p: PublicProduct) {
     const category = store.categories.find(c => c.products.some(x => x.id === p.id))!;
-    setOpen({ product: p, category }); dialog.current?.showModal();
+    setOpen({ product: p, category, revision: ++revision.current });
   }
   function hide() { dialog.current?.close(); }
   function toast(msg: string) {
-    setAdded(msg); clearTimeout(toastTimer.current);
+    setAdded({ message: msg, revision: ++revision.current });
+    clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setAdded(null), 2500);
   }
   function quickAdd(p: PublicProduct) {
@@ -237,7 +244,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
                 <h2 id="destaques" className="flex items-center gap-2 text-xl font-bold"><Star className="size-5 fill-amber-400 text-amber-400" aria-hidden />Destaques da casa</h2>
                 <div className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
                   {featured.map(p => (
-                    <button key={p.id} onClick={() => show(p)} className="w-44 shrink-0 snap-start overflow-hidden rounded-2xl bg-white text-left shadow-sm ring-1 ring-stone-200 transition active:scale-[.98]">
+                    <button key={p.id} onClick={() => show(p)} className="w-44 shrink-0 snap-start overflow-hidden rounded-2xl bg-white text-left shadow-sm ring-1 ring-stone-200 action-motion">
                       <span className="relative block">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         {p.imageUrl ? <img src={p.imageUrl} alt="" className="aspect-[4/3] w-full object-cover" />
@@ -279,7 +286,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
                       return (
                         <li key={p.id} className={`relative rounded-2xl bg-white shadow-sm transition ${qty ? 'ring-2 ring-[var(--loja-destaque)]' : 'ring-1 ring-stone-200'} ${p.available ? '' : 'opacity-60'}`}>
                           <button onClick={() => show(p)}
-                            className="flex w-full gap-3 p-3 text-left">
+                            className="action-motion flex w-full gap-3 rounded-2xl p-3 text-left">
                             <span className={`min-w-0 flex-1 ${simple && canOrder && !p.imageUrl && !withPhotos ? 'pr-12' : ''}`}>
                               <span className="block font-semibold leading-snug">{p.name}</span>
                               {p.description && <span className="mt-1 line-clamp-2 block text-[15px] leading-snug text-stone-600">{p.description}</span>}
@@ -328,11 +335,13 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
       </main>
 
       <div className="customer-bottom fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur">
-        {added && (
-          <p role="status" className="feedback-in mx-auto mb-2 flex max-w-3xl items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-center font-medium text-white">
-            <Check className="size-5 shrink-0" aria-hidden />{added}
-          </p>
-        )}
+        <div role="status" aria-atomic="true" className="pointer-events-none absolute inset-x-4 bottom-full">
+          {added && (
+            <p key={added.revision} className="customer-toast mx-auto mb-2 flex max-w-3xl items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-center font-medium text-white shadow-md">
+              <Check className="size-5 shrink-0" aria-hidden />{added.message}
+            </p>
+          )}
+        </div>
         {cartCount > 0 ? (
           <Link href={`/loja/${store.slug}/finalizar`} style={{ background: colors.primary, color: colors.onPrimary }}
             className="customer-cta action-motion mx-auto flex min-h-14 max-w-3xl items-center justify-between gap-2 rounded-2xl px-4 text-base sm:px-5 sm:text-lg font-semibold shadow-lg">
@@ -347,14 +356,14 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
         ) : null}
       </div>
 
-      <dialog ref={dialog} onClose={() => setOpen(null)} aria-labelledby="produto-nome"
+      <dialog ref={dialog} aria-labelledby="produto-nome"
         className="customer-sheet m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-3xl p-0 backdrop:bg-black/50 sm:m-auto sm:max-w-lg sm:rounded-3xl">
         {open && (
           <div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {open.product.imageLargeUrl && <img src={open.product.imageLargeUrl} alt={open.product.name} className="max-h-72 w-full object-cover" />}
             <button onClick={hide} aria-label="Fechar" className="action-motion absolute right-3 top-3 grid size-12 place-items-center rounded-full bg-white/95 text-stone-900 shadow-md"><X className="size-6" aria-hidden /></button>
-            <ProductSheet key={open.product.id} store={store} product={open.product} category={open.category} colors={colors}
+            <ProductSheet key={open.revision} store={store} product={open.product} category={open.category} colors={colors}
               canOrder={canOrder} closedReason={closedReason} onClose={hide}
               onAdd={sel => { cart.add(sel); hide(); hideTip(); toast(`${open.product.name} foi para o carrinho.`); }} />
           </div>
