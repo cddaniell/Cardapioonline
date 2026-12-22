@@ -21,9 +21,9 @@ export async function saveLoyalty(tx: Tx, storeId: string, actor: { tenantId: st
 /** O pedido e sua transição já estão travados na transação chamadora. */
 export async function creditCompletedOrder(tx: Tx, storeId: string, orderId: string) {
   await tx`INSERT INTO loyalty_entries (tenant_id, store_id, order_id, kind, points)
-    SELECT o.tenant_id, o.store_id, o.id, 'credit', o.subtotal_cents / o.loyalty_unit_cents
+    SELECT o.tenant_id, o.store_id, o.id, 'credit', (o.subtotal_cents - o.discount_cents) / o.loyalty_unit_cents
     FROM orders o WHERE o.id = ${orderId} AND o.store_id = ${storeId} AND o.status = 'concluido'
-      AND o.channel = 'online' AND NOT o.is_test AND o.subtotal_cents >= o.loyalty_unit_cents
+      AND o.channel = 'online' AND NOT o.is_test AND o.subtotal_cents - o.discount_cents >= o.loyalty_unit_cents
       AND NOT EXISTS (SELECT 1 FROM order_payments p WHERE p.order_id = o.id AND p.status <> 'pago')
     ON CONFLICT DO NOTHING`;
 }

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Badge, Card, EmptyState, PageHeader, Stat } from '@/components/ui/card';
 import { requireTenant } from '@/server/auth/next';
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: 'Campanhas' };
 
 export default async function CampaignsPage() {
   const { access } = await requireTenant();
-  const title = <PageHeader title="Campanhas" description="Rascunhos e públicos com autorização confirmada pelo WhatsApp." />;
+  const title = <PageHeader title="Campanhas" description="Rascunhos e públicos com autorização confirmada pelo WhatsApp." actions={<Link href="/dashboard/marketing/cupons" className="text-sm font-medium text-brand-700 underline dark:text-neon">Cupons cadastrados</Link>} />;
   if (!can(access, 'marketing.gerenciar') || !hasFeature(access.entitlements, 'campanhas'))
     return <>{title}<EmptyState title="Campanhas indisponíveis para seu acesso." /></>;
 

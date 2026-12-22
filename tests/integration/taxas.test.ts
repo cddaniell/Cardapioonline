@@ -11,6 +11,7 @@ import { checkoutSchema } from '@/lib/order-validation';
 import { fulfillmentSchema } from '@/lib/store-validation';
 import { productSchema } from '@/lib/menu-validation';
 import { monthOf } from '@/lib/billing';
+import { createCoupon, couponDiscount } from '@/server/marketing/coupons';
 import { confirmMarketingChoice, listCampaigns, marketingRequestForOrder, optOutByOrder, writeCampaign } from '@/server/marketing/service';
 import { creditCompletedOrder, orderPoints, reverseOrderPoints, saveLoyalty } from '@/server/loyalty/service';
 import { newOwnerWithStore } from '../support/factory';
@@ -48,9 +49,9 @@ async function shop(label: string, adminId: string, priceCents = 4000, p: Partia
 type Shop = Awaited<ReturnType<typeof shop>>;
 
 let phone = 11900000000;
-async function order(s: Shop, loyaltyOptIn?: true, marketingOptIn?: true) {
+async function order(s: Shop, loyaltyOptIn?: true, marketingOptIn?: true, coupon?: string, discount = 0) {
   const r = await withPlatform(tx => placeOrder(tx, s.slug, checkoutSchema.parse({
-    idempotencyKey: randomUUID(), expectedTotalCents: s.priceCents + 500, loyaltyOptIn, marketingOptIn,
+    idempotencyKey: randomUUID(), expectedTotalCents: s.priceCents + 500 - discount, loyaltyOptIn, marketingOptIn, coupon,
     items: [{ productId: s.product, options: [], quantity: 1, notes: '' }],
     name: 'Cliente Teste', phone: String(phone++), fulfillment: 'entrega', areaId: s.areaId, street: 'Rua A', streetNumber: '1', payment: 'pix', changeFor: '',
   }), { ip: null }));
@@ -64,6 +65,27 @@ async function conclude(s: Shop, id: string) {
 const feeOf = (s: Shop, orderId: string) => withTenant(s.tenantId, async tx => (await tx`SELECT * FROM order_platform_fees WHERE order_id = ${orderId}`)[0]);
 const month = monthOf(new Date(), TZ);
 const future = (months: number) => { const d = new Date(); d.setUTCDate(15); d.setUTCMonth(d.getUTCMonth() + months); return d; };
+
+describe('cupons de desconto', () => {
+  it('trava a última vaga, calcula o total e mantém isolamento por loja', async () => {
+    const adm = await newAdmin();
+    const s = await shop('cupom-max', adm.userId);
+    const other = await shop('cupom-outra', adm.userId);
+    await withTenant(s.tenantId, tx => createCoupon(tx, s.storeId, s.who,
+      { code: 'PRIMEIRO', discount: 500, minimum: 3000, max: 1, expiresAt: null }));
+    await expect(withTenant(other.tenantId, tx => couponDiscount(tx, s.storeId, 'PRIMEIRO', 4000, new Date()))).rejects.toThrow(/indisponível/);
+    await expect(order(s, undefined, undefined, 'PRIMEIRO')).rejects.toThrow(/mudaram/);
+    const tries = await Promise.allSettled([
+      order(s, undefined, undefined, 'PRIMEIRO', 500), order(s, undefined, undefined, 'PRIMEIRO', 500),
+    ]);
+    const success = tries.filter(result => result.status === 'fulfilled');
+    expect(success).toHaveLength(1);
+    expect(tries.filter(result => result.status === 'rejected')).toHaveLength(1);
+    const id = (success[0] as PromiseFulfilledResult<string>).value;
+    const [row] = await withTenant(s.tenantId, tx => tx`SELECT subtotal_cents, delivery_fee_cents, discount_cents, total_cents FROM orders WHERE id = ${id}`);
+    expect(row).toMatchObject({ subtotal_cents: 4000, delivery_fee_cents: 500, discount_cents: 500, total_cents: 4000 });
+  });
+});
 
 describe('campanhas com autorização', () => {
   it('exige confirmação do telefone solicitado, respeita descadastro e isola o público', async () => {
