@@ -16,8 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#c2410c' };
 
-// Aplica o tema salvo antes da pintura para evitar flash.
-const themeScript = `try{var r=document.documentElement,t=localStorage.getItem('tema'),a=localStorage.getItem('acento');r.classList.toggle('dark',t!=='claro');if(${JSON.stringify(ACCENTS.map(accent => accent.id))}.includes(a))r.dataset.accent=a}catch(e){}`;
+// Aplica o tema salvo antes da pintura para evitar flash. As páginas do cliente final (cardápio,
+// finalizar e acompanhar pedido) são sempre claras: foram desenhadas para as cores da loja.
+const themeScript = `try{var r=document.documentElement,t=localStorage.getItem('tema'),a=localStorage.getItem('acento');r.classList.toggle('dark',t!=='claro'&&!/^\\/(loja|pedido)\\//.test(location.pathname));if(${JSON.stringify(ACCENTS.map(accent => accent.id))}.includes(a))r.dataset.accent=a}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

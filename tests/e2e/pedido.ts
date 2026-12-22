@@ -132,6 +132,14 @@ try {
   ok(!(await again.count()), '"Peça de novo" some com o carrinho cheio');
   ok(!(await c.evaluate(slug => localStorage.getItem(`ultimo-pedido:${slug}`) ?? '', store.slug)).match(/11988887777|Flores/), 'último pedido guardado sem telefone nem endereço');
   await c.evaluate(slug => localStorage.removeItem(`carrinho:${slug}`), store.slug);
+  console.log('Cardápio sempre claro');
+  await c.evaluate(() => localStorage.setItem('tema', 'escuro'));
+  await c.goto(`${BASE}/loja/${store.slug}`);
+  ok(!(await c.evaluate(() => document.documentElement.classList.contains('dark'))), 'cardápio fica claro mesmo com o site no escuro');
+  await c.getByRole('button', { name: /^X-Burguer/ }).click();
+  const sheetBg = await c.getByRole('dialog').evaluate(d => getComputedStyle(d).backgroundColor);
+  ok(sheetBg === 'rgb(255, 255, 255)', `ficha do produto com fundo branco (${sheetBg})`);
+  await c.keyboard.press('Escape');
 
   console.log('Loja pausada não recebe pedido');
   await platform(tx => tx`UPDATE stores SET orders_paused = true WHERE id = ${store.id}`);

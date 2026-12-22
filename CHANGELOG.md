@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.34.1] — 2026-12-22 — Cardápio do cliente sempre claro
+
+### Corrigido
+- O site abre no tema escuro por padrão e isso vazava para o cardápio do cliente: na ficha do produto, o tamanho escolhido ficava branco sobre branco (invisível) e o botão de baixo aparecia vazio. Cardápio, finalizar e acompanhar pedido agora ficam sempre no tema claro, com as cores da loja, também ao navegar sem recarregar. O painel e o site continuam com o tema escolhido.
 ## [0.34.0] — 2026-12-22 — Peça de novo
 
 ### Novo
