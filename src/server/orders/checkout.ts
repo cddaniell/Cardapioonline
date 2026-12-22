@@ -134,7 +134,7 @@ export interface TrackedOrder {
   editedAt: Date | null;
   /** Pago pelo Pix online: não cobrar de novo na entrega/retirada. */
   pixPaid: boolean;
-  store: { name: string; slug: string; whatsapp: string | null; primaryColor: string; timezone: string };
+  store: { name: string; slug: string; segment: string; whatsapp: string | null; primaryColor: string; timezone: string };
   items: { id: string; name: string; sizeName: string | null; quantity: number; lineTotalCents: number; notes: string; options: { optionName: string; priceCents: number }[] }[];
   history: { status: string; at: Date }[];
 }
@@ -142,7 +142,7 @@ export interface TrackedOrder {
 /** Pedido para a página de acompanhamento (id já conferido pela assinatura do link). */
 export async function loadTrackedOrder(tx: Tx, orderId: string): Promise<TrackedOrder | null> {
   const [o] = await tx`
-    SELECT o.*, (SELECT p.status = 'pago' FROM order_payments p WHERE p.order_id = o.id AND p.store_id = o.store_id) IS TRUE AS pix_paid, s.name AS s_name, s.slug AS s_slug, s.whatsapp AS s_whatsapp, s.primary_color AS s_color, s.timezone AS s_tz
+    SELECT o.*, (SELECT p.status = 'pago' FROM order_payments p WHERE p.order_id = o.id AND p.store_id = o.store_id) IS TRUE AS pix_paid, s.name AS s_name, s.slug AS s_slug, s.segment AS s_segment, s.whatsapp AS s_whatsapp, s.primary_color AS s_color, s.timezone AS s_tz
     FROM orders o JOIN stores s ON s.id = o.store_id WHERE o.id = ${orderId}`;
   if (!o) return null;
   const items = await tx`
@@ -156,7 +156,7 @@ export async function loadTrackedOrder(tx: Tx, orderId: string): Promise<Tracked
     customerName: o.customer_name, customerPhone: o.customer_phone, location: toLatLng(o.customer_lat, o.customer_lng), areaName: o.area_name, street: o.street, streetNumber: o.street_number,
     complement: o.complement, reference: o.reference, paymentMethod: o.payment_method, pixPaid: o.pix_paid, changeForCents: o.change_for_cents, notes: o.notes, cancelReason: o.cancel_reason,
     subtotalCents: o.subtotal_cents, deliveryFeeCents: o.delivery_fee_cents, discountCents: o.discount_cents, surchargeCents: o.surcharge_cents, totalCents: o.total_cents, isTest: o.is_test, editedAt: o.edited_at,
-    store: { name: o.s_name, slug: o.s_slug, whatsapp: o.s_whatsapp, primaryColor: o.s_color, timezone: o.s_tz },
+    store: { name: o.s_name, slug: o.s_slug, segment: o.s_segment, whatsapp: o.s_whatsapp, primaryColor: o.s_color, timezone: o.s_tz },
     items: items.map(i => ({ id: i.id, name: i.name, sizeName: i.size_name, quantity: i.quantity, lineTotalCents: i.line_total_cents, notes: i.notes, options: i.options })),
     history: history.map(h => ({ status: h.to_status, at: h.created_at })),
   };

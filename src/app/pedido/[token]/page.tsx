@@ -15,6 +15,7 @@ import { whatsappLink } from '@/lib/text';
 import { formatTime } from '@/lib/hours';
 import { textOn } from '@/lib/color';
 import { AutoRefresh } from './refresh';
+import { OrderArtwork } from './order-artwork';
 import { PixBox } from './pix';
 import { ReviewForm } from './review';
 import { canReview, reviewForOrder } from '@/server/reviews/service';
@@ -62,8 +63,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
         </>
       ) : isNew || (pix?.status === 'pago' && o.status === 'novo') ? (
         <section className="customer-enter rounded-2xl bg-white p-5 text-center ring-1 ring-stone-200">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/img/ilustracoes/pedido-enviado.webp" alt="" className="customer-pop mx-auto w-40" />
+          <OrderArtwork segment={o.store.segment} />
           <h1 className="mt-3 text-2xl font-bold">{pix?.status === 'pago' ? `Pix pago! Pedido #${o.number} enviado` : `Pedido #${o.number} recebido!`}</h1>
           <p className="mt-2 text-stone-700">{pix?.status === 'pago' ? <>O pedido já chegou em <strong>{o.store.name}</strong>. Se quiser, avise também pelo WhatsApp.</> : <>Agora toque no botão abaixo para mandar o pedido para <strong>{o.store.name}</strong> pelo WhatsApp.</>}</p>
           {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={btn} className="customer-cta action-motion mt-4 flex min-h-16 px-3 items-center justify-center gap-2 rounded-2xl text-lg font-bold"><MessageCircle className="size-7" aria-hidden />Enviar pedido no WhatsApp</a>}
