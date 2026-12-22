@@ -19,7 +19,7 @@ import { endSupportAction } from '@/app/admin/(painel)/actions';
 const groups: Record<string, string> = {
   'visao-geral': 'Início', pedidos: 'Operação', pdv: 'Operação', caixa: 'Operação', cozinha: 'Operação',
   mesas: 'Operação', entregas: 'Operação', cardapio: 'Catálogo', estoque: 'Catálogo', compras: 'Catálogo',
-  clientes: 'Relacionamento', whatsapp: 'Relacionamento', fidelidade: 'Relacionamento', marketing: 'Relacionamento',
+  clientes: 'Relacionamento', atendimento: 'Relacionamento', whatsapp: 'Relacionamento', fidelidade: 'Relacionamento', marketing: 'Relacionamento',
   financeiro: 'Gestão', relatorios: 'Gestão', funcionarios: 'Gestão', pagamentos: 'Gestão', cobranca: 'Gestão',
   configuracoes: 'Administração', integracoes: 'Administração', privacidade: 'Administração',
 };

@@ -34,6 +34,28 @@ const send = (s: Shop, from: string, msg: { text?: string; button?: string }, op
 const sentTo = (s: Shop, to: string) => fake.sent.filter(m => m.phoneId === s.phoneId && m.to === to);
 
 describe('robô do WhatsApp', () => {
+  it('filtra a caixa de atendimento, isola histórico e descarta o envio pendente ao assumir', async () => {
+    const s = await shop('wa-atendimento');
+    const other = await shop('wa-atendimento-isolamento');
+    const from = '5511999991478';
+    const id = 'wamid.atendimento.teste';
+    fake.nextSendStatus = 429;
+    await send(s, from, { text: 'oi' }, { id });
+    const [conversation] = await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId, 50, { query: '(11) 99999-1478', waiting: false }));
+    expect(conversation?.waId).toBe(from);
+    expect(await withTenant(other.tenantId, tx => wa.conversationHistory(tx, s.storeId, conversation.id, 1))).toBeNull();
+    await expect(withTenant(other.tenantId, tx => wa.takeConversation(tx, s.storeId, other.who, conversation.id))).rejects.toThrow('Conversa não encontrada.');
+    await withTenant(s.tenantId, tx => wa.takeConversation(tx, s.storeId, s.who, conversation.id));
+    expect(await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId, 50, { query: '', waiting: true }))).toHaveLength(1);
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    await send(s, from, { text: 'Ainda preciso de ajuda' });
+    expect(sentTo(s, from)).toHaveLength(0);
+    const history = await withTenant(s.tenantId, tx => wa.conversationHistory(tx, s.storeId, conversation.id, 1));
+    expect(history?.messages.map(message => message.body)).toEqual(['oi', 'Ainda preciso de ajuda']);
+    await withTenant(s.tenantId, tx => wa.releaseConversation(tx, s.storeId, s.who, conversation.id));
+    expect(await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId, 50, { query: '', waiting: true }))).toHaveLength(0);
+  });
+
   it('recupera saída limitada pela Meta com isolamento e sem enviar duas vezes', async () => {
     const s = await shop('wa-outbox');
     const other = await shop('wa-outbox-isolamento');

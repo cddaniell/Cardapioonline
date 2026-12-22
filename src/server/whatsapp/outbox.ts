@@ -44,7 +44,7 @@ export async function drainWhatsappStore(tenantId: string, storeId: string, limi
           WHERE earlier.store_id = o.store_id AND earlier.incoming_wamid = o.incoming_wamid
             AND earlier.position < o.position AND earlier.state <> 'sent'
         )
-        ORDER BY o.created_at, o.position LIMIT 1 FOR UPDATE OF o SKIP LOCKED`;
+        ORDER BY o.created_at, o.position LIMIT 1 FOR UPDATE OF o, c SKIP LOCKED`;
       if (row) await tx`UPDATE whatsapp_outbox SET state = 'sending', available_at = now(), attempts = attempts + 1 WHERE id = ${row.id}`;
       return row;
     });

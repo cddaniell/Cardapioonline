@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { AlertTriangle, Lightbulb, MessageCircle, Sparkles } from 'lucide-react';
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/card';
 import { requireTenant } from '@/server/auth/next';
@@ -106,7 +107,10 @@ export default async function WhatsappPage() {
           )}
 
           <Card className="p-0">
-            <h2 className="border-b border-stone-200 px-5 py-4 font-semibold dark:border-stone-800">Conversas recentes</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-5 py-4 dark:border-stone-800">
+              <h2 className="font-semibold">Conversas recentes</h2>
+              <Link href="/dashboard/atendimento" className="text-sm font-medium underline">Abrir atendimento</Link>
+            </div>
             {convs.length === 0 ? (
               <p className="px-5 py-6 text-sm text-stone-600 dark:text-stone-400">Nenhuma conversa ainda. Quando um cliente mandar mensagem para o número da loja, ela aparece aqui.</p>
             ) : (

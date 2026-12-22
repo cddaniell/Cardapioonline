@@ -2,7 +2,7 @@
 import { useActionState, useId, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
-import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, toggleAiAction, toggleBotAction } from './actions';
+import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, toggleAiAction, toggleBotAction, takeConversationAction } from './actions';
 
 const input = 'h-11 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700';
 
@@ -106,6 +106,17 @@ export function ReleaseForm({ id }: { id: string }) {
     <form action={action}>
       <input type="hidden" name="id" value={id} />
       <SubmitButton size="sm" variant="secondary" pendingText="Devolvendo…">Devolver ao robô</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function TakeConversationForm({ id }: { id: string }) {
+  const [state, action] = useActionState(takeConversationAction, undefined);
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      <SubmitButton size="sm" variant="secondary" pendingText="Assumindo…">Assumir conversa</SubmitButton>
       <FormMessage state={state} />
     </form>
   );

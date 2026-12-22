@@ -116,19 +116,50 @@ export interface ConversationRow {
   id: string; waId: string; name: string | null; lastInAt: Date | null; humanUntil: Date | null; humanRequestedAt: Date | null; lastText: string;
 }
 
-export async function listConversations(tx: Tx, storeId: string, limit = 30): Promise<ConversationRow[]> {
+export async function listConversations(tx: Tx, storeId: string, limit = 30, filter?: { query: string; waiting: boolean }): Promise<ConversationRow[]> {
   const rows = await tx`
     SELECT c.id, c.wa_id, c.profile_name, c.last_in_at, c.human_until, c.human_requested_at,
       (SELECT m.body FROM whatsapp_messages m WHERE m.conversation_id = c.id AND m.direction = 'recebida' ORDER BY m.created_at DESC LIMIT 1) AS last_text
     FROM whatsapp_conversations c WHERE c.store_id = ${storeId}
+      AND (${!filter?.waiting} OR c.human_until > now())
+      AND (${!filter?.query} OR strpos(lower(coalesce(c.profile_name, '')), lower(${filter?.query ?? ''})) > 0
+        OR (${!!filter?.query.replace(/\D/g, '')} AND strpos(c.wa_id, ${filter?.query.replace(/\D/g, '') ?? ''}) > 0))
     ORDER BY (c.human_until > now()) DESC NULLS LAST, c.last_in_at DESC NULLS LAST LIMIT ${limit}`;
   return rows.map(r => ({ id: r.id, waId: r.wa_id, name: r.profile_name, lastInAt: r.last_in_at, humanUntil: r.human_until, humanRequestedAt: r.human_requested_at, lastText: r.last_text ?? '' }));
+}
+
+export async function conversationHistory(tx: Tx, storeId: string, id: string, page: number) {
+  const [conversation] = await tx<{ id: string; wa_id: string; profile_name: string | null; human_until: Date | null }[]>`
+    SELECT id, wa_id, profile_name, human_until FROM whatsapp_conversations
+    WHERE id = ${id} AND store_id = ${storeId}`;
+  if (!conversation) return null;
+  const rows = await tx<{ id: string; direction: 'recebida' | 'enviada'; body: string; by_ai: boolean; created_at: Date }[]>`
+    SELECT id, direction, body, by_ai, created_at FROM whatsapp_messages
+    WHERE conversation_id = ${id} AND store_id = ${storeId}
+    ORDER BY created_at DESC, id DESC LIMIT 51 OFFSET ${(page - 1) * 50}`;
+  return { conversation, messages: rows.slice(0, 50).reverse(), hasOlder: rows.length > 50 };
 }
 
 /** Pessoas esperando atendente agora (aviso no painel). */
 export async function waitingHuman(tx: Tx, storeId: string): Promise<number> {
   const [r] = await tx`SELECT count(*)::int AS n FROM whatsapp_conversations WHERE store_id = ${storeId} AND human_until > now()`;
   return r.n;
+}
+
+/** Pausa o robô e descarta respostas automáticas ainda na fila. */
+export async function takeConversation(tx: Tx, storeId: string, w: Who, conversationId: string) {
+  const [conversation] = await tx`SELECT id FROM whatsapp_conversations
+    WHERE id = ${conversationId} AND store_id = ${storeId} FOR UPDATE`;
+  if (!conversation) throw new AppError('nao_encontrado', 'Conversa não encontrada.');
+  const [sending] = await tx`SELECT id FROM whatsapp_outbox WHERE conversation_id = ${conversationId}
+    AND store_id = ${storeId} AND state = 'sending' LIMIT 1`;
+  if (sending) throw new AppError('conflito', 'Há uma resposta em envio. Aguarde a confirmação antes de assumir.');
+  await tx`UPDATE whatsapp_outbox SET state = 'failed', body = ''
+    WHERE conversation_id = ${conversationId} AND store_id = ${storeId} AND state = 'pending'`;
+  await tx`UPDATE whatsapp_conversations SET human_until = now() + make_interval(mins => ${HUMAN_MINUTES}),
+    human_requested_at = NULL WHERE id = ${conversationId} AND store_id = ${storeId}`;
+  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'whatsapp.assumido_pela_equipe',
+    targetType: 'whatsapp_conversation', targetId: conversationId, ip: w.ip });
 }
 
 /** A equipe terminou de atender: o robô volta a responder este cliente. */
