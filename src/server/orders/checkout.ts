@@ -12,6 +12,7 @@ import { estimateFee } from '../billing/fees';
 import { monthlyBillingActive } from '../billing/policy';
 import { PIX_MINUTES } from '@/lib/cpf';
 import { toLatLng } from '@/lib/geo';
+import { loyaltySettings } from '../loyalty/service';
 
 /**
  * Grava um pedido online feito pela vitrine. Roda em escopo de plataforma (cliente sem conta),
@@ -82,15 +83,16 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   const [{ order_seq: number }] = await tx`UPDATE stores SET order_seq = order_seq + 1 WHERE id = ${storeId} RETURNING order_seq`;
   const delivery = d.fulfillment === 'entrega';
   const commissionEnabled = !monthlyBillingActive(now);
+  const loyalty = d.loyaltyOptIn ? await loyaltySettings(tx, storeId) : null;
   const [o] = await tx`
     INSERT INTO orders (tenant_id, store_id, number, channel, fulfillment, customer_name, customer_phone, delivery_area_id, area_name,
       street, street_number, complement, reference, customer_lat, customer_lng, payment_method, change_for_cents, notes, subtotal_cents, delivery_fee_cents, total_cents,
-      eta_minutes, idempotency_key, request_hash, status, commission_enabled)
+      eta_minutes, idempotency_key, request_hash, status, commission_enabled, loyalty_unit_cents)
     VALUES (${tenantId}, ${storeId}, ${number}, 'online', ${d.fulfillment}, ${d.name}, ${d.phone}, ${delivery ? t.area!.id : null}, ${delivery ? t.area!.name : null},
       ${delivery ? d.street : null}, ${delivery ? d.streetNumber : null}, ${delivery ? d.complement : null}, ${delivery ? d.reference : null},
       ${delivery && d.location ? d.location.lat : null}, ${delivery && d.location ? d.location.lng : null},
       ${d.payment}, ${d.payment === 'dinheiro' ? d.changeFor : null}, ${d.notes}, ${t.subtotalCents}, ${t.deliveryFeeCents}, ${t.totalCents},
-      ${delivery ? t.area!.etaMinutes : store.pickupEta}, ${d.idempotencyKey}, ${hash}, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'}, ${commissionEnabled})
+      ${delivery ? t.area!.etaMinutes : store.pickupEta}, ${d.idempotencyKey}, ${hash}, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'}, ${commissionEnabled}, ${loyalty?.enabled ? loyalty.unit_cents : null})
     RETURNING id`;
   for (const [i, l] of t.lines.entries()) {
     const [it] = await tx`

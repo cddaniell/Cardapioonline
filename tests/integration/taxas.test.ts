@@ -11,6 +11,7 @@ import { checkoutSchema } from '@/lib/order-validation';
 import { fulfillmentSchema } from '@/lib/store-validation';
 import { productSchema } from '@/lib/menu-validation';
 import { monthOf } from '@/lib/billing';
+import { creditCompletedOrder, orderPoints, reverseOrderPoints, saveLoyalty } from '@/server/loyalty/service';
 import { newOwnerWithStore } from '../support/factory';
 
 process.env.APP_ENCRYPTION_KEY ??= 'chave-de-desenvolvimento-com-mais-de-32-caracteres';
@@ -46,9 +47,9 @@ async function shop(label: string, adminId: string, priceCents = 4000, p: Partia
 type Shop = Awaited<ReturnType<typeof shop>>;
 
 let phone = 11900000000;
-async function order(s: Shop) {
+async function order(s: Shop, loyaltyOptIn?: true) {
   const r = await withPlatform(tx => placeOrder(tx, s.slug, checkoutSchema.parse({
-    idempotencyKey: randomUUID(), expectedTotalCents: s.priceCents + 500,
+    idempotencyKey: randomUUID(), expectedTotalCents: s.priceCents + 500, loyaltyOptIn,
     items: [{ productId: s.product, options: [], quantity: 1, notes: '' }],
     name: 'Cliente Teste', phone: String(phone++), fulfillment: 'entrega', areaId: s.areaId, street: 'Rua A', streetNumber: '1', payment: 'pix', changeFor: '',
   }), { ip: null }));
@@ -62,6 +63,28 @@ async function conclude(s: Shop, id: string) {
 const feeOf = (s: Shop, orderId: string) => withTenant(s.tenantId, async tx => (await tx`SELECT * FROM order_platform_fees WHERE order_id = ${orderId}`)[0]);
 const month = monthOf(new Date(), TZ);
 const future = (months: number) => { const d = new Date(); d.setUTCDate(15); d.setUTCMonth(d.getUTCMonth() + months); return d; };
+
+describe('pontuação de fidelidade', () => {
+  it('respeita adesão, congelamento da regra, isolamento e reversão única', async () => {
+    const adm = await newAdmin();
+    const s = await shop('loyalty-ok', adm.userId);
+    const other = await shop('loyalty-outra', adm.userId);
+    await withTenant(s.tenantId, tx => saveLoyalty(tx, s.storeId, s.who, 1000, true));
+    const opted = await order(s, true);
+    const regular = await order(s);
+    await withTenant(s.tenantId, tx => saveLoyalty(tx, s.storeId, s.who, 200, false));
+    await conclude(s, opted);
+    await conclude(s, regular);
+    await withTenant(s.tenantId, tx => creditCompletedOrder(tx, s.storeId, opted));
+    expect(await withTenant(s.tenantId, tx => orderPoints(tx, opted))).toBe(4);
+    expect(await withTenant(s.tenantId, tx => orderPoints(tx, regular))).toBe(0);
+    expect(await withTenant(other.tenantId, tx => orderPoints(tx, opted))).toBe(0);
+    await withTenant(s.tenantId, tx => reverseOrderPoints(tx, s.storeId, opted));
+    await withTenant(s.tenantId, tx => reverseOrderPoints(tx, s.storeId, opted));
+    expect(await withTenant(s.tenantId, tx => orderPoints(tx, opted))).toBe(0);
+    expect(await withTenant(s.tenantId, tx => tx`SELECT kind FROM loyalty_entries WHERE order_id = ${opted}`)).toHaveLength(2);
+  });
+});
 
 describe('taxa por pedido', () => {
   it('preserva o pedido anterior e exclui a comissão dos pedidos novos após o corte', async () => {

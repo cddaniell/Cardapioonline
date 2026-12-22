@@ -40,6 +40,7 @@ export const checkoutSchema = z.object({
     return c;
   }),
   notes: text(280).optional().default(''),
+  loyaltyOptIn: z.literal(true).optional(),
   /** Pagar agora pelo Pix online (Asaas). O CPF vai só para o Asaas; não é guardado no pedido. */
   pixOnline: z.boolean().optional().default(false),
   cpf: z.string().optional().transform(v => (v ?? '').replace(/\D/g, '')),
