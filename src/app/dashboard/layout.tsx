@@ -16,13 +16,21 @@ import { OfflineBar, PwaRegister } from '@/components/pwa/register';
 export const metadata: Metadata = { manifest: '/painel.webmanifest' };
 import { endSupportAction } from '@/app/admin/(painel)/actions';
 
+const groups: Record<string, string> = {
+  'visao-geral': 'Início', pedidos: 'Operação', pdv: 'Operação', caixa: 'Operação', cozinha: 'Operação',
+  mesas: 'Operação', entregas: 'Operação', cardapio: 'Catálogo', estoque: 'Catálogo', compras: 'Catálogo',
+  clientes: 'Relacionamento', whatsapp: 'Relacionamento', marketing: 'Relacionamento',
+  financeiro: 'Gestão', relatorios: 'Gestão', funcionarios: 'Gestão', pagamentos: 'Gestão', cobranca: 'Gestão',
+  configuracoes: 'Administração', integracoes: 'Administração', privacidade: 'Administração',
+};
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, access, memberships } = await requireTenant();
   const brand = await getBrand();
 
   // Só aparecem módulos que o papel do usuário permite. Módulos bloqueados ou de fases futuras ficam desabilitados.
   const items: NavItem[] = MODULES.filter(m => access.permissions.has(m.permission)).map(m => ({
-    href: m.href, label: m.label, icon: m.icon, phase: m.phase,
+    href: m.href, label: m.label, icon: m.icon, phase: m.phase, group: groups[m.key],
     state: m.phase > CURRENT_PHASE ? 'fase' : m.feature && !hasFeature(access.entitlements, m.feature) ? 'bloqueado' : 'ativo',
   }));
 

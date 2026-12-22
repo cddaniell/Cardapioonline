@@ -18,13 +18,19 @@
   --shadow-card: 0 1px 2px rgb(28 25 23 / 0.06), 0 1px 1px rgb(28 25 23 / 0.04);
 }
 
+:root[data-accent="azul"] { --color-brand-50: #eff6ff; --color-brand-100: #dbeafe; --color-brand-500: #2563eb; --color-brand-600: #1d4ed8; --color-brand-700: #1e40af; --color-neon: #60a5fa; }
+:root[data-accent="verde"] { --color-brand-50: #ecfdf5; --color-brand-100: #d1fae5; --color-brand-500: #047857; --color-brand-600: #047857; --color-brand-700: #065f46; --color-neon: #34d399; }
+:root[data-accent="violeta"] { --color-brand-50: #f5f3ff; --color-brand-100: #ede9fe; --color-brand-500: #7c3aed; --color-brand-600: #6d28d9; --color-brand-700: #5b21b6; --color-neon: #a78bfa; }
+:root[data-accent="rosa"] { --color-brand-50: #fdf2f8; --color-brand-100: #fce7f3; --color-brand-500: #be185d; --color-brand-600: #be185d; --color-brand-700: #9d174d; --color-neon: #f472b6; }
+:root[data-accent="ciano"] { --color-brand-50: #ecfeff; --color-brand-100: #cffafe; --color-brand-500: #0e7490; --color-brand-600: #0e7490; --color-brand-700: #155e75; --color-neon: #22d3ee; }
+
 :root { color-scheme: light; }
 .dark { color-scheme: dark; }
 
 body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text-stone-100; }
 
-:focus-visible { outline: 3px solid #9a3412; outline-offset: 3px; }
-.dark :focus-visible { outline-color: #ff9c48; }
+:focus-visible { outline: 3px solid var(--color-brand-700); outline-offset: 3px; }
+.dark :focus-visible { outline-color: var(--color-neon); }
 @media (forced-colors: active) { :focus-visible { outline-color: Highlight; } }
 
 /* Site público: o topo entra suave ao abrir a página; os balões do celular flutuam. */
@@ -50,3 +56,26 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text
 
 /* Link de crédito do mapa precisa ser reconhecível sem depender só da cor (acessibilidade). */
 .leaflet-container .leaflet-control-attribution a { text-decoration: underline !important; }
+
+/* Movimento só onde há resposta a uma interação ou mudança de contexto. */
+.action-motion {
+  transition: transform 160ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, background-color 160ms ease, color 160ms ease;
+}
+.action-motion:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(.97); }
+@media (hover: hover) {
+  .action-motion:hover:not(:disabled):not([aria-disabled="true"]) { transform: translateY(-1px); }
+  .action-motion:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(.97); }
+  .dark .action-primary:hover:not(:disabled) { box-shadow: 0 4px 18px color-mix(in srgb, var(--color-neon) 26%, transparent); }
+}
+.nav-current { box-shadow: inset 3px 0 var(--color-neon); }
+.management-drawer::backdrop { background: rgb(0 0 0 / .52); }
+.auth-surface { background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--color-neon) 13%, transparent), transparent 58%); }
+@keyframes drawer-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .management-drawer[open] { animation: drawer-in 200ms cubic-bezier(.2,.75,.25,1) both; }
+  .auth-card { animation: subir 260ms cubic-bezier(.2,.75,.25,1) both; }
+  .feedback-in { animation: subir 180ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-motion:hover:not(:disabled), .action-motion:active:not(:disabled) { transform: none; }
+}

@@ -85,7 +85,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
   }, [store.categories, term]);
   useEffect(() => {
     const chip = nav.current?.querySelector<HTMLElement>(`[data-cat="${active}"]`);
-    if (chip && nav.current) nav.current.scrollTo({ left: chip.offsetLeft - 16, behavior: 'smooth' });
+    if (chip && nav.current) nav.current.scrollTo({ left: chip.offsetLeft - 16, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }, [active]);
 
   function show(p: PublicProduct) {
@@ -295,7 +295,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur">
         {added && (
-          <p role="status" className="mx-auto mb-2 flex max-w-3xl items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-center font-medium text-white">
+          <p role="status" className="feedback-in mx-auto mb-2 flex max-w-3xl items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-center font-medium text-white">
             <Check className="size-5 shrink-0" aria-hidden />{added}
           </p>
         )}

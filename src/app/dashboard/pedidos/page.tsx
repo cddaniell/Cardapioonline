@@ -34,9 +34,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const tab = 'inline-flex h-11 items-center rounded-lg px-4 font-medium';
 
   const groups = [
-    { title: 'Aguardando pagamento', orders: list.filter(o => o.status === 'aguardando_pagamento') },
     { title: 'Recebidos', orders: list.filter(o => o.status === 'novo') },
-    { title: 'Confirmados e em preparo', orders: list.filter(o => o.status === 'confirmado' || o.status === 'em_preparo') },
+    { title: 'Confirmados', orders: list.filter(o => o.status === 'confirmado') },
+    { title: 'Em preparo', orders: list.filter(o => o.status === 'em_preparo') },
     { title: 'Prontos e em entrega', orders: list.filter(o => o.status === 'pronto' || o.status === 'saiu_entrega' || o.status === 'pronto_retirada') },
   ];
   const remaining = list.filter(o => !groups.some(g => g.orders.some(p => p.id === o.id)));
@@ -69,7 +69,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         </Card>
       )}
 
-      <nav aria-label="Filtro" className="mb-4 flex gap-2">
+      <nav aria-label="Filtro" className="mb-4 flex flex-wrap gap-2">
         <Link href={board ? "/dashboard/pedidos?modo=quadro" : "/dashboard/pedidos"} aria-current={view === 'abertos' ? 'page' : undefined}
           className={cn(tab, view === 'abertos' ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900' : 'ring-1 ring-stone-300 dark:ring-stone-700')}>Em andamento ({open})</Link>
         <Link href="/dashboard/pedidos?ver=finalizados" aria-current={view === 'finalizados' ? 'page' : undefined}

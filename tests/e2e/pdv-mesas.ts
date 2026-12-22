@@ -24,7 +24,7 @@ async function signupWithStore(browser: Browser, label: string) {
   await page.getByLabel('Nome completo').fill(`Pessoa ${label}`);
   await page.getByLabel('E-mail').fill(`${label}-${run}@exemplo.test`);
   await page.getByLabel('Telefone').fill('(11) 98888-7777');
-  await page.getByLabel('WhatsApp').fill('11988887777');
+  await page.getByLabel('WhatsApp', { exact: true }).fill('11988887777');
   await page.getByLabel('Senha', { exact: true }).fill('senha-forte-123');
   await page.getByLabel('Confirme a senha').fill('senha-forte-123');
   await page.getByRole('checkbox').check();
@@ -92,7 +92,7 @@ try {
   const email = `atendente-${run}@exemplo.test`;
   await a.getByLabel('Nome', { exact: true }).fill('Bia Atendente');
   await a.getByLabel('E-mail (usado para entrar)').fill(email);
-  await a.getByLabel('WhatsApp').fill('11966665555');
+  await a.getByLabel('WhatsApp', { exact: true }).fill('11966665555');
   await a.getByLabel('Papel').selectOption('atendente');
   await a.getByLabel(/Senha inicial/).fill('senha-inicial-123');
   await a.getByRole('button', { name: 'Cadastrar acesso' }).click();
