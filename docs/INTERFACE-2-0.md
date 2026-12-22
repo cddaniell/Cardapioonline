@@ -3,7 +3,7 @@
 ## Navegação e temas
 
 - A gestão usa menu flutuante agrupado por área. A versão recolhida mantém a navegação por ícones e nomes acessíveis. No celular, a gaveta é um diálogo, fecha com Escape, mantém o foco dentro enquanto aberta e devolve o foco ao sair.
-- Tema escuro inicial, alternância para claro e seis acentos. Laranja é o padrão. Azul, verde, violeta, rosa e ciano são alternativas. A preferência fica no navegador. A marca e as cores dos cardápios publicados continuam configuráveis por estabelecimento.
+- Tema escuro inicial, alternância para claro e seis acentos. Laranja é o padrão. Azul, verde, violeta, rosa e ciano são alternativas. A preferência fica no navegador. A marca e as cores dos cardápios publicados continuam configuráveis por estabelecimento. As páginas do cliente final (cardápio, finalizar e acompanhar pedido) ficam sempre no tema claro, com as cores da loja.
 - Botões têm reação curta ao pressionar e elevação apenas em dispositivos com hover. A ação primária ganha um brilho discreto no modo escuro. A confirmação de formulário e o item adicionado ao carrinho entram uma vez. Gaveta e login usam opacidade e deslocamento. Redução de movimento remove deslocamentos e efeitos decorativos.
 - A visão geral preserva os indicadores calculados pelo servidor. A landing ilustra os fluxos reais de cardápio, pedidos, cozinha e WhatsApp com arte já pertencente ao projeto.
 

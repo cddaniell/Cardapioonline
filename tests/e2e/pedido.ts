@@ -120,6 +120,15 @@ try {
   const forged = await c.goto(`${BASE}/pedido/${orderId}.${'A'.repeat(32)}`);
   ok(forged?.status() === 404, 'link de acompanhamento com assinatura falsa não abre');
 
+  console.log('Cardápio sempre claro');
+  await c.evaluate(() => localStorage.setItem('tema', 'escuro'));
+  await c.goto(`${BASE}/loja/${store.slug}`);
+  ok(!(await c.evaluate(() => document.documentElement.classList.contains('dark'))), 'cardápio fica claro mesmo com o site no escuro');
+  await c.getByRole('button', { name: /^X-Burguer/ }).click();
+  const sheetBg = await c.getByRole('dialog').evaluate(d => getComputedStyle(d).backgroundColor);
+  ok(sheetBg === 'rgb(255, 255, 255)', `ficha do produto com fundo branco (${sheetBg})`);
+  await c.keyboard.press('Escape');
+
   console.log('Loja pausada não recebe pedido');
   await platform(tx => tx`UPDATE stores SET orders_paused = true WHERE id = ${store.id}`);
   await c.goto(`${BASE}/loja/${store.slug}`);
