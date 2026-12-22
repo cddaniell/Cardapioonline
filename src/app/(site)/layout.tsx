@@ -78,7 +78,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             {!brand.whatsappSuporte && !brand.emailSuporte && <p className="text-stone-600 dark:text-stone-400">Pelo painel, depois de entrar.</p>}
           </div>
         </div>
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-stone-200 px-4 py-6 text-xs text-stone-500 dark:border-stone-800">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-stone-200 px-4 py-6 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-300">
           <p>© {new Date().getFullYear()} {brand.nome}. Todos os direitos reservados.</p>
           <p>Feito no Brasil</p>
         </div>

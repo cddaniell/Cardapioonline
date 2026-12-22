@@ -50,7 +50,7 @@ export function ItemPicker({ store, lines, setLines }: { store: PublicStore; lin
       <div className="space-y-4" data-testid="produtos-pdv">
         {cats.map(c => (
           <section key={c.id}>
-            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">{c.name}</h3>
+            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-300">{c.name}</h3>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
               {c.products.map(p => (
                 <button key={p.id} type="button" onClick={() => pick(p, c)} disabled={!p.available}
@@ -62,12 +62,12 @@ export function ItemPicker({ store, lines, setLines }: { store: PublicStore; lin
             </div>
           </section>
         ))}
-        {cats.length === 0 && <p className="text-sm text-stone-600">Nenhum produto encontrado.</p>}
+        {cats.length === 0 && <p className="text-sm text-stone-600 dark:text-stone-300">Nenhum produto encontrado.</p>}
       </div>
 
       <section aria-label="Itens escolhidos" className="rounded-xl bg-white p-3 ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800">
         <h3 className="font-semibold">Itens ({lines.reduce((n, l) => n + l.quantity, 0)})</h3>
-        {lines.length === 0 ? <p className="mt-1 text-sm text-stone-600">Toque nos produtos para adicionar.</p> : (
+        {lines.length === 0 ? <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">Toque nos produtos para adicionar.</p> : (
           <ul className="mt-2 divide-y divide-stone-200 dark:divide-stone-800" data-testid="itens-escolhidos">
             {lines.map(l => {
               const r = priceSelection(store, l);
@@ -75,8 +75,8 @@ export function ItemPicker({ store, lines, setLines }: { store: PublicStore; lin
                 <li key={l.key} className="flex items-center gap-2 py-2">
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{r.ok ? `${r.value.name}${r.value.sizeName ? ` (${r.value.sizeName})` : ''}` : r.error}</p>
-                    {r.ok && r.value.options.length > 0 && <p className="text-sm text-stone-600">+ {r.value.options.map(o => o.optionName).join(', ')}</p>}
-                    {l.notes && <p className="text-sm text-stone-600">Obs.: {l.notes}</p>}
+                    {r.ok && r.value.options.length > 0 && <p className="text-sm text-stone-600 dark:text-stone-300">+ {r.value.options.map(o => o.optionName).join(', ')}</p>}
+                    {l.notes && <p className="text-sm text-stone-600 dark:text-stone-300">Obs.: {l.notes}</p>}
                   </div>
                   <div className="flex items-center rounded-lg ring-1 ring-stone-300 dark:ring-stone-700">
                     <button type="button" aria-label="Diminuir" onClick={() => setLines(l.quantity > 1 ? lines.map(x => x === l ? { ...x, quantity: x.quantity - 1 } : x) : lines.filter(x => x !== l))} className="grid size-10 place-items-center"><Minus className="size-4" aria-hidden /></button>

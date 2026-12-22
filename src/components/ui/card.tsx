@@ -41,7 +41,7 @@ export function Stat({ label, value, hint }: { label: string; value: React.React
     <Card>
       <p className="text-sm text-stone-600 dark:text-stone-400">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-stone-500 dark:text-stone-300">{hint}</p>}
     </Card>
   );
 }

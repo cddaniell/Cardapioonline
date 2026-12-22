@@ -27,7 +27,7 @@ export function StoreImageForm({ which, url }: { which: 'logo' | 'capa'; url: st
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {shown ? <img src={shown} alt={`${label} atual`} className="size-full object-cover" /> : <ImagePlus className="size-8" aria-hidden />}
       </div>
-      <p className="text-sm text-stone-500">{which === 'logo' ? 'Quadrado, de preferência 512×512. JPG, PNG ou WebP até 8 MB.' : 'Faixa larga, de preferência 1600×600. JPG, PNG ou WebP até 8 MB.'}</p>
+      <p className="text-sm text-stone-500 dark:text-stone-300">{which === 'logo' ? 'Quadrado, de preferência 512×512. JPG, PNG ou WebP até 8 MB.' : 'Faixa larga, de preferência 1600×600. JPG, PNG ou WebP até 8 MB.'}</p>
       <label className="block">
         <span className="sr-only">Escolher {label.toLowerCase()}</span>
         <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={e => { const f = e.target.files?.[0]; setPreview(f ? URL.createObjectURL(f) : null); }}
@@ -95,10 +95,10 @@ export function HoursEditor({ timezone, weekly }: { timezone: string; weekly: We
                 {list.map((s, i) => (
                   <div key={s.key} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 sm:max-w-md">
                     <TimeSelect label={`${name}: abre (turno ${i + 1})`} value={s.opens} onChange={v => set(s.key, { opens: v })} />
-                    <span className="text-sm text-stone-500">até</span>
+                    <span className="text-sm text-stone-500 dark:text-stone-300">até</span>
                     <TimeSelect label={`${name}: fecha (turno ${i + 1})`} value={s.closes} onChange={v => set(s.key, { closes: v })} />
                     <button type="button" onClick={() => setShifts(shifts.filter(x => x.key !== s.key))} aria-label={`Remover turno ${i + 1} de ${name}`} className={iconBtn}><Trash2 className="size-4" aria-hidden /></button>
-                    {s.closes && s.opens && s.closes <= s.opens && <span className="col-start-3 -mt-1 text-xs text-stone-500">{s.closes === s.opens ? 'aberto 24 horas' : 'do dia seguinte'}</span>}
+                    {s.closes && s.opens && s.closes <= s.opens && <span className="col-start-3 -mt-1 text-xs text-stone-500 dark:text-stone-300">{s.closes === s.opens ? 'aberto 24 horas' : 'do dia seguinte'}</span>}
                   </div>
                 ))}
                 {list.length < 4 && (
@@ -143,7 +143,7 @@ export function SpecialDayForm() {
       {!closed && (
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:max-w-sm">
           <TimeSelect name="opens" label="Abre" defaultValue="10:00" />
-          <span className="text-sm text-stone-500">até</span>
+          <span className="text-sm text-stone-500 dark:text-stone-300">até</span>
           <TimeSelect name="closes" label="Fecha" defaultValue="15:00" />
         </div>
       )}

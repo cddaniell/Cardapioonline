@@ -18,7 +18,7 @@ export function Field({ label, name, state, hint, className, defaultValue, ...pr
         aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
         className={cn(inputClass, error && 'ring-red-500')} {...props} />
       {error ? <p id={`${id}-err`} className="mt-1 text-sm text-red-600 dark:text-red-400">{error}</p>
-        : hint ? <p id={`${id}-hint`} className="mt-1 text-sm text-stone-500">{hint}</p> : null}
+        : hint ? <p id={`${id}-hint`} className="mt-1 text-sm text-stone-500 dark:text-stone-300">{hint}</p> : null}
     </div>
   );
 }

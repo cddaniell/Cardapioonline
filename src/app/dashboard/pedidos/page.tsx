@@ -64,7 +64,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <Card className="mb-6">
           <h2 className="font-semibold">Mais vendidos hoje</h2>
           <ol className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm" data-testid="mais-vendidos">
-            {summary.top.map((t, i) => <li key={t.name}><span className="text-stone-500">{i + 1}.</span> {t.name} <strong>({t.qty})</strong></li>)}
+            {summary.top.map((t, i) => <li key={t.name}><span className="text-stone-500 dark:text-stone-300">{i + 1}.</span> {t.name} <strong>({t.qty})</strong></li>)}
           </ol>
         </Card>
       )}
@@ -88,7 +88,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <div className={board ? "grid gap-4 md:grid-cols-2 2xl:grid-cols-4" : ""} data-testid="lista-pedidos">
           {(board ? groups : [{ title: "", orders: list }]).map(group => <section key={group.title} aria-label={group.title || "Pedidos"} className={board ? "min-w-0 rounded-xl border border-stone-200 bg-stone-100/60 p-3 dark:border-stone-800 dark:bg-[#17181c]" : ""}>
           {board && <h2 className="mb-3 flex items-center justify-between gap-2 text-sm font-semibold">{group.title}<span className="rounded-full bg-stone-200 px-2 py-1 dark:bg-stone-800">{group.orders.length}</span></h2>}
-          {board && !group.orders.length && <p className="py-4 text-center text-sm text-stone-500">Nenhum pedido</p>}
+          {board && !group.orders.length && <p className="py-4 text-center text-sm text-stone-500 dark:text-stone-300">Nenhum pedido</p>}
           <ul className={board ? "grid gap-3" : "grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"}>
           {group.orders.map(o => {
             const stale = isStale(o.status, o.createdAt, now);

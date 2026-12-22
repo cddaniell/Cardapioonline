@@ -100,7 +100,7 @@ export default async function Home() {
       {/* Como funciona */}
       <section id="como-funciona" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-24">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Como funciona</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600 dark:text-neon">Como funciona</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">Do cadastro ao primeiro pedido, em três passos</h2>
         </div>
         <ol className="relative mt-14 grid gap-6 md:grid-cols-3">
@@ -108,9 +108,9 @@ export default async function Home() {
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative text-center">
               <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-white shadow-md ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800">
-                <s.icon className="size-6 text-brand-600" aria-hidden />
+                <s.icon className="size-6 text-brand-600 dark:text-neon" aria-hidden />
               </div>
-              <p className="mt-4 text-xs font-semibold text-stone-500">PASSO {i + 1}</p>
+              <p className="mt-4 text-xs font-semibold text-stone-500 dark:text-stone-300">PASSO {i + 1}</p>
               <h3 className="mt-1 text-lg font-semibold">{s.title}</h3>
               <p className="mx-auto mt-2 max-w-xs text-sm text-stone-600 dark:text-stone-400">{s.text}</p>
             </li>
@@ -122,7 +122,7 @@ export default async function Home() {
       <section className="border-y border-stone-200 bg-stone-50 py-24 dark:border-stone-800 dark:bg-stone-900/40">
         <div className="mx-auto max-w-6xl px-4">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Recursos</p>
+            <p className="text-sm font-semibold uppercase tracking-widest text-brand-600 dark:text-neon">Recursos</p>
             <h2 className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">Tudo o que o seu estabelecimento precisa</h2>
           </div>
           <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -155,7 +155,7 @@ export default async function Home() {
       {/* Por que */}
       <section className="mx-auto max-w-6xl px-4 py-24">
         <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Seu próprio canal</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600 dark:text-neon">Seu próprio canal</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Por que vender pelo seu próprio link</h2>
         </div>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
@@ -165,7 +165,7 @@ export default async function Home() {
             const I = Icon as typeof Wallet;
             return (
               <div key={t as string} className="border-l-2 border-brand-500 pl-5">
-                <I className="size-5 text-brand-600" aria-hidden />
+                <I className="size-5 text-brand-600 dark:text-neon" aria-hidden />
                 <h3 className="mt-3 font-semibold">{t as string}</h3>
                 <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{d as string}</p>
               </div>
@@ -182,7 +182,7 @@ export default async function Home() {
             {FAQ.map(([q, a]) => (
               <details key={q} className="group rounded-2xl bg-stone-50 px-5 ring-1 ring-stone-200 transition-colors open:bg-white open:shadow-sm dark:bg-stone-900/60 dark:ring-stone-800 dark:open:bg-stone-900">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium marker:hidden">
-                  {q}<ChevronDown className="size-5 shrink-0 text-stone-500 transition-transform group-open:rotate-180" aria-hidden />
+                  {q}<ChevronDown className="size-5 shrink-0 text-stone-500 transition-transform group-open:rotate-180 dark:text-stone-300" aria-hidden />
                 </summary>
                 <p className="pb-5 text-stone-600 dark:text-stone-400">{a}</p>
               </details>
