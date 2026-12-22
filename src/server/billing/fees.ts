@@ -24,6 +24,9 @@ export async function freezeOrderFee(tx: Tx, o: FreezeInput) {
   const [exists] = await tx`SELECT id, fee_cents FROM order_platform_fees WHERE order_id = ${o.orderId}`;
   if (exists) return { feeCents: Number(exists.fee_cents), created: false };
 
+  const [order] = await tx`SELECT commission_enabled FROM orders WHERE id = ${o.orderId} AND store_id = ${o.storeId}`;
+  if (!order?.commission_enabled) return null;
+
   const month = monthOf(o.now, o.timezone);
   const billing = await tenantBilling(tx, o.tenantId);
   const exempt = !billing.profile ? 'sem_taxa' : !feeApplies(billing.status, billing.trialEndsAt, o.now) ? (billing.status === 'cortesia' ? 'cortesia' : 'teste') : null;

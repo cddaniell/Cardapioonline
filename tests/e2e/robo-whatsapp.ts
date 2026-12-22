@@ -104,6 +104,22 @@ try {
   ok(!(await list.getByText('Pediu atendente').count()), 'devolvido ao robô: selo e aviso somem');
   await post({ text: 'oi de novo' });
   ok(fake.sent.at(-1)!.type === 'interactive', 'robô volta a responder o cliente');
+  console.log('Caixa de atendimento');
+  await a.getByRole('link', { name: 'Abrir atendimento', exact: true }).click();
+  await a.waitForURL('**/dashboard/atendimento');
+  await a.getByLabel('Nome ou número').fill('Maria');
+  await a.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await a.getByRole('link', { name: /Maria Cliente/ }).click();
+  ok(await seen(a.getByRole('heading', { name: 'Maria Cliente', exact: true })), 'histórico filtrado abre pelo nome');
+  ok(await seen(a.locator('ol').getByText('oi de novo', { exact: true })), 'mensagem recebida aparece no histórico');
+  await a.getByRole('button', { name: 'Assumir conversa' }).click();
+  const release = a.getByRole('button', { name: 'Devolver ao robô' });
+  await release.waitFor();
+  const before = fake.sent.length;
+  await post({ text: 'ainda preciso de ajuda' });
+  ok(fake.sent.length === before, 'robô fica quieto durante o atendimento manual');
+  await release.click();
+  await a.getByRole('button', { name: 'Assumir conversa' }).waitFor();
   console.log('Robô do WhatsApp OK');
 } finally {
   await browser.close();

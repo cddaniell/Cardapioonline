@@ -53,7 +53,7 @@ export function StoreSettingsForm({ store }: { store: StoreRow }) {
             <input type="color" name="secondaryColor" defaultValue={store.secondary_color} className="h-11 w-14 cursor-pointer rounded-lg" /> Cor secundária
           </label>
         </div>
-        <p className="text-sm text-stone-500">Pode escolher qualquer cor: o cardápio ajusta o texto para continuar fácil de ler.</p>
+        <p className="text-sm text-stone-500 dark:text-stone-300">Pode escolher qualquer cor: o cardápio ajusta o texto para continuar fácil de ler.</p>
       </section>
       <SubmitButton pendingText="Salvando…">Salvar alterações</SubmitButton>
     </form>

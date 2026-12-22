@@ -57,7 +57,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {tips.map(t => (
               <li key={t.id} className="rounded-lg bg-white p-3 text-sm ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-700">
-                <p className="flex items-center gap-1.5 font-semibold">{t.tone === 'aviso' ? <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-hidden /> : <Lightbulb className="size-4 shrink-0 text-brand-600" aria-hidden />}{t.title}</p>
+                <p className="flex items-center gap-1.5 font-semibold">{t.tone === 'aviso' ? <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-hidden /> : <Lightbulb className="size-4 shrink-0 text-brand-600 dark:text-neon" aria-hidden />}{t.title}</p>
                 <p className="mt-1 text-stone-600 dark:text-stone-300">{t.text}</p>
                 {t.href && <Link href={t.href} className="mt-1 inline-block font-medium text-brand-700 underline dark:text-brand-200">{t.cta}</Link>}
               </li>
@@ -93,7 +93,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                   )}
                 </div>
                 {items.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-stone-300 p-4 text-sm text-stone-500 dark:border-stone-700">Nenhum produto nesta categoria.{edit && <> <Link href={`/dashboard/cardapio/produto/novo?categoria=${c.id}`} className="font-medium text-brand-700 underline dark:text-brand-200">Adicionar produto</Link>{c.kind === 'normal' && <> ou <Link href={`/dashboard/cardapio/combo/novo?categoria=${c.id}`} className="font-medium text-brand-700 underline dark:text-brand-200">montar combo</Link></>}</>}</p>
+                  <p className="rounded-xl border border-dashed border-stone-300 p-4 text-sm text-stone-500 dark:border-stone-700 dark:text-stone-300">Nenhum produto nesta categoria.{edit && <> <Link href={`/dashboard/cardapio/produto/novo?categoria=${c.id}`} className="font-medium text-brand-700 underline dark:text-brand-200">Adicionar produto</Link>{c.kind === 'normal' && <> ou <Link href={`/dashboard/cardapio/combo/novo?categoria=${c.id}`} className="font-medium text-brand-700 underline dark:text-brand-200">montar combo</Link></>}</>}</p>
                 ) : (
                   <ul className="divide-y divide-stone-100 overflow-hidden rounded-xl border border-stone-200 bg-white dark:divide-stone-800 dark:border-stone-800 dark:bg-stone-900">
                     {items.map((p, pi) => (
@@ -103,7 +103,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className={cn('font-medium', !p.is_available && 'text-stone-500')}>{p.is_featured && <Star className="mr-1 inline size-4 fill-amber-400 text-amber-500" aria-label="Destaque" />}{p.name}{p.kind === 'combo' && <Badge tone="warning" className="ml-2">Combo</Badge>}{p.compare_at_cents && <Badge tone="success" className="ml-2">Promoção</Badge>}</p>
-                          <p className="text-sm tabular-nums text-stone-600 dark:text-stone-400">{p.compare_at_cents && <s className="mr-1 text-stone-500">{formatCents(p.compare_at_cents)}</s>}{priceLabel(p)}{p.sizes.length > 1 && ` · ${p.sizes.length} tamanhos`}{p.kind === 'combo' ? ` · ${p.group_ids.length} etapa(s)` : p.group_ids.length > 0 && ` · ${p.group_ids.length} grupo(s) de adicionais`}</p>
+                          <p className="text-sm tabular-nums text-stone-600 dark:text-stone-400">{p.compare_at_cents && <s className="mr-1 text-stone-500 dark:text-stone-300">{formatCents(p.compare_at_cents)}</s>}{priceLabel(p)}{p.sizes.length > 1 && ` · ${p.sizes.length} tamanhos`}{p.kind === 'combo' ? ` · ${p.group_ids.length} etapa(s)` : p.group_ids.length > 0 && ` · ${p.group_ids.length} grupo(s) de adicionais`}</p>
                         </div>
                         {edit && !archived && <AvailabilityToggle id={p.id} available={p.is_available} />}
                         {edit && (

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { handleWebhook, verifyWebhook } from '@/server/whatsapp/service';
 import { recordError } from '@/server/monitoring';
 
@@ -18,7 +18,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ hookId:
   const raw = await req.text();
   if (raw.length > 300_000) return NextResponse.json({ ok: false }, { status: 413 });
   try {
-    const r = await handleWebhook(hookId, req.headers.get('x-hub-signature-256'), raw);
+    const defer = process.env.WHATSAPP_OUTBOX_DEFER === '1'
+      ? (deliver: () => Promise<void>) => after(async () => {
+          try {
+            await deliver();
+          } catch (err) {
+            await recordError(err, { source: 'tarefa', route: '/whatsapp/fila' });
+          }
+        })
+      : undefined;
+    const r = await handleWebhook(hookId, req.headers.get('x-hub-signature-256'), raw, new Date(), defer);
     return NextResponse.json({ ok: r.status === 200, result: r.result }, { status: r.status });
   } catch (err) {
     await recordError(err, { source: 'requisicao', route: '/api/whatsapp' });

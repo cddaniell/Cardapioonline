@@ -7,7 +7,7 @@ import { PIX_MINUTES } from '@/lib/cpf';
 import type { PublicStore } from '@/server/storefront/service';
 import { formatCents, parseMoney } from '@/lib/money';
 import { priceCart, priceSelection } from '@/lib/cart';
-import { placeOrderAction } from '../actions';
+import { placeOrderAction, quoteCouponAction } from '../actions';
 import { loadCustomer, saveCustomer, useCart } from '../cart';
 import { MapPicker, type LatLng } from '@/components/map-picker';
 import { findZone } from '@/lib/zones';
@@ -20,11 +20,17 @@ type Status = { kind: 'aberta' | 'fechada' | 'pausada'; title: string; detail: s
 const input = 'mt-1 block h-14 w-full rounded-xl border-0 px-4 text-[17px] ring-1 ring-stone-300 focus:ring-2 focus:ring-[var(--loja-destaque)]';
 const radio = 'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-4 ring-1 ring-stone-300 has-[:checked]:ring-2 has-[:checked]:ring-[var(--loja-destaque)] has-[:checked]:bg-stone-50';
 
-export function Checkout({ store, colors, status }: { store: PublicStore; colors: { primary: string; onPrimary: string; accent: string }; status: Status }) {
+export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailable, couponsAvailable }: { store: PublicStore; colors: { primary: string; onPrimary: string; accent: string }; status: Status; loyaltyUnit: number | null; marketingAvailable: boolean; couponsAvailable: boolean }) {
   const router = useRouter();
   const cart = useCart(store.slug);
   const [key, setKey] = useState('');
   const [pending, start] = useTransition();
+  const [loyalty, setLoyalty] = useState(false);
+  const [marketing, setMarketing] = useState(false);
+  const [coupon, setCoupon] = useState('');
+  const [couponError, setCouponError] = useState('');
+  const [quoted, setQuoted] = useState<{ code: string; discount: number; subtotal: number } | null>(null);
+  const [checkingCoupon, checkCoupon] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const errRef = useRef<HTMLParagraphElement>(null);
@@ -44,9 +50,20 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
   const subtotal = cart.lines.reduce((n, l) => { const r = priceSelection(store, l); return n + (r.ok ? r.value.lineCents : 0); }, 0);
   const area = store.areas.find(a => a.id === areaId);
   const fee = f.fulfillment === 'entrega' ? area?.feeCents ?? 0 : 0;
-  const total = subtotal + fee;
+  const applied = quoted?.subtotal === subtotal && quoted.code === coupon.trim().toUpperCase() ? quoted : null;
+  const total = subtotal + fee - (applied?.discount ?? 0);
   const canOrder = !status || status.kind === 'aberta';
   const payNow = store.pixOnline && f.payment === 'pix' && f.pixNow;
+
+  function applyCoupon() {
+    setCouponError('');
+    setQuoted(null);
+    checkCoupon(async () => {
+      const result = await quoteCouponAction(store.slug, coupon, subtotal);
+      if (result.ok) setQuoted({ ...result, subtotal });
+      else setCouponError(result.error);
+    });
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,14 +71,18 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
     if (byMap && f.fulfillment === 'entrega' && !location) { setError('Marque no mapa onde entregar: a taxa depende do local.'); return; }
     if (byMap && f.fulfillment === 'entrega' && !zone) { setError('Este endereço está fora da área de entrega da loja. Confira o ponto no mapa ou escolha retirar.'); return; }
     if (!totals.ok) { setError(totals.error); return; }
+    if (coupon.trim() && !applied) { setError('Confira o cupom ou remova o código antes de enviar.'); return; }
     start(async () => {
       const r = await placeOrderAction(store.slug, {
-        idempotencyKey: key, expectedTotalCents: totals.value.totalCents,
+        idempotencyKey: key, expectedTotalCents: totals.value.totalCents - (applied?.discount ?? 0),
+        coupon: applied?.code,
         items: cart.lines.map(({ key: _k, ...sel }) => ({ ...sel, notes: sel.notes ?? '' })),
         name: f.name, phone: f.phone.replace(/\D/g, ''), fulfillment: f.fulfillment, areaId: f.fulfillment === 'entrega' ? areaId || null : null,
         street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference,
         location: f.fulfillment === 'entrega' ? location : null,
         payment: f.payment, changeFor: f.payment === 'dinheiro' && f.needChange ? f.changeFor : '', notes: f.notes,
+        marketingOptIn: marketingAvailable && marketing ? true : undefined,
+        loyaltyOptIn: loyalty && loyaltyUnit ? true : undefined,
         pixOnline: payNow, cpf: payNow ? f.cpf.replace(/\D/g, '') : '',
       });
       if (r.ok) {
@@ -71,7 +92,7 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
         return;
       }
       setError(r.error); setFields(r.fields ?? {});
-      if (r.refresh) router.refresh();
+      if (r.refresh) { setQuoted(null); router.refresh(); }
       requestAnimationFrame(() => errRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     });
   }
@@ -198,9 +219,29 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
           <label className="block pt-2 font-medium">Observações do pedido (opcional)<textarea value={f.notes} onChange={e => set('notes', e.target.value)} maxLength={280} rows={2} className="mt-1 block w-full rounded-xl border-0 px-4 py-3 ring-1 ring-stone-300" /></label>
         </section>
 
+        {loyaltyUnit && <label className="flex items-start gap-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+          <input type="checkbox" className="mt-1 size-5 accent-[var(--loja-destaque)]" checked={loyalty} onChange={e => setLoyalty(e.target.checked)} />
+          <span>Quero registrar pontos nesta compra.<span className="block text-sm text-stone-600">1 ponto a cada {formatCents(loyaltyUnit)} em produtos, depois da conclusão do pedido.</span></span>
+        </label>}
+        {marketingAvailable && <label className="flex items-start gap-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+          <input type="checkbox" className="mt-1 size-5 accent-[var(--loja-destaque)]" checked={marketing} onChange={event => setMarketing(event.target.checked)} />
+          <span>Quero solicitar ofertas desta loja pelo WhatsApp.<span className="block text-sm text-stone-600">Você confirma pelo seu WhatsApp depois de enviar o pedido.</span></span>
+        </label>}
+        {couponsAvailable && <section className="rounded-2xl bg-white p-4 ring-1 ring-stone-200" aria-label="Cupom">
+          <label className="block font-medium">Cupom de desconto
+            <input className={input} value={coupon} onChange={event => { setCoupon(event.target.value); setCouponError(''); }} maxLength={24} autoComplete="off" />
+          </label>
+          <button type="button" className="action-motion mt-2 min-h-11 font-semibold underline" onClick={applyCoupon} disabled={!coupon.trim() || checkingCoupon}>
+            {checkingCoupon ? 'Conferindo…' : 'Aplicar cupom'}
+          </button>
+          {couponError && <p role="alert" className="text-sm text-red-700">{couponError}</p>}
+          {applied && <p role="status" className="feedback-in text-sm text-emerald-800">Cupom aplicado.</p>}
+          {quoted && !applied && <p className="text-sm text-stone-600">Confira o cupom novamente após alterar a compra.</p>}
+        </section>}
         <section aria-label="Resumo" className="space-y-1 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
           <p className="flex justify-between"><span>Produtos</span><span>{formatCents(subtotal)}</span></p>
           {f.fulfillment === 'entrega' && <p className="flex justify-between"><span>Entrega{area ? ` (${area.name})` : ''}</span><span>{area ? (fee ? formatCents(fee) : 'grátis') : '—'}</span></p>}
+          {applied && <p className="flex justify-between text-emerald-800"><span>Desconto</span><span>− {formatCents(applied.discount)}</span></p>}
           <p className="flex justify-between pt-1 text-xl font-bold"><span>Total</span><span data-testid="total">{formatCents(total)}</span></p>
           <p className="pt-2 text-sm text-stone-500">Confira tudo antes de enviar. O pedido chega na hora para a loja e você acompanha cada etapa na próxima tela.</p>
         </section>
@@ -209,7 +250,7 @@ export function Checkout({ store, colors, status }: { store: PublicStore; colors
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto max-w-xl space-y-2">
           {error && <p ref={errRef} role="alert" className="rounded-xl bg-red-50 px-4 py-2 font-medium text-red-800">{error}</p>}
-          <button type="button" onClick={e => submit(e as unknown as React.FormEvent)} disabled={pending || !key || !canOrder}
+          <button type="button" onClick={e => submit(e as unknown as React.FormEvent)} disabled={pending || checkingCoupon || !key || !canOrder}
             style={{ background: colors.primary, color: colors.onPrimary }} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-semibold disabled:opacity-60">
             {pending ? (payNow ? 'Gerando o Pix…' : 'Enviando…') : `${payNow ? 'Pagar com Pix' : 'Enviar pedido'} · ${formatCents(total)}`}
           </button>

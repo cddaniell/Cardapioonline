@@ -1,8 +1,11 @@
+import { MarketingOptOut } from './marketing';
+import { marketingRequestForOrder } from '@/server/marketing/service';
 import type { Metadata } from 'next';
 import { publicOrigin } from '@/server/origin';
 import { notFound } from 'next/navigation';
 import { Check, MessageCircle } from 'lucide-react';
 import { withPlatform } from '@/server/db';
+import { orderPoints } from '@/server/loyalty/service';
 import { loadTrackedOrder } from '@/server/orders/checkout';
 import { verifyTrackingToken } from '@/server/orders/token';
 import { formatCents } from '@/lib/money';
@@ -30,6 +33,8 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
     [o, pix] = await withPlatform(async tx => [await loadTrackedOrder(tx, orderId), await orderPix(tx, orderId)] as const);
     if (!o) notFound();
   }
+  const points = o.status === 'concluido' ? await withPlatform(tx => orderPoints(tx, orderId)) : 0;
+  const marketing = await withPlatform(tx => marketingRequestForOrder(tx, orderId));
   const waiting = o.status === 'aguardando_pagamento';
   const isNew = (await searchParams).novo === '1';
   const trackUrl = `${await publicOrigin()}/pedido/${token}`;
@@ -63,6 +68,13 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
         <h1 className="text-2xl font-bold">Pedido #{o.number} · {o.store.name}</h1>
       )}
 
+      {marketing && (marketing.pending || marketing.consent) && (
+        <section className="rounded-xl bg-white p-4 text-sm ring-1 ring-stone-200">
+          {marketing.pending && marketing.destination && <a className="block font-medium underline" href={whatsappLink(marketing.destination, 'ACEITO OFERTAS')}>Confirmar ofertas pelo WhatsApp</a>}
+          <MarketingOptOut token={token} />
+        </section>
+      )}
+      {points > 0 && <p className="feedback-in rounded-xl bg-emerald-50 px-4 py-3 font-medium text-emerald-900">{points} {points === 1 ? 'ponto registrado' : 'pontos registrados'} nesta compra.</p>}
       <section aria-labelledby="h-andamento" className="rounded-2xl bg-white p-5 ring-1 ring-stone-200">
         <h2 id="h-andamento" className="text-lg font-bold">Andamento</h2>
         {waiting ? (

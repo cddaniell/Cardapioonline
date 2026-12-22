@@ -1,3 +1,4 @@
+import { reverseOrderPoints } from '@/server/loyalty/service';
 import 'server-only';
 import { syncOrderStock } from '@/server/stock/service';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -175,6 +176,8 @@ export async function applyRemote(tx: Tx, p: PayRow, remote: AsaasPayment) {
     return { changed: true, refundNeeded: p.order_status === 'cancelado' };
   }
   if (REFUNDED_STATUSES.includes(remote.status) && p.status === 'pago') {
+    await tx`SELECT id FROM orders WHERE id = ${p.order_id} AND store_id = ${p.store_id} FOR UPDATE`;
+    await reverseOrderPoints(tx, p.store_id, p.order_id);
     await tx`UPDATE order_payments SET status = 'estornado', refunded_at = coalesce(refunded_at, now()) WHERE id = ${p.id}`;
     await audit(tx, { tenantId: p.tenant_id, action: 'pagamento.pix_devolvido', targetType: 'order', targetId: p.order_id, metadata: { numero: p.order_number } });
     return { changed: true, refundNeeded: false };

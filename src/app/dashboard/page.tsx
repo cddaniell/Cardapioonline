@@ -63,6 +63,23 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
         </Link>
       )}
 
+      {sales && (
+            <Card className="mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">Vendas de hoje</h2>
+                <a href="/dashboard/pedidos" className="text-sm font-medium text-brand-700 underline dark:text-brand-100">Abrir pedidos</a>
+              </div>
+              {sales.parados > 0 && <p role="alert" className="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-900">{sales.parados} {sales.parados === 1 ? 'pedido esperando' : 'pedidos esperando'} confirmação há mais de {STALE_MINUTES} minutos.</p>}
+              <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="vendas-hoje">
+                <div className="min-w-0 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-[#17181c]"><dt className="text-sm text-stone-600 dark:text-stone-400">Pedidos</dt><dd className="break-words text-xl font-bold tabular-nums sm:text-2xl">{sales.orders}</dd></div>
+                <div className="min-w-0 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-[#17181c]"><dt className="text-sm text-stone-600 dark:text-stone-400">Vendido</dt><dd className="break-words text-xl font-bold tabular-nums sm:text-2xl">{formatCents(sales.totalCents)}</dd></div>
+                <div className="min-w-0 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-[#17181c]"><dt className="text-sm text-stone-600 dark:text-stone-400">Ticket médio</dt><dd className="break-words text-xl font-bold tabular-nums sm:text-2xl">{sales.orders ? formatCents(sales.averageCents) : '—'}</dd></div>
+                <div className="min-w-0 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-[#17181c]"><dt className="text-sm text-stone-600 dark:text-stone-400">Novos agora</dt><dd className="break-words text-xl font-bold tabular-nums sm:text-2xl">{sales.novos}</dd></div>
+              </dl>
+              {sales.ultimo === 0 && <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">Ainda não chegou nenhum pedido. Compartilhe o link do cardápio com seus clientes.</p>}
+            </Card>
+          )}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {await Promise.all(stores.map(async s => {
@@ -87,22 +104,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
             );
           }))}
 
-          {sales && (
-            <Card>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold">Vendas de hoje</h2>
-                <a href="/dashboard/pedidos" className="text-sm font-medium text-brand-700 underline dark:text-brand-100">Abrir pedidos</a>
-              </div>
-              {sales.parados > 0 && <p role="alert" className="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-900">{sales.parados} {sales.parados === 1 ? 'pedido esperando' : 'pedidos esperando'} confirmação há mais de {STALE_MINUTES} minutos.</p>}
-              <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="vendas-hoje">
-                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Pedidos</dt><dd className="text-2xl font-semibold tabular-nums">{sales.orders}</dd></div>
-                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Vendido</dt><dd className="text-2xl font-semibold tabular-nums">{formatCents(sales.totalCents)}</dd></div>
-                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Ticket médio</dt><dd className="text-2xl font-semibold tabular-nums">{sales.orders ? formatCents(sales.averageCents) : '—'}</dd></div>
-                <div><dt className="text-sm text-stone-600 dark:text-stone-400">Novos agora</dt><dd className="text-2xl font-semibold tabular-nums">{sales.novos}</dd></div>
-              </dl>
-              {sales.ultimo === 0 && <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">Ainda não chegou nenhum pedido. Compartilhe o link do cardápio com seus clientes.</p>}
-            </Card>
-          )}
+
         </div>
 
         <div className="space-y-6">
@@ -162,7 +164,7 @@ function Step({ done, label, href }: { done: boolean; label: string; href?: stri
   return (
     <li className="flex items-center gap-2">
       <span aria-hidden className={`grid size-5 place-items-center rounded-full text-xs ${done ? 'bg-emerald-600 text-white' : 'ring-1 ring-stone-300 dark:ring-stone-700'}`}>{done ? '✓' : ''}</span>
-      {href && !done ? <a href={href} className="text-brand-700 underline dark:text-brand-100">{label}</a> : <span className={done ? 'text-stone-500 line-through' : ''}>{label}</span>}
+      {href && !done ? <a href={href} className="text-brand-700 underline dark:text-brand-100">{label}</a> : <span className={done ? 'text-stone-500 line-through dark:text-stone-300' : ''}>{label}</span>}
       <span className="sr-only">{done ? '(concluído)' : '(pendente)'}</span>
     </li>
   );

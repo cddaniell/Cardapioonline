@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { AlertTriangle, Lightbulb, MessageCircle, Sparkles } from 'lucide-react';
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/card';
 import { requireTenant } from '@/server/auth/next';
@@ -61,6 +62,8 @@ export default async function WhatsappPage() {
                     <b>{acc.displayPhone}</b>{acc.verifiedName ? ` · ${acc.verifiedName}` : ''}
                     {acc.lastMessageAt && <span className="text-stone-500"> · última resposta {when(acc.lastMessageAt)}</span>}
                   </p>
+                  {acc.outboxPending > 0 && <p className="text-sm">Respostas na fila: {acc.outboxPending}</p>}
+                  {acc.outboxAttention > 0 && <p className="text-sm">Respostas com falha ou sem confirmação nas últimas 24 horas: {acc.outboxAttention}. Confira a conversa no WhatsApp.</p>}
                   {acc.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200 dark:bg-red-950/30 dark:text-red-200 dark:ring-red-900">Última falha ao responder: {acc.lastError}</p>}
                   <div className="space-y-3 rounded-xl bg-stone-50 p-4 dark:bg-stone-800/50">
                     <p className="text-sm font-medium">Último passo, na Meta: WhatsApp → Configuração → Webhook → Editar. Cole os dois campos abaixo, salve e, em &quot;Campos do webhook&quot;, assine <b>messages</b>.</p>
@@ -104,7 +107,10 @@ export default async function WhatsappPage() {
           )}
 
           <Card className="p-0">
-            <h2 className="border-b border-stone-200 px-5 py-4 font-semibold dark:border-stone-800">Conversas recentes</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-5 py-4 dark:border-stone-800">
+              <h2 className="font-semibold">Conversas recentes</h2>
+              <Link href="/dashboard/atendimento" className="text-sm font-medium underline">Abrir atendimento</Link>
+            </div>
             {convs.length === 0 ? (
               <p className="px-5 py-6 text-sm text-stone-600 dark:text-stone-400">Nenhuma conversa ainda. Quando um cliente mandar mensagem para o número da loja, ela aparece aqui.</p>
             ) : (

@@ -1,28 +1,6 @@
-// Aplica migrations versionadas de db/migrations em ordem, cada uma em sua transação.
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import postgres from 'postgres';
+import { migrate } from '../src/server/migrations';
 
-export async function migrate(url: string, log = console.log, dir = join(import.meta.dirname, '..', 'db', 'migrations')) {
-  const sql = postgres(url, { max: 1, onnotice: () => {} });
-  try {
-    await sql`SELECT pg_advisory_lock(727001)`;
-    await sql`CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`;
-    const done = new Set((await sql`SELECT name FROM schema_migrations`).map(r => r.name as string));
-    for (const file of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
-      if (done.has(file)) continue;
-      await sql.begin(async tx => {
-        await tx`SELECT set_config('app.scope', 'platform', true)`;
-        await tx.unsafe(readFileSync(join(dir, file), 'utf8'));
-        await tx`INSERT INTO schema_migrations(name) VALUES (${file})`;
-      });
-      log(`migration aplicada: ${file}`);
-    }
-  } finally {
-    await sql`SELECT pg_advisory_unlock(727001)`.catch(() => {});
-    await sql.end();
-  }
-}
+export { migrate };
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   // Site antigo que só redireciona para o endereço novo (ver src/proxy.ts): não usa banco.

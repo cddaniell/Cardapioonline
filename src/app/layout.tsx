@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { ACCENTS } from '@/lib/appearance';
 import { getBrand } from '@/server/settings';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,11 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#c2410c' };
 
 // Aplica o tema salvo antes da pintura para evitar flash.
-const themeScript = `try{var t=localStorage.getItem('tema');if(t==='escuro'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+const themeScript = `try{var r=document.documentElement,t=localStorage.getItem('tema'),a=localStorage.getItem('acento');r.classList.toggle('dark',t!=='claro');if(${JSON.stringify(ACCENTS.map(accent => accent.id))}.includes(a))r.dataset.accent=a}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body className="min-h-dvh">{children}</body>
     </html>

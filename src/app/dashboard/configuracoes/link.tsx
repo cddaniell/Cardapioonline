@@ -30,7 +30,7 @@ export function StoreLinkForm({ base, current, oldSlugs }: { base: string; curre
       <div>
         <label htmlFor="f-novo-link" className="mb-1.5 block text-sm font-medium">Novo link</label>
         <div className="flex rounded-lg bg-white ring-1 ring-stone-300 focus-within:ring-2 focus-within:ring-brand-500 dark:bg-stone-900 dark:ring-stone-700">
-          <span className="flex items-center whitespace-nowrap pl-3 text-sm text-stone-500">…/loja/</span>
+          <span className="flex items-center whitespace-nowrap pl-3 text-sm text-stone-500 dark:text-stone-300">…/loja/</span>
           <input id="f-novo-link" name="slug" value={slug} required aria-describedby="novo-link-status" autoComplete="off" spellCheck={false}
             onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 50))}
             className="h-11 min-w-0 flex-1 rounded-r-lg border-0 bg-transparent pr-3 focus:ring-0" />

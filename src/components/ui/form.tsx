@@ -18,7 +18,7 @@ export function Field({ label, name, state, hint, className, defaultValue, ...pr
         aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
         className={cn(inputClass, error && 'ring-red-500')} {...props} />
       {error ? <p id={`${id}-err`} className="mt-1 text-sm text-red-600 dark:text-red-400">{error}</p>
-        : hint ? <p id={`${id}-hint`} className="mt-1 text-sm text-stone-500">{hint}</p> : null}
+        : hint ? <p id={`${id}-hint`} className="mt-1 text-sm text-stone-500 dark:text-stone-300">{hint}</p> : null}
     </div>
   );
 }
@@ -42,7 +42,7 @@ export function SubmitButton({ children, pendingText, ...props }: ButtonProps & 
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending} aria-busy={pending} {...props}>
-      {pending && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
+      {pending && <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden />}
       {pending ? pendingText ?? 'Enviando…' : children}
     </Button>
   );
@@ -50,6 +50,6 @@ export function SubmitButton({ children, pendingText, ...props }: ButtonProps & 
 
 export function FormMessage({ state }: { state?: FormState }) {
   if (state?.error) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{state.error}</p>;
-  if (state?.message) return <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">{state.message}</p>;
+  if (state?.message) return <p role="status" className="feedback-in rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">{state.message}</p>;
   return null;
 }

@@ -65,7 +65,7 @@ try {
   // Cliente (sem login)
   const c = await (await browser.newContext(phone)).newPage();
   watch(c);
-  for (const [path, name] of [['/', 'início do site'], ['/entrar', 'entrar'], ['/cadastro', 'cadastro'], [`/loja/${store.slug}`, 'cardápio da loja']] as const) {
+  for (const [path, name] of [['/', 'início do site'], ['/login', 'entrar'], ['/cadastro', 'cadastro'], [`/loja/${store.slug}`, 'cardápio da loja']] as const) {
     await c.goto(`${BASE}${path}`);
     await audit(c, name, problems);
   }
@@ -75,6 +75,30 @@ try {
   await c.getByRole('link', { name: /Ver carrinho/ }).click();
   await c.waitForURL('**/finalizar');
   await audit(c, 'finalizar pedido', problems);
+
+  const menuToggle = a.getByRole('button', { name: 'Abrir menu' });
+  await menuToggle.click();
+  const menu = a.getByRole('dialog', { name: 'Navegação do painel' });
+  await menu.waitFor();
+  ok(await menu.getByRole('link', { name: 'Pedidos', exact: true }).isVisible(), 'menu móvel tem rótulos e links');
+  await a.keyboard.press('Escape');
+  await menu.waitFor({ state: 'hidden' });
+  ok(await menuToggle.evaluate(el => el === document.activeElement), 'Escape devolve foco ao botão de menu');
+  await a.getByLabel('Aparência', { exact: true }).click();
+  const accent = a.getByLabel('Cor de destaque').filter({ visible: true });
+  ok(await accent.locator('option').count() === 6, 'laranja e cinco cores alternativas');
+  await accent.selectOption('violeta');
+  await a.reload();
+  ok(await a.locator('html').getAttribute('data-accent') === 'violeta', 'cor escolhida persiste ao recarregar');
+  await a.getByLabel('Aparência', { exact: true }).click();
+  await a.getByRole('button', { name: 'Alternar modo claro ou escuro' }).click();
+  ok(!(await a.locator('html').getAttribute('class'))?.includes('dark'), 'modo claro acessível pelo painel');
+  await a.getByRole('button', { name: 'Alternar modo claro ou escuro' }).click();
+  await a.getByLabel('Aparência', { exact: true }).click();
+  await a.emulateMedia({ reducedMotion: 'reduce' });
+  await menuToggle.click();
+  ok(await menu.evaluate(el => getComputedStyle(el).animationName) === 'none', 'gaveta respeita movimento reduzido');
+  await a.keyboard.press('Escape');
 
   // Painel
   for (const [path, name] of [['/dashboard', 'visão geral'], ['/dashboard/pedidos', 'pedidos'], ['/dashboard/pdv', 'PDV'], ['/dashboard/caixa', 'caixa'],

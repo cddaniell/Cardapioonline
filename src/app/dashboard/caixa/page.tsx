@@ -64,10 +64,10 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
       {canClose && (
         <Card className="mt-6">
           <h2 className="text-lg font-semibold">Caixas fechados</h2>
-          {closed.length === 0 ? <p className="mt-2 text-stone-600">Nenhum ainda.</p> : (
+          {closed.length === 0 ? <p className="mt-2 text-stone-600 dark:text-stone-300">Nenhum ainda.</p> : (
             <div className="mt-2 overflow-x-auto">
               <table className="w-full text-sm" data-testid="caixas-fechados">
-                <thead><tr className="text-left text-stone-500"><th className="py-2 pr-3 font-medium">Fechado em</th><th className="pr-3 font-medium">Esperado</th><th className="pr-3 font-medium">Contado</th><th className="pr-3 font-medium">Diferença</th><th /></tr></thead>
+                <thead><tr className="text-left text-stone-500 dark:text-stone-300"><th className="py-2 pr-3 font-medium">Fechado em</th><th className="pr-3 font-medium">Esperado</th><th className="pr-3 font-medium">Contado</th><th className="pr-3 font-medium">Diferença</th><th /></tr></thead>
                 <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
                   {closed.map(c => (
                     <tr key={c.id}>
@@ -122,7 +122,7 @@ function Moves({ list, tz }: { list: cash.CashSession['movements']; tz: string }
   return (
     <ul className="space-y-1 text-sm" data-testid="movimentos-caixa">
       {list.map(m => (
-        <li key={m.id}><span className="tabular-nums text-stone-500">{formatTime(m.at, tz)}</span> <strong>{m.kind === 'sangria' ? 'Sangria' : 'Suprimento'} {formatCents(m.amountCents)}</strong> — {m.reason}{m.by ? ` (${m.by})` : ''}</li>
+        <li key={m.id}><span className="tabular-nums text-stone-500 dark:text-stone-300">{formatTime(m.at, tz)}</span> <strong>{m.kind === 'sangria' ? 'Sangria' : 'Suprimento'} {formatCents(m.amountCents)}</strong> — {m.reason}{m.by ? ` (${m.by})` : ''}</li>
       ))}
     </ul>
   );

@@ -42,10 +42,35 @@ async function call<T>(apiKey: string, method: 'GET' | 'POST' | 'DELETE', path: 
 const safeJson = (t: string) => { try { return JSON.parse(t); } catch { return null; } };
 
 export interface AsaasPayment { id: string; status: string; value: number; externalReference: string | null; billingType: string }
+export interface AsaasSubscription {
+  id: string;
+  customer: string;
+  externalReference: string | null;
+  value: number;
+  cycle: string;
+  status: string;
+  deleted?: boolean;
+}
 export const PAID_STATUSES = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'];
 export const REFUNDED_STATUSES = ['REFUNDED', 'REFUND_REQUESTED', 'REFUND_IN_PROGRESS'];
 
 export const asaas = {
+  createMonthlySubscription(apiKey: string, input: { customer: string; cents: number; dueDate: string; reference: string; description: string }) {
+    return call<AsaasSubscription>(apiKey, 'POST', '/subscriptions', {
+      customer: input.customer, billingType: 'BOLETO', cycle: 'MONTHLY', value: input.cents / 100,
+      nextDueDate: input.dueDate, externalReference: input.reference, description: input.description,
+    });
+  },
+  getSubscription: (apiKey: string, id: string) =>
+    call<AsaasSubscription>(apiKey, 'GET', `/subscriptions/${encodeURIComponent(id)}`),
+  listSubscriptionPayments(apiKey: string, subscriptionId: string, offset: number) {
+    const query = new URLSearchParams({ offset: String(offset), limit: '100' });
+    return call<unknown>(apiKey, 'GET', `/subscriptions/${encodeURIComponent(subscriptionId)}/payments?${query}`);
+  },
+  listCustomerSubscriptions(apiKey: string, customer: string, reference: string) {
+    const query = new URLSearchParams({ customer, externalReference: reference, limit: '20' });
+    return call<{ data?: AsaasSubscription[] }>(apiKey, 'GET', '/subscriptions?' + query);
+  },
   /** Carteira da conta dona da chave (também confere se a chave funciona). */
   async walletId(apiKey: string) {
     const r = await call<{ data?: { id: string }[] }>(apiKey, 'GET', '/wallets');

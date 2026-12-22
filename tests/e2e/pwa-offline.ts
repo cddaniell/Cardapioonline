@@ -57,6 +57,8 @@ try {
   await a.goto(`${BASE}/dashboard/pdv`);
   ok(await a.evaluate(() => navigator.serviceWorker.ready.then(r => !!r.active)), 'service worker ativo');
   await a.reload();
+  await a.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const other = await ctx.newPage();
 
   const grid = a.getByTestId('produtos-pdv');
   const sell = async () => {
@@ -74,8 +76,8 @@ try {
   const count = async () => (await platform(tx => tx`SELECT count(*)::int AS n FROM orders WHERE store_id = ${store.id}`))[0].n as number;
   ok(await count() === 0, 'nada chegou ao servidor ainda');
 
-  const other = await ctx.newPage();
-  await other.goto(`${BASE}/dashboard/pedidos`).catch(() => null);
+  const offlinePage = await other.goto(`${BASE}/dashboard/pedidos`);
+  ok(offlinePage?.fromServiceWorker(), 'navegação offline respondida pelo service worker');
   ok(await seen(other.getByTestId('pagina-offline')), 'página aberta sem internet mostra "Sem internet" (do service worker)');
   await other.close();
   await shot(a, 'offline');

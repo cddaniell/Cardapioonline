@@ -15,7 +15,7 @@ const FEATURES = [
   { icon: Bot, title: 'Robô do WhatsApp', text: 'Responde sozinho a qualquer hora: manda o link do cardápio, mostra como está o pedido e chama você quando precisa.', ready: true, dark: true },
   { icon: ClipboardList, title: 'Painel de pedidos', text: 'Pedido novo toca um som. Acompanhe cada etapa até a entrega.', ready: AVAILABLE.painelPedidos },
   { icon: ChefHat, title: 'Cozinha e PDV', text: 'Tela de preparo e caixa para balcão, telefone e mesas.', ready: AVAILABLE.operacao },
-  { icon: Wallet, title: 'Estoque e financeiro', text: 'Ficha técnica, custo dos produtos e fluxo de caixa no mesmo lugar.', ready: AVAILABLE.financeiro },
+  { icon: Wallet, title: 'Estoque e financeiro', text: 'Estoque de produtos, despesas e movimentações do caixa.', ready: AVAILABLE.financeiro },
   { icon: ShieldCheck, title: 'Dados protegidos', text: 'Cada estabelecimento enxerga só os próprios dados. Acesso por função.', ready: true },
 ];
 
@@ -34,41 +34,31 @@ const FAQ = [
   ['Como funciona a privacidade dos dados dos meus clientes?', 'Os dados dos seus clientes pertencem ao seu estabelecimento e não são compartilhados com outras lojas. Veja a política de privacidade.'],
 ];
 
-/** Ilustração de um cardápio no celular (desenho, não é uma loja de verdade). */
-function PhoneMock() {
-  const items = [['X-Burguer', 'Pão, carne e queijo', 'R$ 18,90'], ['Pizza calabresa', 'Média ou grande', 'R$ 42,00'], ['Batata frita', 'Porção individual', 'R$ 14,00']];
+function ProductOverview() {
+  const panels = [
+    { title: 'Cardápio digital', text: 'Link próprio, fotos e adicionais', icon: Smartphone, tone: 'bg-brand-700/15 text-brand-700 dark:text-neon' },
+    { title: 'Pedidos e cozinha', text: 'Da confirmação ao preparo', icon: ChefHat, tone: 'bg-amber-500/15 text-amber-800 dark:text-amber-300' },
+    { title: 'WhatsApp da loja', text: 'Atendimento no seu número', icon: MessageCircle, tone: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' },
+  ];
   return (
-    <div aria-hidden className="relative mx-auto w-full max-w-[300px] select-none">
-      <div className="absolute -inset-10 -z-10 rounded-full bg-gradient-to-tr from-brand-500/30 via-amber-300/20 to-rose-400/20 blur-3xl" />
-      <div className="rounded-[2.5rem] bg-stone-900 p-2.5 shadow-2xl ring-1 ring-stone-800">
-        <div className="overflow-hidden rounded-[2rem] bg-white dark:bg-stone-50">
-          <div className="h-24 bg-gradient-to-br from-brand-500 to-amber-400" />
-          <div className="-mt-7 px-4">
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-white text-2xl shadow-md ring-4 ring-white">🍔</div>
-            <p className="mt-2 font-bold text-stone-900">Sua Lanchonete</p>
-            <p className="text-xs text-emerald-700">● Aberta agora · entrega em 40 min</p>
-          </div>
-          <div className="mt-3 flex gap-2 px-4 text-[11px] font-medium">
-            {['Lanches', 'Pizzas', 'Bebidas'].map((c, i) => <span key={c} className={i === 0 ? 'rounded-full bg-stone-900 px-3 py-1 text-white' : 'rounded-full bg-stone-100 px-3 py-1 text-stone-700'}>{c}</span>)}
-          </div>
-          <ul className="mt-3 space-y-2 px-4 pb-4">
-            {items.map(([n, d, p]) => (
-              <li key={n} className="flex items-center gap-3 rounded-xl bg-stone-50 p-2.5 ring-1 ring-stone-100">
-                <div className="size-11 shrink-0 rounded-lg bg-gradient-to-br from-amber-200 to-brand-100" />
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-stone-900">{n}</p><p className="truncate text-[11px] text-stone-500">{d}</p></div>
-                <p className="text-sm font-bold text-stone-900">{p}</p>
-              </li>
-            ))}
-          </ul>
-          <div className="mx-4 mb-4 rounded-xl bg-emerald-700 py-2.5 text-center text-sm font-semibold text-white">Ver carrinho · R$ 60,90</div>
+    <div aria-hidden className="relative overflow-hidden rounded-3xl border border-stone-200 bg-stone-100 p-3 shadow-2xl dark:border-stone-700 dark:bg-graphite sm:p-4">
+      <div className="flex overflow-hidden rounded-2xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-ink">
+        <div className="hidden w-12 shrink-0 flex-col items-center gap-5 border-r border-stone-200 pt-6 text-stone-500 dark:border-stone-800 dark:text-stone-400 sm:flex">
+          <Store className="size-5 text-brand-700 dark:text-neon" />
+          <ClipboardList className="size-4" />
+          <ChefHat className="size-4" />
         </div>
-      </div>
-      <div className="flutuar absolute -left-28 top-[12.5rem] hidden rounded-2xl bg-white p-3 text-xs shadow-xl ring-1 ring-stone-200 sm:block dark:bg-stone-900 dark:ring-stone-800">
-        <p className="flex items-center gap-1.5 font-semibold"><Bell className="size-3.5 text-brand-600" />Pedido novo!</p>
-        <p className="mt-0.5 text-stone-500">#128 · Entrega · R$ 60,90</p>
-      </div>
-      <div className="flutuar absolute -right-6 -bottom-5 hidden rounded-2xl bg-emerald-700 px-3 py-2 text-xs font-medium text-white shadow-xl [animation-delay:1.5s] sm:block">
-        <MessageCircle className="mr-1 inline size-3.5" />Pedido enviado no WhatsApp
+        <div className="min-w-0 flex-1 p-3 sm:p-5">
+          <Image src="/img/principal.webp" alt="" width={2320} height={560} sizes="(min-width: 1024px) 420px, 85vw" className="h-36 w-full rounded-xl object-cover object-[55%_center] sm:h-40" />
+          <div className="mt-3 grid gap-2">
+            {panels.map(({ title, text, tone, icon: Icon }) => (
+              <div key={title} className="flex items-center gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-800 dark:bg-graphite">
+                <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tone}`}><Icon className="size-4" /></span>
+                <div className="min-w-0"><p className="text-sm font-semibold">{title}</p><p className="text-xs text-stone-600 dark:text-stone-400">{text}</p></div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -80,15 +70,15 @@ export default async function Home() {
     <>
       {/* Topo */}
       <section className="relative overflow-hidden">
-        <div aria-hidden className="fundo-grade absolute inset-0 -z-10" />
+        <div aria-hidden className="pointer-events-none fundo-grade absolute inset-0" />
         <div aria-hidden className="absolute left-1/2 top-0 -z-10 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-brand-500/15 blur-3xl" />
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-16 pt-14 lg:grid-cols-[1.15fr_1fr] lg:pt-24">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-14 lg:grid-cols-[1.15fr_1fr] lg:pt-24">
           <div className="entrar text-center lg:text-left">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-sm font-medium text-brand-700 shadow-sm ring-1 ring-brand-500/20 backdrop-blur dark:bg-stone-900/80 dark:text-brand-100">
               <Sparkles className="size-4" aria-hidden />Cardápio digital para delivery
             </p>
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              Seu cliente pede fácil pelo celular. <span className="bg-gradient-to-r from-brand-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">Você recebe no WhatsApp.</span>
+              Seu cliente pede fácil pelo celular. <span className="text-brand-700 dark:text-neon">Você recebe no WhatsApp.</span>
             </h1>
             <p className="mt-6 text-lg text-pretty text-stone-600 dark:text-stone-400">{brand.nome} é feito para lanchonetes, pizzarias e restaurantes: simples para a loja e fácil para qualquer cliente, até para quem não tem costume com tecnologia.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
@@ -103,24 +93,14 @@ export default async function Home() {
             </ul>
             {!AVAILABLE.pedidos && <p className="mt-4 text-sm text-stone-600 dark:text-stone-400"><Soon className="mr-1" /> O carrinho com o pedido pronto no WhatsApp está em construção.</p>}
           </div>
-          <PhoneMock />
-        </div>
-      </section>
-
-      {/* Foto */}
-      <section className="mx-auto max-w-6xl px-4">
-        <div className="relative overflow-hidden rounded-[2rem] ring-1 ring-stone-200 dark:ring-stone-800">
-          <Image src="/img/principal.webp" alt="Senhora sorrindo enquanto faz um pedido pelo celular e um entregador chega com lanche e pizza" width={2320} height={560} priority sizes="(min-width: 1152px) 1120px, 100vw" className="aspect-[4/3] w-full object-cover object-[55%_center] sm:aspect-auto sm:h-auto" />
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-6 pt-20 text-white sm:p-8">
-            <p className="max-w-lg text-lg font-semibold sm:text-xl">Feito para quem tem pouca intimidade com o celular: botões grandes e palavras simples.</p>
-          </div>
+          <ProductOverview />
         </div>
       </section>
 
       {/* Como funciona */}
       <section id="como-funciona" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-24">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Como funciona</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600 dark:text-neon">Como funciona</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">Do cadastro ao primeiro pedido, em três passos</h2>
         </div>
         <ol className="relative mt-14 grid gap-6 md:grid-cols-3">
@@ -128,9 +108,9 @@ export default async function Home() {
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative text-center">
               <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-white shadow-md ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800">
-                <s.icon className="size-6 text-brand-600" aria-hidden />
+                <s.icon className="size-6 text-brand-600 dark:text-neon" aria-hidden />
               </div>
-              <p className="mt-4 text-xs font-semibold text-stone-500">PASSO {i + 1}</p>
+              <p className="mt-4 text-xs font-semibold text-stone-500 dark:text-stone-300">PASSO {i + 1}</p>
               <h3 className="mt-1 text-lg font-semibold">{s.title}</h3>
               <p className="mx-auto mt-2 max-w-xs text-sm text-stone-600 dark:text-stone-400">{s.text}</p>
             </li>
@@ -142,7 +122,7 @@ export default async function Home() {
       <section className="border-y border-stone-200 bg-stone-50 py-24 dark:border-stone-800 dark:bg-stone-900/40">
         <div className="mx-auto max-w-6xl px-4">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Recursos</p>
+            <p className="text-sm font-semibold uppercase tracking-widest text-brand-600 dark:text-neon">Recursos</p>
             <h2 className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">Tudo o que o seu estabelecimento precisa</h2>
           </div>
           <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -175,7 +155,7 @@ export default async function Home() {
       {/* Por que */}
       <section className="mx-auto max-w-6xl px-4 py-24">
         <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Seu próprio canal</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600 dark:text-neon">Seu próprio canal</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Por que vender pelo seu próprio link</h2>
         </div>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
@@ -185,7 +165,7 @@ export default async function Home() {
             const I = Icon as typeof Wallet;
             return (
               <div key={t as string} className="border-l-2 border-brand-500 pl-5">
-                <I className="size-5 text-brand-600" aria-hidden />
+                <I className="size-5 text-brand-600 dark:text-neon" aria-hidden />
                 <h3 className="mt-3 font-semibold">{t as string}</h3>
                 <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{d as string}</p>
               </div>
@@ -202,7 +182,7 @@ export default async function Home() {
             {FAQ.map(([q, a]) => (
               <details key={q} className="group rounded-2xl bg-stone-50 px-5 ring-1 ring-stone-200 transition-colors open:bg-white open:shadow-sm dark:bg-stone-900/60 dark:ring-stone-800 dark:open:bg-stone-900">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium marker:hidden">
-                  {q}<ChevronDown className="size-5 shrink-0 text-stone-500 transition-transform group-open:rotate-180" aria-hidden />
+                  {q}<ChevronDown className="size-5 shrink-0 text-stone-500 transition-transform group-open:rotate-180 dark:text-stone-300" aria-hidden />
                 </summary>
                 <p className="pb-5 text-stone-600 dark:text-stone-400">{a}</p>
               </details>

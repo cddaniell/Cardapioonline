@@ -84,3 +84,13 @@ export async function releaseConversationAction(_: ActionState, form: FormData):
     return { ok: true, message: 'Pronto: o robô volta a responder este cliente.' };
   });
 }
+
+export async function takeConversationAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('clientes.visualizar');
+    const id = z.uuid().parse(form.get('id'));
+    await withTenant(w.tenantId, async tx => wa.takeConversation(tx, (await currentStore(tx)).id, w, id));
+    done();
+    return { ok: true, message: 'Atendimento assumido por duas horas. Responda pelo WhatsApp da loja.' };
+  });
+}

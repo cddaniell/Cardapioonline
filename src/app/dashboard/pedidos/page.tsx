@@ -15,12 +15,14 @@ import { StatusButton, TestOrderButton } from './ui';
 export const metadata: Metadata = { title: 'Pedidos' };
 export const dynamic = 'force-dynamic';
 
-export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ ver?: string; modo?: string }> }) {
   const { access } = await requireTenant();
   if (!can(access, 'pedidos.visualizar')) {
     return <><PageHeader title="Pedidos" /><EmptyState title="Seu papel não permite ver pedidos.">Peça acesso ao responsável pelo estabelecimento.</EmptyState></>;
   }
-  const view = (await searchParams).ver === 'finalizados' ? 'finalizados' : 'abertos';
+  const params = await searchParams;
+  const board = params.modo === 'quadro' && params.ver !== 'finalizados';
+  const view = params.ver === 'finalizados' ? 'finalizados' : 'abertos';
   const now = new Date();
   const { store, list, summary, open } = await withTenant(access.tenantId, async tx => {
     const store = await orders.storeForOrders(tx);
@@ -31,6 +33,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const canMove = can(access, 'pedidos.atualizar_status');
   const tab = 'inline-flex h-11 items-center rounded-lg px-4 font-medium';
 
+  const groups = [
+    { title: 'Recebidos', orders: list.filter(o => o.status === 'novo') },
+    { title: 'Confirmados', orders: list.filter(o => o.status === 'confirmado') },
+    { title: 'Em preparo', orders: list.filter(o => o.status === 'em_preparo') },
+    { title: 'Prontos e em entrega', orders: list.filter(o => o.status === 'pronto' || o.status === 'saiu_entrega' || o.status === 'pronto_retirada') },
+  ];
+  const remaining = list.filter(o => !groups.some(g => g.orders.some(p => p.id === o.id)));
+  if (remaining.length) groups.push({ title: 'Outros pedidos', orders: remaining });
   return (
     <>
       <PageHeader title="Pedidos" description="Os pedidos novos aparecem aqui sozinhos, com aviso de som." />
@@ -54,25 +64,33 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <Card className="mb-6">
           <h2 className="font-semibold">Mais vendidos hoje</h2>
           <ol className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm" data-testid="mais-vendidos">
-            {summary.top.map((t, i) => <li key={t.name}><span className="text-stone-500">{i + 1}.</span> {t.name} <strong>({t.qty})</strong></li>)}
+            {summary.top.map((t, i) => <li key={t.name}><span className="text-stone-500 dark:text-stone-300">{i + 1}.</span> {t.name} <strong>({t.qty})</strong></li>)}
           </ol>
         </Card>
       )}
 
-      <nav aria-label="Filtro" className="mb-4 flex gap-2">
-        <Link href="/dashboard/pedidos" aria-current={view === 'abertos' ? 'page' : undefined}
+      <nav aria-label="Filtro" className="mb-4 flex flex-wrap gap-2">
+        <Link href={board ? "/dashboard/pedidos?modo=quadro" : "/dashboard/pedidos"} aria-current={view === 'abertos' ? 'page' : undefined}
           className={cn(tab, view === 'abertos' ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900' : 'ring-1 ring-stone-300 dark:ring-stone-700')}>Em andamento ({open})</Link>
         <Link href="/dashboard/pedidos?ver=finalizados" aria-current={view === 'finalizados' ? 'page' : undefined}
           className={cn(tab, view === 'finalizados' ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900' : 'ring-1 ring-stone-300 dark:ring-stone-700')}>Finalizados hoje</Link>
       </nav>
 
+      {view === 'abertos' && <nav aria-label="Visualização dos pedidos" className="mb-4 flex flex-wrap gap-2">
+        <Link href="/dashboard/pedidos" aria-current={!board ? "page" : undefined} className={cn(tab, !board ? "bg-brand-50 text-brand-700 dark:bg-brand-700/20 dark:text-brand-100" : "ring-1 ring-stone-300 dark:ring-stone-700")}>Lista</Link>
+        <Link href="/dashboard/pedidos?modo=quadro" aria-current={board ? "page" : undefined} className={cn(tab, board ? "bg-brand-50 text-brand-700 dark:bg-brand-700/20 dark:text-brand-100" : "ring-1 ring-stone-300 dark:ring-stone-700")}>Quadro por situação</Link>
+      </nav>}
       {list.length === 0 ? (
         <EmptyState title={view === 'abertos' ? 'Nenhum pedido em andamento.' : 'Nenhum pedido finalizado hoje.'}>
           {view === 'abertos' && 'Quando um cliente pedir pelo cardápio, ele aparece aqui na hora.'}
         </EmptyState>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="lista-pedidos">
-          {list.map(o => {
+        <div className={board ? "grid gap-4 md:grid-cols-2 2xl:grid-cols-4" : ""} data-testid="lista-pedidos">
+          {(board ? groups : [{ title: "", orders: list }]).map(group => <section key={group.title} aria-label={group.title || "Pedidos"} className={board ? "min-w-0 rounded-xl border border-stone-200 bg-stone-100/60 p-3 dark:border-stone-800 dark:bg-[#17181c]" : ""}>
+          {board && <h2 className="mb-3 flex items-center justify-between gap-2 text-sm font-semibold">{group.title}<span className="rounded-full bg-stone-200 px-2 py-1 dark:bg-stone-800">{group.orders.length}</span></h2>}
+          {board && !group.orders.length && <p className="py-4 text-center text-sm text-stone-500 dark:text-stone-300">Nenhum pedido</p>}
+          <ul className={board ? "grid gap-3" : "grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"}>
+          {group.orders.map(o => {
             const stale = isStale(o.status, o.createdAt, now);
             const next = canMove ? nextStatuses(o.status, o.fulfillment)[0] : undefined;
             return (
@@ -101,7 +119,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               </li>
             );
           })}
-        </ul>
+          </ul></section>)}
+        </div>
       )}
     </>
   );

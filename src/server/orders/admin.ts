@@ -1,3 +1,4 @@
+import { creditCompletedOrder } from '@/server/loyalty/service';
 import { syncOrderStock } from '@/server/stock/service';
 import type { Tx } from '../db';
 import { AppError } from '../errors';
@@ -88,6 +89,7 @@ export async function changeStatus(tx: Tx, storeId: string, a: Actor, id: string
   // Pedido online concluído: a taxa da plataforma é calculada agora e fica congelada (Etapa 5).
   // Pedido de teste nunca gera taxa (Etapa 7).
   if (to === 'concluido' && !o.is_test) {
+    await creditCompletedOrder(tx, storeId, id);
     await freezeOrderFee(tx, { tenantId: a.tenantId, storeId, orderId: id, orderNumber: o.number, channel: o.channel,
       subtotalCents: o.subtotal_cents, totalCents: o.total_cents, timezone: o.timezone, now: new Date() });
   }

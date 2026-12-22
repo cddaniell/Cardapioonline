@@ -12,6 +12,6 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const FEATURES = [
   'produtos', 'funcionarios', 'lojas', 'whatsapp_link', 'pdv', 'cozinha', 'estoque', 'financeiro',
   'relatorios_avancados', 'impressao', 'whatsapp_api', 'dominio_proprio', 'automacoes', 'ia', 'integracoes',
-  'suporte_prioritario', 'remover_marca', 'armazenamento_mb',
+  'suporte_prioritario', 'remover_marca', 'armazenamento_mb', 'fidelidade', 'campanhas',
 ] as const;
 export type Feature = (typeof FEATURES)[number];

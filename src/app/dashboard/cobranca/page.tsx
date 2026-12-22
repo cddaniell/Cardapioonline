@@ -1,3 +1,7 @@
+import { MonthlyPayments } from '@/components/billing/monthly-payments';
+import { currentMonthly, listMonthlyPayments } from '@/server/billing/monthly-asaas';
+import { monthlyPlan } from '@/lib/monthly-pricing';
+import { monthlyBillingActive } from '@/server/billing/policy';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/card';
@@ -19,27 +23,37 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const { access } = await requireTenant();
   if (!can(access, 'assinatura.gerenciar')) redirect('/dashboard');
   const current = monthOf(new Date(), PLATFORM_TZ);
-  const { billing, months, invoices, credit } = await withTenant(access.tenantId, async tx => ({
-    billing: await tenantBilling(tx, access.tenantId),
-    months: await fees.feeMonths(tx, access.tenantId),
-    invoices: await fees.listTenantInvoices(tx, access.tenantId),
-    credit: await fees.pendingCredit(tx, access.tenantId),
-  }));
+  const { billing, months, invoices, credit, subscription, payments } = await withTenant(access.tenantId, async tx => {
+    const subscription = await currentMonthly(tx, access.tenantId);
+    return {
+      billing: await tenantBilling(tx, access.tenantId),
+      months: await fees.feeMonths(tx, access.tenantId),
+      invoices: await fees.listTenantInvoices(tx, access.tenantId),
+      credit: await fees.pendingCredit(tx, access.tenantId),
+      subscription, payments: subscription ? await listMonthlyPayments(tx, subscription.id) : [],
+    };
+  });
   const options = [...new Set([current, ...months])].sort().reverse();
   const asked = (await searchParams).mes;
   const month = asked && options.includes(asked) ? asked : current;
   const lines = await withTenant(access.tenantId, tx => fees.monthFees(tx, access.tenantId, month));
   const sum = fees.summarize(lines);
   const invoice = invoices.find(i => i.month === month);
+  const monthly = monthlyBillingActive();
   const charging = feeApplies(billing.status, billing.trialEndsAt);
 
   return (
     <>
-      <PageHeader title="Taxas e cobrança" description="A plataforma cobra um percentual sobre os pedidos online concluídos. Não há mensalidade." />
+      <PageHeader title="Taxas e cobrança" description={monthly ? "Histórico de taxas e faturas anteriores à transição." : "A plataforma cobra um percentual sobre os pedidos online concluídos."} />
+      {subscription && <Card className="mb-6">
+        <h2 className="font-semibold">Mensalidade</h2>
+        <p className="mt-2 text-sm">{monthlyPlan(subscription.plan_code)?.name} · {formatCents(subscription.price_cents)} / mês · {subscription.status}</p>
+        <MonthlyPayments payments={payments} />
+      </Card>}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-semibold">Sua taxa</h2>
+            <h2 className="font-semibold">{monthly ? "Comissão histórica" : "Sua taxa"}</h2>
             {access.entitlements.restricted ? <Badge tone="danger">Taxas em atraso</Badge>
               : !charging ? <Badge tone="success">{billing.status === 'cortesia' ? 'Isento (cortesia)' : 'Período de teste sem taxa'}</Badge>
               : <Badge tone="success">Em dia</Badge>}

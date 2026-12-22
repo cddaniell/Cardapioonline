@@ -11,11 +11,11 @@ const when = (ready: boolean) => (label: string): Item => ({ label, ready });
 
 /** Transparência: cada item mostra se já funciona. Os valores vêm de src/lib/availability.ts. */
 const GROUPS: { title: string; later?: boolean; items: Item[] }[] = [
-  { title: 'Conta e loja', items: [ok('Cadastro e login seguros'), ok('Recuperação de senha e confirmação de e-mail'), ok('Cadastro do estabelecimento com endereço exclusivo'), ok('Link, QR Code e compartilhamento no WhatsApp'), ok('Funções e permissões por funcionário'), ok('Taxa por percentual dos pedidos, sem mensalidade')] },
+  { title: 'Conta e loja', items: [ok('Cadastro e login seguros'), ok('Recuperação de senha e confirmação de e-mail'), ok('Cadastro do estabelecimento com endereço exclusivo'), ok('Link, QR Code e compartilhamento no WhatsApp'), ok('Funções e permissões por funcionário')] },
   { title: 'Cardápio', items: [...['Categorias e produtos com foto', 'Tamanhos e adicionais (ex.: ponto da carne, extras)', 'Pizza meio a meio e bordas', 'Botão de esgotado a um toque', 'Duplicar e arquivar produtos pelo celular'].map(when(AVAILABLE.cadastroCardapio)), ...['Cardápio completo para o cliente, com busca', 'Horários de funcionamento e pausa de pedidos', 'Entrega e retirada, com taxa por bairro'].map(when(AVAILABLE.cardapio))] },
   { title: 'Pedidos', items: [...['Carrinho e pedido sem criar conta', 'Pedido enviado ao WhatsApp da loja', 'Acompanhamento do pedido por link'].map(when(AVAILABLE.pedidos)), ...['Painel de pedidos com aviso sonoro', 'Impressão do pedido (58 e 80 mm)', 'Vendas do dia e produtos mais vendidos'].map(when(AVAILABLE.painelPedidos))] },
   { title: 'Taxa e pagamento', items: [...['Extrato de taxas por pedido e fatura mensal'].map(when(AVAILABLE.faturaTaxas)), ...['Pix online com divisão automática da taxa'].map(when(AVAILABLE.pixOnline))] },
-  { title: 'Gestão (mais adiante)', later: true, items: ['PDV para balcão, telefone e mesas', 'Tela da cozinha', 'Estoque, ficha técnica e compras', 'Caixa e financeiro', 'Cupons e fidelidade'].map(when(false)) },
+  { title: 'Gestão', items: [...['PDV para balcão, telefone e mesas', 'Tela da cozinha'].map(when(AVAILABLE.operacao)), ...['Estoque de produtos', 'Caixa e financeiro'].map(when(AVAILABLE.financeiro)), ok('Cupons e pontuação de fidelidade'), ...['Ficha técnica e compras', 'Resgate e cashback'].map(when(false))] },
 ];
 
 export default function FeaturesPage() {

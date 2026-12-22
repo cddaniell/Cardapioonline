@@ -55,11 +55,11 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
     <div className="space-y-5 px-5 pt-5">
       <div>
         <h2 id="produto-nome" className="pr-12 text-2xl font-bold">{product.name}</h2>
-        {product.description && <p className="mt-2 text-stone-700">{product.description}</p>}
+        {product.description && <p className="mt-2 text-stone-700 dark:text-stone-300">{product.description}</p>}
         {!product.sizes.length && (
           <p className="mt-3 flex flex-wrap items-baseline gap-2">
             <span className="text-xl font-bold text-[var(--loja-destaque)]">{formatCents(product.priceCents)}</span>
-            {product.compareAtCents && <s className="text-stone-500">{formatCents(product.compareAtCents)}</s>}
+            {product.compareAtCents && <s className="text-stone-500 dark:text-stone-300">{formatCents(product.compareAtCents)}</s>}
             {product.compareAtCents && <span className="text-sm font-semibold text-emerald-700">Economize {formatCents(product.compareAtCents - product.priceCents)}</span>}
           </p>
         )}
@@ -69,7 +69,7 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
       {product.available && product.sizes.length > 0 && (
         <fieldset>
           <legend className="font-bold">Tamanho</legend>
-          <p className="text-sm text-stone-600">Obrigatório · escolha 1</p>
+          <p className="text-sm text-stone-600 dark:text-stone-300">Obrigatório · escolha 1</p>
           <div className="mt-2 divide-y divide-stone-200 overflow-hidden rounded-xl ring-1 ring-stone-200">
             {product.sizes.map(s => (
               <label key={s.id} className={`${box} cursor-pointer has-[:checked]:bg-stone-100`}>
@@ -84,7 +84,7 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
       {product.available && isPizza && (
         <fieldset>
           <legend className="font-bold">Quer mais sabores?</legend>
-          <p className="text-sm text-stone-600">Opcional · até {category.maxFlavors - 1} além de {product.name}. Cobra-se {PIZZA_RULES[store.pizzaRule]}.</p>
+          <p className="text-sm text-stone-600 dark:text-stone-300">Opcional · até {category.maxFlavors - 1} além de {product.name}. Cobra-se {PIZZA_RULES[store.pizzaRule]}.</p>
           <div className="mt-2 divide-y divide-stone-200 overflow-hidden rounded-xl ring-1 ring-stone-200">
             {flavorChoices.map(f => {
               const on = extraFlavors.includes(f.id);
@@ -93,11 +93,11 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
               return (
                 <label key={f.id} className={`${box} cursor-pointer has-[:checked]:bg-stone-100 ${full ? 'opacity-50' : ''}`}>
                   <span className="flex items-center gap-3"><input type="checkbox" checked={on} disabled={full} onChange={() => setExtraFlavors(on ? extraFlavors.filter(x => x !== f.id) : [...extraFlavors, f.id])} className="size-6 accent-[var(--loja-destaque)]" />{f.name}</span>
-                  {fp !== undefined && <span className="text-stone-700">{formatCents(fp)}</span>}
+                  {fp !== undefined && <span className="text-stone-700 dark:text-stone-300">{formatCents(fp)}</span>}
                 </label>
               );
             })}
-            {flavorChoices.length === 0 && <p className="px-4 py-3 text-stone-600">Nenhum outro sabor disponível neste tamanho.</p>}
+            {flavorChoices.length === 0 && <p className="px-4 py-3 text-stone-600 dark:text-stone-300">Nenhum outro sabor disponível neste tamanho.</p>}
           </div>
         </fieldset>
       )}
@@ -127,7 +127,7 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
                   </label>
                 );
               })}
-              {g.items.length === 0 && <p className="px-4 py-3 text-stone-600">Sem opções disponíveis agora.</p>}
+              {g.items.length === 0 && <p className="px-4 py-3 text-stone-600 dark:text-stone-300">Sem opções disponíveis agora.</p>}
             </div>
           </fieldset>
         );
@@ -139,7 +139,7 @@ export function ProductSheet({ store, product, category, canOrder, closedReason,
             <span className="font-bold">Alguma observação?</span>
             <textarea value={notes} onChange={e => setNotes(e.target.value)} maxLength={140} rows={2} placeholder="Ex.: sem cebola"
               className="mt-2 block w-full rounded-xl border-0 px-4 py-3 text-[17px] ring-1 ring-stone-300 focus:ring-2 focus:ring-[var(--loja-destaque)]" />
-            <span className="mt-1 block text-sm text-stone-500">Para tirar ou trocar algo. Itens que custam a mais, escolha nas opções acima.</span>
+            <span className="mt-1 block text-sm text-stone-500 dark:text-stone-300">Para tirar ou trocar algo. Itens que custam a mais, escolha nas opções acima.</span>
           </label>
           <div className="flex items-center justify-between gap-4">
             <span className="font-bold">Quantidade</span>

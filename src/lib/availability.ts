@@ -16,9 +16,9 @@ export const AVAILABLE = {
   /** Etapa 6 (entregue): Pix online com split da taxa. Só aparece como disponível depois que a plataforma
    *  liga o Asaas (ASAAS_PLATFORM_WALLET_ID no servidor); antes disso o site mostra "Em breve". */
   pixOnline: !!process.env.ASAAS_PLATFORM_WALLET_ID?.trim(),
-  /** Depois das primeiras lojas vendendo: PDV, cozinha, estoque, financeiro. */
-  operacao: false,
-  financeiro: false,
+  /** PDV, cozinha, estoque de produtos e financeiro já implementados. */
+  operacao: true,
+  financeiro: true,
 } as const;
 
 export type Availability = keyof typeof AVAILABLE;

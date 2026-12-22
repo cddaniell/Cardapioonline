@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { withPlatform, withTenant } from '@/server/db';
 import * as menu from '@/server/menu/service';
@@ -11,6 +11,9 @@ import { checkoutSchema } from '@/lib/order-validation';
 import { fulfillmentSchema } from '@/lib/store-validation';
 import { productSchema } from '@/lib/menu-validation';
 import { monthOf } from '@/lib/billing';
+import { createCoupon, couponDiscount } from '@/server/marketing/coupons';
+import { confirmMarketingChoice, listCampaigns, marketingRequestForOrder, optOutByOrder, writeCampaign } from '@/server/marketing/service';
+import { creditCompletedOrder, orderPoints, reverseOrderPoints, saveLoyalty } from '@/server/loyalty/service';
 import { newOwnerWithStore } from '../support/factory';
 
 process.env.APP_ENCRYPTION_KEY ??= 'chave-de-desenvolvimento-com-mais-de-32-caracteres';
@@ -46,9 +49,9 @@ async function shop(label: string, adminId: string, priceCents = 4000, p: Partia
 type Shop = Awaited<ReturnType<typeof shop>>;
 
 let phone = 11900000000;
-async function order(s: Shop) {
+async function order(s: Shop, loyaltyOptIn?: true, marketingOptIn?: true, coupon?: string, discount = 0) {
   const r = await withPlatform(tx => placeOrder(tx, s.slug, checkoutSchema.parse({
-    idempotencyKey: randomUUID(), expectedTotalCents: s.priceCents + 500,
+    idempotencyKey: randomUUID(), expectedTotalCents: s.priceCents + 500 - discount, loyaltyOptIn, marketingOptIn, coupon,
     items: [{ productId: s.product, options: [], quantity: 1, notes: '' }],
     name: 'Cliente Teste', phone: String(phone++), fulfillment: 'entrega', areaId: s.areaId, street: 'Rua A', streetNumber: '1', payment: 'pix', changeFor: '',
   }), { ip: null }));
@@ -63,7 +66,92 @@ const feeOf = (s: Shop, orderId: string) => withTenant(s.tenantId, async tx => (
 const month = monthOf(new Date(), TZ);
 const future = (months: number) => { const d = new Date(); d.setUTCDate(15); d.setUTCMonth(d.getUTCMonth() + months); return d; };
 
+describe('cupons de desconto', () => {
+  it('trava a última vaga, calcula o total e mantém isolamento por loja', async () => {
+    const adm = await newAdmin();
+    const s = await shop('cupom-max', adm.userId);
+    const other = await shop('cupom-outra', adm.userId);
+    await withTenant(s.tenantId, tx => createCoupon(tx, s.storeId, s.who,
+      { code: 'PRIMEIRO', discount: 500, minimum: 3000, max: 1, expiresAt: null }));
+    await expect(withTenant(other.tenantId, tx => couponDiscount(tx, s.storeId, 'PRIMEIRO', 4000, new Date()))).rejects.toThrow(/indisponível/);
+    await expect(order(s, undefined, undefined, 'PRIMEIRO')).rejects.toThrow(/mudaram/);
+    const tries = await Promise.allSettled([
+      order(s, undefined, undefined, 'PRIMEIRO', 500), order(s, undefined, undefined, 'PRIMEIRO', 500),
+    ]);
+    const success = tries.filter(result => result.status === 'fulfilled');
+    expect(success).toHaveLength(1);
+    expect(tries.filter(result => result.status === 'rejected')).toHaveLength(1);
+    const id = (success[0] as PromiseFulfilledResult<string>).value;
+    const [row] = await withTenant(s.tenantId, tx => tx`SELECT subtotal_cents, delivery_fee_cents, discount_cents, total_cents FROM orders WHERE id = ${id}`);
+    expect(row).toMatchObject({ subtotal_cents: 4000, delivery_fee_cents: 500, discount_cents: 500, total_cents: 4000 });
+  });
+});
+
+describe('campanhas com autorização', () => {
+  it('exige confirmação do telefone solicitado, respeita descadastro e isola o público', async () => {
+    const adm = await newAdmin();
+    const s = await shop('crm-consentimento', adm.userId);
+    const other = await shop('crm-outra-loja', adm.userId);
+    const requested = await order(s, undefined, true);
+    const [row] = await withTenant(s.tenantId, tx => tx`SELECT customer_phone FROM orders WHERE id = ${requested}`);
+    const phone = row.customer_phone as string;
+    await withTenant(s.tenantId, tx => writeCampaign(tx, s.storeId, s.who, { name: 'Novos', body: 'Confira o cardápio.', segment: 'novo' }));
+    const lists = () => withTenant(s.tenantId, tx => listCampaigns(tx, s.storeId));
+    expect(await lists()).toMatchObject({ drafts: [{ name: 'Novos' }], counts: [] });
+    expect(await withPlatform(tx => marketingRequestForOrder(tx, requested))).toMatchObject({ pending: true, consent: false });
+    await withTenant(other.tenantId, tx => confirmMarketingChoice(tx, s.storeId, [phone], true));
+    await withTenant(s.tenantId, tx => confirmMarketingChoice(tx, s.storeId, ['11933333333'], true));
+    expect((await lists()).counts).toEqual([]);
+    await withTenant(s.tenantId, tx => confirmMarketingChoice(tx, s.storeId, [phone], true));
+    expect((await lists()).counts).toEqual([{ segment: 'novo', size: 1 }]);
+    expect(await withTenant(other.tenantId, tx => listCampaigns(tx, s.storeId))).toEqual({ drafts: [], counts: [] });
+    await withPlatform(tx => optOutByOrder(tx, requested));
+    await withTenant(s.tenantId, tx => confirmMarketingChoice(tx, s.storeId, [phone], true));
+    expect((await lists()).counts).toEqual([]);
+  });
+});
+
+describe('pontuação de fidelidade', () => {
+  it('respeita adesão, congelamento da regra, isolamento e reversão única', async () => {
+    const adm = await newAdmin();
+    const s = await shop('loyalty-ok', adm.userId);
+    const other = await shop('loyalty-outra', adm.userId);
+    await withTenant(s.tenantId, tx => saveLoyalty(tx, s.storeId, s.who, 1000, true));
+    const opted = await order(s, true);
+    const regular = await order(s);
+    await withTenant(s.tenantId, tx => saveLoyalty(tx, s.storeId, s.who, 200, false));
+    await conclude(s, opted);
+    await conclude(s, regular);
+    await withTenant(s.tenantId, tx => creditCompletedOrder(tx, s.storeId, opted));
+    expect(await withTenant(s.tenantId, tx => orderPoints(tx, opted))).toBe(4);
+    expect(await withTenant(s.tenantId, tx => orderPoints(tx, regular))).toBe(0);
+    expect(await withTenant(other.tenantId, tx => orderPoints(tx, opted))).toBe(0);
+    await withTenant(s.tenantId, tx => reverseOrderPoints(tx, s.storeId, opted));
+    await withTenant(s.tenantId, tx => reverseOrderPoints(tx, s.storeId, opted));
+    expect(await withTenant(s.tenantId, tx => orderPoints(tx, opted))).toBe(0);
+    expect(await withTenant(s.tenantId, tx => tx`SELECT kind FROM loyalty_entries WHERE order_id = ${opted}`)).toHaveLength(2);
+  });
+});
+
 describe('taxa por pedido', () => {
+  it('preserva o pedido anterior e exclui a comissão dos pedidos novos após o corte', async () => {
+    const adm = await newAdmin();
+    const s = await shop('taxa-corte', adm.userId);
+    const oldOrder = await order(s);
+    vi.stubEnv('MONTHLY_BILLING_CUTOVER_AT', '2025-01-01T00:00:00Z');
+    try {
+      const newOrder = await order(s);
+      await conclude(s, oldOrder);
+      expect(await feeOf(s, oldOrder)).toMatchObject({ fee_cents: '200' });
+      await conclude(s, newOrder);
+      expect(await feeOf(s, newOrder)).toBeUndefined();
+      const [row] = await withTenant(s.tenantId, tx => tx`SELECT commission_enabled FROM orders WHERE id = ${newOrder}`);
+      expect(row.commission_enabled).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('congela 5% dos produtos na conclusão, uma vez só; cancelado e mudança de taxa depois não alteram', async () => {
     const adm = await newAdmin();
     const s = await shop('taxa-ok', adm.userId);

@@ -7,6 +7,12 @@ import { BUTTONS, type Reply } from '@/lib/whatsapp-bot';
  */
 const base = () => (process.env.WHATSAPP_GRAPH_URL ?? 'https://graph.facebook.com/v21.0').replace(/\/$/, '');
 
+export class WhatsappSendError extends Error {
+  constructor(public outcome: 'retry' | 'failed' | 'unknown') {
+    super('A API do WhatsApp não confirmou o envio.');
+  }
+}
+
 async function call(path: string, token: string, init: { method?: string; body?: unknown } = {}) {
   let res: Response;
   try {
@@ -17,10 +23,15 @@ async function call(path: string, token: string, init: { method?: string; body?:
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
+    if (init.method === 'POST') throw new WhatsappSendError('unknown');
     throw new AppError('recurso_indisponivel', 'Não foi possível falar com o WhatsApp agora. Tente de novo em instantes.');
   }
   const data = await res.json().catch(() => ({})) as { error?: { message?: string; code?: number } } & Record<string, unknown>;
   if (!res.ok) {
+    if (init.method === 'POST') {
+      if (res.status === 429) throw new WhatsappSendError('retry');
+      throw new WhatsappSendError(res.status >= 500 || res.status === 408 ? 'unknown' : 'failed');
+    }
     const code = data.error?.code;
     if (res.status === 401 || code === 190) throw new AppError('invalido', 'Token do WhatsApp inválido ou vencido. Gere um token permanente e conecte de novo.');
     if (code === 100) throw new AppError('invalido', 'Identificação do número não encontrada. Confira o "Phone number ID" na Meta.');

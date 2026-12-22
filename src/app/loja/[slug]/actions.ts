@@ -1,5 +1,5 @@
 'use server';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 import { withPlatform } from '@/server/db';
 import { AppError } from '@/server/errors';
 import { clientIp } from '@/server/auth/next';
@@ -8,6 +8,10 @@ import { placeOrder } from '@/server/orders/checkout';
 import { startCharge } from '@/server/payments/pix';
 import { checkoutSchema } from '@/lib/order-validation';
 import { fieldErrors } from '@/lib/validation';
+import { couponCode } from '@/lib/coupon';
+import { couponDiscount } from '@/server/marketing/coupons';
+import { rateLimit } from '@/server/ratelimit';
+import { loadStorefrontWithIds } from '@/server/storefront/service';
 import { SLUG_PATTERN } from '@/lib/slug';
 
 export type CheckoutState = { ok: true; token: string; number: number } | { ok: false; error: string; fields?: Record<string, string>; refresh?: boolean };
@@ -31,5 +35,24 @@ export async function placeOrderAction(slug: string, payload: unknown): Promise<
     if (err instanceof AppError) return { ok: false, error: err.message, refresh: err.code === 'conflito' };
     await recordError(err, { source: 'acao', route: '/loja/[slug]/finalizar' });
     return { ok: false, error: 'Não foi possível enviar o pedido. Tente de novo em instantes.' };
+  }
+}
+
+export async function quoteCouponAction(slug: string, code: string, subtotal: number): Promise<{ ok: true; code: string; discount: number } | { ok: false; error: string }> {
+  const parsed = z.object({ slug: z.string().regex(SLUG_PATTERN), code: couponCode, subtotal: z.number().int().positive().max(2147483647) }).safeParse({ slug, code, subtotal });
+  if (!parsed.success) return { ok: false, error: 'Confira o código e os itens do carrinho.' };
+  const ip = await clientIp();
+  try {
+    const now = new Date();
+    // A tentativa conta mesmo se o código for inválido. O checkout revalida e trava o cupom.
+    await withPlatform(tx => rateLimit(tx, `cupom:${parsed.data.slug}:${ip ?? 'sem-ip'}`, 20, 600));
+    return await withPlatform(async tx => {
+      const store = await loadStorefrontWithIds(tx, parsed.data.slug, null, now);
+      if (!store || store.store.demo) throw new AppError('nao_encontrado', 'Loja indisponível.');
+      const coupon = await couponDiscount(tx, store.storeId, parsed.data.code, parsed.data.subtotal, now);
+      return { ok: true, code: parsed.data.code, discount: coupon.discountCents };
+    });
+  } catch (err) {
+    return { ok: false, error: err instanceof AppError ? err.message : 'Não foi possível conferir o cupom.' };
   }
 }

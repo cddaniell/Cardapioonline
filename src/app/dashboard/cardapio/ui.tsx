@@ -87,7 +87,7 @@ export function CategoryForm({ category, onDone }: { category?: { id: string; na
           <select id="f-flavors" name="pizzaMaxFlavors" defaultValue={category?.pizza_max_flavors ?? 2} className={inputClass}>
             <option value="1">1 sabor (inteira)</option><option value="2">2 sabores (meio a meio)</option><option value="3">3 sabores</option><option value="4">4 sabores</option>
           </select>
-          <p className="mt-1 text-sm text-stone-500">Cada produto desta categoria é um sabor. Cadastre os tamanhos (ex.: Broto, Média, Grande) com o mesmo nome em todos os sabores.</p>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-300">Cada produto desta categoria é um sabor. Cadastre os tamanhos (ex.: Broto, Média, Grande) com o mesmo nome em todos os sabores.</p>
         </div>
       )}
       {kind !== 'pizza' && <input type="hidden" name="pizzaMaxFlavors" value="2" />}
@@ -184,13 +184,13 @@ function Rows({ prefix, rows, setRows, namePlaceholder, addLabel, withAvailable 
           {r.id && <input type="hidden" name={`${prefix}.${i}.id`} value={r.id} />}
           <input aria-label={`Nome ${i + 1}`} name={`${prefix}.${i}.name`} value={r.name} onChange={e => set(r.key, { name: e.target.value })} placeholder={namePlaceholder} maxLength={60} className={cn(inputClass, 'min-w-0 flex-1')} />
           <div className="relative w-32 shrink-0">
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-stone-500">R$</span>
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-stone-500 dark:text-stone-300">R$</span>
             <input aria-label={`Preço ${i + 1}`} name={`${prefix}.${i}.price`} value={r.price} onChange={e => set(r.key, { price: e.target.value })} inputMode="decimal" placeholder="0,00" className={cn(inputClass, 'pl-9 text-right tabular-nums')} />
           </div>
           {withAvailable && (
             <label className="flex h-11 shrink-0 items-center gap-1 text-xs" title="Disponível"><input type="checkbox" name={`${prefix}.${i}.available`} checked={r.available ?? true} onChange={e => set(r.key, { available: e.target.checked })} className="size-5 accent-brand-600" /><span className="hidden sm:inline">Disponível</span></label>
           )}
-          <button type="button" onClick={() => setRows(rows.filter(x => x.key !== r.key))} aria-label={`Remover linha ${i + 1}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-stone-500 ring-1 ring-stone-300 hover:text-red-600 dark:ring-stone-700"><Trash2 className="size-4" aria-hidden /></button>
+          <button type="button" onClick={() => setRows(rows.filter(x => x.key !== r.key))} aria-label={`Remover linha ${i + 1}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-stone-500 ring-1 ring-stone-300 hover:text-red-600 dark:ring-stone-700 dark:text-stone-300"><Trash2 className="size-4" aria-hidden /></button>
         </div>
       ))}
       <button type="button" onClick={() => setRows([...rows, { key: rowKey++, name: '', price: '' }])} className="inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-brand-700 ring-1 ring-brand-300 hover:bg-brand-50 dark:text-brand-200 dark:ring-brand-700"><Plus className="size-4" aria-hidden />{addLabel}</button>
@@ -230,7 +230,7 @@ export function ProductForm({ product, categories, groups, canChangePrice }: {
             <div className="space-y-2 text-sm">
               <button type="button" onClick={() => fileRef.current?.click()} className="h-11 rounded-lg px-4 font-medium ring-1 ring-stone-300 dark:ring-stone-700">{preview && !removeImage ? 'Trocar foto' : 'Escolher foto'}</button>
               {preview && !removeImage && product.imageUrl && <button type="button" onClick={() => setRemoveImage(true)} className="block text-red-600 underline">Remover foto</button>}
-              <p className="text-stone-500">JPG, PNG ou WebP, até 8 MB.</p>
+              <p className="text-stone-500 dark:text-stone-300">JPG, PNG ou WebP, até 8 MB.</p>
             </div>
           </div>
           <input ref={fileRef} type="file" name="photo" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1}
@@ -270,16 +270,16 @@ export function ProductForm({ product, categories, groups, canChangePrice }: {
           <div className="max-w-48">
             <label htmlFor="f-price" className="mb-1.5 block text-sm font-medium">Preço de venda</label>
             <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-stone-500">R$</span>
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-stone-500 dark:text-stone-300">R$</span>
               <input id="f-price" name="price" inputMode="decimal" placeholder="0,00" defaultValue={state?.values?.price ?? product.price} className={cn(inputClass, 'pl-9 text-right text-lg tabular-nums', f.price && 'ring-red-500')} />
             </div>
             {err(f.price)}
             <label htmlFor="f-compare" className="mb-1.5 mt-3 block text-sm font-medium">Preço &quot;de&quot; (opcional, para promoção)</label>
             <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-stone-500">R$</span>
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-stone-500 dark:text-stone-300">R$</span>
               <input id="f-compare" name="compareAt" inputMode="decimal" placeholder="0,00" defaultValue={state?.values?.compareAt ?? product.compareAt} className={cn(inputClass, 'pl-9 text-right tabular-nums', f.compareAt && 'ring-red-500')} />
             </div>
-            <p className="mt-1 text-xs text-stone-500">Aparece riscado na vitrine: &quot;de R$ 30,00 por R$ 25,00&quot;.</p>
+            <p className="mt-1 text-xs text-stone-500 dark:text-stone-300">Aparece riscado na vitrine: &quot;de R$ 30,00 por R$ 25,00&quot;.</p>
             {err(f.compareAt)}
           </div>
         )}
@@ -292,7 +292,7 @@ export function ProductForm({ product, categories, groups, canChangePrice }: {
             {groups.map(g => (
               <label key={g.id} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg p-3 ring-1 ring-stone-300 has-[:checked]:bg-brand-50 has-[:checked]:ring-brand-500 dark:ring-stone-700 dark:has-[:checked]:bg-brand-700/20">
                 <input type="checkbox" name="groupIds" value={g.id} defaultChecked={product.groupIds.includes(g.id)} className="mt-0.5 size-5 accent-brand-600" />
-                <span className="text-sm"><span className="font-medium">{g.name}</span><span className="block text-stone-500">{g.min_choices > 0 ? `Obrigatório: ${g.min_choices}` : 'Opcional'} · até {g.max_choices} · {g.items.length} opções</span></span>
+                <span className="text-sm"><span className="font-medium">{g.name}</span><span className="block text-stone-500 dark:text-stone-300">{g.min_choices > 0 ? `Obrigatório: ${g.min_choices}` : 'Opcional'} · até {g.max_choices} · {g.items.length} opções</span></span>
               </label>
             ))}
           </div>
@@ -348,7 +348,7 @@ export function TemplateButton({ template, name, hint }: { template: string; nam
       <input type="hidden" name="template" value={template} />
       <QuickSubmit title={`Criar ${name}`} className="flex w-full min-h-14 flex-col items-start justify-center rounded-lg p-3 text-left ring-1 ring-stone-300 hover:bg-brand-50 hover:ring-brand-400 dark:ring-stone-700">
         <span className="flex items-center gap-1 font-medium"><Plus className="size-4" aria-hidden />{name}</span>
-        <span className="text-xs text-stone-500">{hint}</span>
+        <span className="text-xs text-stone-500 dark:text-stone-300">{hint}</span>
       </QuickSubmit>
     </form>
   );

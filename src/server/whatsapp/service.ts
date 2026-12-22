@@ -7,7 +7,9 @@ import { decrypt, encrypt } from '../crypto';
 import { recordError } from '../monitoring';
 import { trackingToken } from '../orders/token';
 import { loadStorefront } from '../storefront/service';
-import { phoneInfo, sendReply } from './graph';
+import { phoneInfo } from './graph';
+import { confirmMarketingChoice } from '../marketing/service';
+import { drainWhatsappStore, enqueueReplies } from './outbox';
 import { BUTTONS, HUMAN_MINUTES, decide, phonesFromWaId, type BotOrder, type Reply } from '@/lib/whatsapp-bot';
 import { AI_HISTORY, AI_PER_CONVERSATION_DAILY, finalText, storeBrief, toTurns, type AiStore } from '@/lib/whatsapp-ai';
 import { aiConfigured, aiDailyLimit, askAi } from './ai';
@@ -38,18 +40,25 @@ export interface WhatsappStatus {
   aiEnabled: boolean;
   /** Respostas com IA hoje (fuso de São Paulo). */
   aiToday: number;
+  outboxPending: number;
+  outboxAttention: number;
 }
 
 export async function accountStatus(tx: Tx, storeId: string): Promise<WhatsappStatus> {
   const [a] = await tx`
     SELECT hook_id, verify_token_enc, display_phone, verified_name, enabled, greeting, webhook_verified_at, last_message_at, last_error, ai_enabled,
-      (SELECT count(*)::int FROM whatsapp_messages m WHERE m.store_id = whatsapp_accounts.store_id AND m.by_ai AND m.created_at >= ${startOfDay()}) AS ai_today
+      (SELECT count(*)::int FROM whatsapp_messages m WHERE m.store_id = whatsapp_accounts.store_id AND m.by_ai AND m.created_at >= ${startOfDay()}) AS ai_today,
+      (SELECT count(*)::int FROM whatsapp_outbox o WHERE o.store_id = whatsapp_accounts.store_id
+        AND o.phone_number_id = whatsapp_accounts.phone_number_id AND o.state IN ('pending', 'sending')) AS outbox_pending,
+      (SELECT count(*)::int FROM whatsapp_outbox o WHERE o.store_id = whatsapp_accounts.store_id
+        AND o.phone_number_id = whatsapp_accounts.phone_number_id AND o.state IN ('unknown', 'failed')
+        AND o.created_at >= now() - interval '24 hours') AS outbox_attention
     FROM whatsapp_accounts WHERE store_id = ${storeId}`;
-  if (!a) return { connected: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiToday: 0 };
+  if (!a) return { connected: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiToday: 0, outboxPending: 0, outboxAttention: 0 };
   return {
     connected: true, hookId: a.hook_id, verifyToken: decrypt(a.verify_token_enc), displayPhone: a.display_phone, verifiedName: a.verified_name,
     enabled: a.enabled, greeting: a.greeting, webhookVerifiedAt: a.webhook_verified_at, lastMessageAt: a.last_message_at, lastError: a.last_error,
-    aiEnabled: a.ai_enabled, aiToday: a.ai_today,
+    aiEnabled: a.ai_enabled, aiToday: a.ai_today, outboxPending: a.outbox_pending, outboxAttention: a.outbox_attention,
   };
 }
 
@@ -107,19 +116,50 @@ export interface ConversationRow {
   id: string; waId: string; name: string | null; lastInAt: Date | null; humanUntil: Date | null; humanRequestedAt: Date | null; lastText: string;
 }
 
-export async function listConversations(tx: Tx, storeId: string, limit = 30): Promise<ConversationRow[]> {
+export async function listConversations(tx: Tx, storeId: string, limit = 30, filter?: { query: string; waiting: boolean }): Promise<ConversationRow[]> {
   const rows = await tx`
     SELECT c.id, c.wa_id, c.profile_name, c.last_in_at, c.human_until, c.human_requested_at,
       (SELECT m.body FROM whatsapp_messages m WHERE m.conversation_id = c.id AND m.direction = 'recebida' ORDER BY m.created_at DESC LIMIT 1) AS last_text
     FROM whatsapp_conversations c WHERE c.store_id = ${storeId}
+      AND (${!filter?.waiting} OR c.human_until > now())
+      AND (${!filter?.query} OR strpos(lower(coalesce(c.profile_name, '')), lower(${filter?.query ?? ''})) > 0
+        OR (${!!filter?.query.replace(/\D/g, '')} AND strpos(c.wa_id, ${filter?.query.replace(/\D/g, '') ?? ''}) > 0))
     ORDER BY (c.human_until > now()) DESC NULLS LAST, c.last_in_at DESC NULLS LAST LIMIT ${limit}`;
   return rows.map(r => ({ id: r.id, waId: r.wa_id, name: r.profile_name, lastInAt: r.last_in_at, humanUntil: r.human_until, humanRequestedAt: r.human_requested_at, lastText: r.last_text ?? '' }));
+}
+
+export async function conversationHistory(tx: Tx, storeId: string, id: string, page: number) {
+  const [conversation] = await tx<{ id: string; wa_id: string; profile_name: string | null; human_until: Date | null }[]>`
+    SELECT id, wa_id, profile_name, human_until FROM whatsapp_conversations
+    WHERE id = ${id} AND store_id = ${storeId}`;
+  if (!conversation) return null;
+  const rows = await tx<{ id: string; direction: 'recebida' | 'enviada'; body: string; by_ai: boolean; created_at: Date }[]>`
+    SELECT id, direction, body, by_ai, created_at FROM whatsapp_messages
+    WHERE conversation_id = ${id} AND store_id = ${storeId}
+    ORDER BY created_at DESC, id DESC LIMIT 51 OFFSET ${(page - 1) * 50}`;
+  return { conversation, messages: rows.slice(0, 50).reverse(), hasOlder: rows.length > 50 };
 }
 
 /** Pessoas esperando atendente agora (aviso no painel). */
 export async function waitingHuman(tx: Tx, storeId: string): Promise<number> {
   const [r] = await tx`SELECT count(*)::int AS n FROM whatsapp_conversations WHERE store_id = ${storeId} AND human_until > now()`;
   return r.n;
+}
+
+/** Pausa o robô e descarta respostas automáticas ainda na fila. */
+export async function takeConversation(tx: Tx, storeId: string, w: Who, conversationId: string) {
+  const [conversation] = await tx`SELECT id FROM whatsapp_conversations
+    WHERE id = ${conversationId} AND store_id = ${storeId} FOR UPDATE`;
+  if (!conversation) throw new AppError('nao_encontrado', 'Conversa não encontrada.');
+  const [sending] = await tx`SELECT id FROM whatsapp_outbox WHERE conversation_id = ${conversationId}
+    AND store_id = ${storeId} AND state = 'sending' LIMIT 1`;
+  if (sending) throw new AppError('conflito', 'Há uma resposta em envio. Aguarde a confirmação antes de assumir.');
+  await tx`UPDATE whatsapp_outbox SET state = 'failed', body = ''
+    WHERE conversation_id = ${conversationId} AND store_id = ${storeId} AND state = 'pending'`;
+  await tx`UPDATE whatsapp_conversations SET human_until = now() + make_interval(mins => ${HUMAN_MINUTES}),
+    human_requested_at = NULL WHERE id = ${conversationId} AND store_id = ${storeId}`;
+  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'whatsapp.assumido_pela_equipe',
+    targetType: 'whatsapp_conversation', targetId: conversationId, ip: w.ip });
 }
 
 /** A equipe terminou de atender: o robô volta a responder este cliente. */
@@ -175,7 +215,10 @@ interface Account { id: string; tenant_id: string; store_id: string; phone_numbe
  * Aviso de mensagem nova. Confere a assinatura (X-Hub-Signature-256 com a chave secreta do app
  * da loja), ignora repetidos (wamid) e responde pelo número da loja.
  */
-export async function handleWebhook(hookId: string, signature: string | null, raw: string, now = new Date()): Promise<{ status: number; result: string }> {
+export async function handleWebhook(
+  hookId: string, signature: string | null, raw: string, now = new Date(),
+  deferDelivery?: (deliver: () => Promise<void>) => void,
+): Promise<{ status: number; result: string }> {
   if (!validHook(hookId)) return { status: 404, result: 'desconhecido' };
   const acc = await withPlatform(async tx => (await tx<Account[]>`
     SELECT id, tenant_id, store_id, phone_number_id, access_token_enc, app_secret_enc, enabled, greeting, ai_enabled FROM whatsapp_accounts WHERE hook_id = ${hookId}`)[0]);
@@ -191,6 +234,11 @@ export async function handleWebhook(hookId: string, signature: string | null, ra
   for (const m of msgs) {
     if (!acc.enabled || now.getTime() - m.at.getTime() > MAX_AGE_MS) continue;
     if (await answer(acc, m, now)) answered++;
+  }
+  if (answered) {
+    const deliver = () => drainWhatsappStore(acc.tenant_id, acc.store_id);
+    if (deferDelivery) deferDelivery(deliver);
+    else await deliver();
   }
   if (Math.random() < 0.02) await purgeOld().catch(() => {});
   return { status: 200, result: msgs.length ? `respondidas:${answered}` : 'sem_mensagem' };
@@ -216,6 +264,19 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
     const origin = (process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:3000').replace(/\/$/, '');
     const status = store.status ? { kind: store.status.state, ...stateLabel(store.status, now, store.timezone) } : null;
     const phones = phonesFromWaId(m.from);
+    const command = m.text.trim().toLocaleUpperCase('pt-BR');
+    if (command === 'ACEITO OFERTAS' || command === 'PARAR OFERTAS') {
+      const accept = command === 'ACEITO OFERTAS';
+      const affected = await confirmMarketingChoice(tx, acc.store_id, phones, accept);
+      const reply: Reply = { kind: 'text', body: accept
+        ? (affected ? 'Sua autorização para receber ofertas desta loja foi confirmada.' : 'Faça uma nova solicitação de ofertas na finalização do pedido.')
+        : 'Você pediu para deixar de receber ofertas desta loja.' };
+      const inHuman = !!conv.human_until && conv.human_until > now;
+      if (inHuman) return null;
+      const fallback: ReturnType<typeof decide> = { intent: 'menu', replies: [reply], showedMenu: false };
+      await enqueueReplies(tx, acc, conv.id, m.wamid, fallback.replies);
+      return { convId: conv.id as string, fallback, ai: null };
+    }
     const [o] = phones.length ? await tx`
       SELECT id, number, status FROM orders WHERE store_id = ${acc.store_id} AND customer_phone = ANY(${phones}::text[])
         AND NOT is_test AND NOT tab_open ORDER BY created_at DESC LIMIT 1` : [];
@@ -245,6 +306,7 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
       }
     }
     await applyDecision(tx, conv.id, d, now);
+    await enqueueReplies(tx, acc, conv.id, m.wamid, d.replies);
     return d.replies.length ? { convId: conv.id as string, fallback: d, ai: null } : null;
   });
   if (!plan) return false;
@@ -253,18 +315,25 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
     if (got) {
       const body = finalText(got, plan.ai.menuUrl, plan.ai.trackUrl);
       const human = got.acao === 'atendente';
-      await withTenant(acc.tenant_id, tx => human
-        ? tx`UPDATE whatsapp_conversations SET human_until = ${new Date(now.getTime() + HUMAN_MINUTES * 60_000)}, human_requested_at = ${now} WHERE id = ${plan.convId}`
-        : tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${plan.convId}`);
-      // Sem atendente, a resposta leva os 3 botões (limite de 1024 letras da Meta).
       const reply: Reply = !human && body.length <= 1024 ? { kind: 'buttons', body } : { kind: 'text', body };
-      await deliver(acc, m.from, plan.convId, [reply], true);
-      return true;
+      return withTenant(acc.tenant_id, async tx => {
+        if (!(await canFinishAi(tx, plan.convId))) return false;
+        if (human) {
+          await tx`UPDATE whatsapp_conversations SET human_until = ${new Date(now.getTime() + HUMAN_MINUTES * 60_000)}, human_requested_at = ${now} WHERE id = ${plan.convId}`;
+        } else {
+          await tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${plan.convId}`;
+        }
+        await enqueueReplies(tx, acc, plan.convId, m.wamid, [reply], true);
+        return true;
+      });
     }
-    await withTenant(acc.tenant_id, tx => applyDecision(tx, plan.convId, plan.fallback, now));
-    if (!plan.fallback.replies.length) return false;
+    return withTenant(acc.tenant_id, async tx => {
+      if (!(await canFinishAi(tx, plan.convId))) return false;
+      await applyDecision(tx, plan.convId, plan.fallback, now);
+      await enqueueReplies(tx, acc, plan.convId, m.wamid, plan.fallback.replies);
+      return plan.fallback.replies.length > 0;
+    });
   }
-  await deliver(acc, m.from, plan.convId, plan.fallback.replies);
   return true;
 }
 
@@ -275,28 +344,16 @@ async function applyDecision(tx: Tx, convId: string, d: ReturnType<typeof decide
   if (d.showedMenu) await tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${convId}`;
 }
 
-async function deliver(acc: Account, to: string, convId: string, replies: Reply[], byAi = false) {
-  const token = decrypt(acc.access_token_enc);
-  for (const r of replies) {
-    try {
-      const wamid = await sendReply(acc.phone_number_id, token, to, r);
-      await withTenant(acc.tenant_id, async tx => {
-        await tx`INSERT INTO whatsapp_messages (tenant_id, store_id, conversation_id, direction, wamid, body, by_ai)
-                 VALUES (${acc.tenant_id}, ${acc.store_id}, ${convId}, 'enviada', ${wamid}, ${r.body.slice(0, 1000)}, ${byAi}) ON CONFLICT (wamid) DO NOTHING`;
-        await tx`UPDATE whatsapp_accounts SET last_message_at = now(), last_error = NULL WHERE id = ${acc.id}`;
-      });
-    } catch (err) {
-      const msg = err instanceof AppError ? err.message : 'Falha ao enviar a resposta.';
-      await withTenant(acc.tenant_id, tx => tx`UPDATE whatsapp_accounts SET last_error = ${msg.slice(0, 300)} WHERE id = ${acc.id}`);
-      await recordError(err, { source: 'tarefa', route: '/whatsapp/enviar' });
-      return;
-    }
-  }
+async function canFinishAi(tx: Tx, conversationId: string) {
+  const [conversation] = await tx`SELECT human_until IS NULL OR human_until <= now() AS available
+    FROM whatsapp_conversations WHERE id = ${conversationId} FOR UPDATE`;
+  return conversation?.available === true;
 }
 
 /** Mensagens e conversas paradas há mais de 90 dias são apagadas (dados pessoais só pelo tempo necessário). */
 export async function purgeOld() {
   await withPlatform(async tx => {
+    await tx`DELETE FROM whatsapp_outbox WHERE created_at < now() - make_interval(days => ${RETENTION_DAYS})`;
     await tx`DELETE FROM whatsapp_messages WHERE created_at < now() - make_interval(days => ${RETENTION_DAYS})`;
     await tx`DELETE FROM whatsapp_conversations WHERE coalesce(last_in_at, created_at) < now() - make_interval(days => ${RETENTION_DAYS})`;
   });

@@ -10,7 +10,7 @@ import { REMOVED_PHONE } from '@/server/privacy/requests';
 export const PERIODS = { hoje: 'Hoje', '7d': 'Últimos 7 dias', '30d': 'Últimos 30 dias', mes: 'Este mês', 'mes-passado': 'Mês passado' } as const;
 export type Period = keyof typeof PERIODS;
 export const CHANNEL_LABEL = { online: 'Cardápio online', balcao: 'Balcão (PDV)', mesa: 'Mesas e comandas' } as const;
-export const isPeriod = (v: unknown): v is Period => typeof v === 'string' && v in PERIODS;
+export const isPeriod = (v: unknown): v is Period => typeof v === 'string' && Object.hasOwn(PERIODS, v);
 
 /** Início (incluso) e fim (excluso) do período, no fuso da loja. */
 export function periodBounds(period: Period, now: Date, tz: string) {
