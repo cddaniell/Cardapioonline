@@ -27,6 +27,9 @@ export function StoreLinkForm({ base, current, oldSlugs }: { base: string; curre
       <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm break-all dark:bg-stone-800">
         Link atual: <a href={`${base}/loja/${current}`} target="_blank" rel="noreferrer" className="font-medium text-brand-700 underline dark:text-brand-400" data-testid="link-atual">{base}/loja/{current}</a>
       </p>
+      <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm break-all dark:bg-stone-800">
+        Link curto (mais fácil de falar e digitar): <a href={`${base}/${current}`} target="_blank" rel="noreferrer" className="font-medium text-brand-700 underline dark:text-brand-400" data-testid="link-curto">{base}/{current}</a>
+      </p>
       <div>
         <label htmlFor="f-novo-link" className="mb-1.5 block text-sm font-medium">Novo link</label>
         <div className="flex rounded-lg bg-white ring-1 ring-stone-300 focus-within:ring-2 focus-within:ring-brand-500 dark:bg-stone-900 dark:ring-stone-700">
