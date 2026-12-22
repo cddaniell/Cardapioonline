@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.34.0] — 2026-12-22 — Peça de novo
+
+### Novo
+- Cardápio público: quem já pediu naquele celular vê "Peça de novo" com os itens do último pedido e o preço de hoje. Um toque coloca tudo no carrinho para conferir e enviar. Itens que saíram do cardápio ficam de fora, com aviso.
+- O último pedido fica só no aparelho do cliente (ids e quantidades, sem dados pessoais) e expira em 90 dias.
+
 ## [0.33.0] — 2026-12-22 — Cardápio instalável, Google e botões maiores
 
 ### Novo
