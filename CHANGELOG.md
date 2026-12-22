@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.32.1] — 2026-12-22 — Logo da loja na frente da capa
+
+### Corrigido
+- Cardápio público: a logo da loja ficava parcialmente escondida atrás da capa (a capa e a sombra dela eram desenhadas por cima). Agora a logo e o nome ficam na frente, encaixados sobre a capa.
+- Tempo de entrega igual em todas as áreas aparece como "45 min", e não "45–45 min".
+
 ## [0.32.0] — 2026-12-22 — Robô do WhatsApp ouve áudios e conversa mais natural
 
 ### Adicionado

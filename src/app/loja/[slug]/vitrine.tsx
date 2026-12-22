@@ -119,12 +119,12 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
           <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/45 to-transparent sm:rounded-b-3xl" />
         </div>
         <div className="mx-auto flex max-w-3xl items-end gap-4 px-4 pb-5">
-          <div className="-mt-12 size-24 shrink-0 overflow-hidden rounded-3xl bg-white shadow-xl ring-4 ring-white">
+          <div data-testid="logo-loja" className="relative z-10 -mt-12 size-24 shrink-0 overflow-hidden rounded-3xl bg-white shadow-xl ring-4 ring-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {store.logoUrl ? <img src={store.logoUrl} alt={`Logo ${store.name}`} className="size-full object-cover" />
               : <span aria-hidden style={{ background: colors.primary, color: colors.onPrimary }} className="grid size-full place-items-center text-4xl font-bold">{store.name[0]}</span>}
           </div>
-          <div className="min-w-0 pt-3">
+          <div className="relative z-10 min-w-0 pt-3">
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{store.name}</h1>
             <p className="opacity-85">{store.segment}{store.city ? ` · ${store.city}` : ''}</p>
           </div>
@@ -149,7 +149,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
           {store.delivery && store.areas.length > 0 && (
             <InfoTile icon={<Bike className="size-5" aria-hidden />} title="Entrega"
               text={minFee === 0 ? (store.deliveryMode === 'mapa' ? 'Grátis em algumas zonas' : 'Grátis em alguns bairros') : `a partir de ${formatCents(minFee!)}`}
-              sub={`${Math.min(...etas)}–${Math.max(...etas)} min`} />
+              sub={Math.min(...etas) === Math.max(...etas) ? `${etas[0]} min` : `${Math.min(...etas)}–${Math.max(...etas)} min`} />
           )}
           {store.pickup && <InfoTile icon={<ShoppingBag className="size-5" aria-hidden />} title="Retirada" text="Sem taxa" sub={`pronto em ${store.pickupEta} min`} />}
           {pays.length > 0 && <InfoTile icon={<CreditCard className="size-5" aria-hidden />} title="Pagamento" text={pays.join(', ')} sub={store.pixOnline ? 'ou Pix pelo celular' : 'na entrega ou retirada'} />}
