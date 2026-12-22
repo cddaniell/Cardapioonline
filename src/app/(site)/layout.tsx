@@ -30,7 +30,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           </nav>
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden sm:block"><ThemeToggle /></span>
-            <ButtonLink href="/login" variant="ghost" size="sm" className="hidden sm:inline-flex">Entrar</ButtonLink>
+            <div className="hidden sm:block"><ButtonLink href="/login" variant="ghost" size="sm">Entrar</ButtonLink></div>
             <ButtonLink href="/cadastro" size="sm" className="rounded-full shadow-sm shadow-brand-600/30">Criar conta</ButtonLink>
             <details className="relative md:hidden">
               <summary aria-label="Abrir menu" className="flex size-9 cursor-pointer list-none items-center justify-center rounded-lg ring-1 ring-stone-200 marker:hidden dark:ring-stone-800">

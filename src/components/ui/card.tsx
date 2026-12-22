@@ -1,7 +1,7 @@
 import { cn } from '@/lib/cn';
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-[--radius-card] border border-stone-200 bg-white p-5 shadow-[--shadow-card] dark:border-stone-800 dark:bg-graphite', className)} {...props} />;
+  return <div className={cn('rounded-card border border-stone-200 bg-white p-5 shadow-card dark:border-stone-800 dark:bg-graphite', className)} {...props} />;
 }
 
 export function Badge({ tone = 'neutral', className, ...props }: { tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'brand' } & React.HTMLAttributes<HTMLSpanElement>) {
@@ -29,7 +29,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-[--radius-card] border border-dashed border-stone-300 p-8 text-center dark:border-stone-700">
+    <div className="rounded-card border border-dashed border-stone-300 p-8 text-center dark:border-stone-700">
       <p className="font-medium">{title}</p>
       {children && <div className="mt-1 text-sm text-stone-600 dark:text-stone-400">{children}</div>}
     </div>
