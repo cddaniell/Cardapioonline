@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.32.2] — 2026-12-22 — Banco: caminho fixo nas funções de gatilho
+
+### Segurança
+- Migration 0033: as funções de gatilho `audit_logs_immutable`, `touch_updated_at` e `order_platform_fees_frozen` passam a ter `search_path = pg_catalog` (aviso do Supabase). As funções das regras de RLS ficam como estão, para não deixar as consultas mais lentas; elas só usam funções nativas.
+
 ## [0.32.1] — 2026-12-22 — Logo da loja na frente da capa
 
 ### Corrigido
