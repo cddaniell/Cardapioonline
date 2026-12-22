@@ -107,6 +107,8 @@ export async function resolvePrivacyRequest(tx: Tx, storeId: string, w: Who, id:
       RETURNING id`;
     affected = orders.length;
     if (affected) await tx`UPDATE order_items SET notes = '' WHERE store_id = ${storeId} AND order_id = ANY(${orders.map(o => o.id)}::uuid[])`;
+    // O comentário da avaliação é texto livre do cliente: some junto. A nota fica (sem dado pessoal).
+    if (affected) await tx`UPDATE order_reviews SET comment = '' WHERE store_id = ${storeId} AND order_id = ANY(${orders.map(o => o.id)}::uuid[])`;
     await forgetPhone(tx, storeId, r.customer_phone);
     await tx`DELETE FROM marketing_preferences WHERE store_id = ${storeId} AND phone = ${r.customer_phone}`;
     await tx`UPDATE privacy_requests SET customer_name = ${REMOVED_NAME}, customer_phone = ${REMOVED_PHONE}, message = '' WHERE id = ${id}`;

@@ -21,7 +21,7 @@
 | `/dashboard/cozinha` (`?estacao=<categoria>`) | Estabelecimento | `cozinha.operar` ou `pedidos.atualizar_status` + recurso `cozinha` | 0.25 |
 | `/dashboard/pedidos/pulso` (JSON do aviso de pedido novo) | Estabelecimento | `pedidos.visualizar` | Etapa 4 |
 | `/imprimir/pedido/[id]` (`?largura=58`) | Estabelecimento | `pedidos.visualizar` + recurso `impressao`; fora do layout do painel | Etapa 4 |
-| `/pedido/[token]` | Cardápio público | Quem tem o link assinado; não indexado | Etapa 3 |
+| `/pedido/[token]` | Cardápio público | Quem tem o link assinado; não indexado | Etapa 3. Pedido concluído pede avaliação (1 a 5 estrelas e comentário opcional, uma por pedido, até 30 dias) |
 | `/admin/mfa` | Superadmin | papel de plataforma | Fase 1 |
 | `/admin`, `/admin/estabelecimentos`, `/admin/auditoria` | Superadmin | papel de plataforma + MFA | Fase 1 |
 | `/admin/comissoes` | Superadmin | + MFA (edição só superadmin) | Fase 1 |
@@ -50,6 +50,7 @@
 | `/dashboard/funcionarios` | Estabelecimento | `funcionarios.gerenciar` + plano com funcionários; gerente só pelo proprietário | PDV e mesas |
 | `/dashboard/relatorios` (`?periodo=hoje|7d|30d|mes|mes-passado`) e `/dashboard/relatorios/exportar` (CSV) | Estabelecimento | `relatorios.exportar`; exportar registra `relatorio.exportado` | Gestão |
 | `/dashboard/clientes` (`?q=`, `?grupo=novo|ativo|frequente|sumido`) | Estabelecimento | `clientes.visualizar` | Gestão |
+| `/dashboard/avaliacoes` | Estabelecimento | `clientes.visualizar` | Notas e comentários dos clientes (sem nome nem telefone); média e distribuição |
 | `/dashboard/clientes/exportar` (CSV com nome e WhatsApp) | Estabelecimento | `clientes.exportar` (só proprietário); registra `clientes.exportados` sem os dados | Gestão |
 | `/dashboard/estoque` | Estabelecimento | `estoque.visualizar` + plano com estoque; ligar controle, entrada, contagem e perda: `estoque.gerenciar` | Gestão |
 | `/dashboard/financeiro` (`?periodo=`) | Estabelecimento | `financeiro.visualizar` + plano com financeiro; lançar e pagar despesas: `financeiro.gerenciar` | Gestão |
