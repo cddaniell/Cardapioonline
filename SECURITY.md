@@ -51,6 +51,7 @@
 | Peça de novo | Último pedido guardado só no aparelho do cliente (localStorage), com ids e quantidades, sem nome, telefone ou endereço; expira em 90 dias. Preço e disponibilidade conferidos de novo na vitrine e no servidor |
 | Funções do banco | Funções de gatilho com `search_path = pg_catalog` (migration 0033). `app_tenant_id()` e `app_is_platform()` ficam sem SET para continuarem embutidas nas regras de RLS; só chamam funções nativas |
 
+| Cardápio instalável e Google | Manifesto por loja só para loja publicada (404 em prévia), escopo `/loja/<slug>/`. Dados schema.org só com o que a página já mostra; `<` escapado no JSON para não fechar a tag script; fora de prévia e demonstração |
 ## Pendente (com fase)
 
 - CSP com nonce (fase 2, junto com o cardápio completo).

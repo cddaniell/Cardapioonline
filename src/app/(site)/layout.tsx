@@ -14,7 +14,7 @@ const NAV = [
   { href: '/#perguntas', label: 'Perguntas' },
 ];
 
-const footLink = 'block text-stone-600 transition-colors hover:text-brand-700 dark:text-stone-400 dark:hover:text-brand-100';
+const footLink = 'block py-2.5 text-stone-600 transition-colors hover:text-brand-700 dark:text-stone-400 dark:hover:text-brand-100';
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const brand = await getBrand();
@@ -55,19 +55,19 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <p className="mt-4 max-w-xs text-stone-600 dark:text-stone-400">Cardápio digital, pedidos e gestão para lanchonetes, pizzarias e restaurantes.</p>
             <ButtonLink href="/cadastro" size="sm" className="mt-5 rounded-full">Criar minha loja</ButtonLink>
           </div>
-          <nav aria-label="Produto" className="space-y-2.5">
+          <nav aria-label="Produto">
             <p className="font-semibold text-stone-900 dark:text-white">Produto</p>
             <Link href="/funcionalidades" className={footLink}>Funcionalidades</Link>
             <Link href="/precos" className={footLink}>Preços</Link>
             <Link href="/#como-funciona" className={footLink}>Como funciona</Link>
             <Link href="/login" className={footLink}>Acessar o sistema</Link>
           </nav>
-          <nav aria-label="Legal" className="space-y-2.5">
+          <nav aria-label="Legal">
             <p className="font-semibold text-stone-900 dark:text-white">Legal</p>
             <Link href="/termos" className={footLink}>Termos de uso</Link>
             <Link href="/privacidade" className={footLink}>Política de privacidade</Link>
           </nav>
-          <div className="space-y-2.5">
+          <div>
             <p className="font-semibold text-stone-900 dark:text-white">Fale com a gente</p>
             {brand.whatsappSuporte && (
               <a href={`https://wa.me/${brand.whatsappSuporte}`} className={`${footLink} inline-flex items-center gap-2`}><MessageCircle className="size-4" aria-hidden />WhatsApp</a>
