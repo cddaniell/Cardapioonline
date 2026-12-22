@@ -57,3 +57,47 @@ export async function sendReply(phoneNumberId: string, token: string, to: string
   const d = await call(`${phoneNumberId}/messages`, token, { method: 'POST', body }) as { messages?: { id?: string }[] };
   return d.messages?.[0]?.id ? String(d.messages[0].id).slice(0, 200) : null;
 }
+
+/** Endereços de onde a Meta entrega arquivos de mídia. O token da loja só vai para eles. */
+function trustedMediaUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    if (url.startsWith(base() + '/')) return true; // servidor falso dos testes
+    return u.protocol === 'https:' && /(^|\.)(fbsbx\.com|facebook\.com|whatsapp\.net)$/.test(u.hostname);
+  } catch { return false; }
+}
+
+/**
+ * Baixa um áudio recebido (API oficial: GET /{media_id} devolve o endereço; o arquivo exige o token).
+ * Devolve null se o arquivo for grande demais, não for áudio ou a Meta não responder.
+ */
+export async function downloadMedia(mediaId: string, token: string, maxBytes: number): Promise<{ data: Buffer; mime: string } | null> {
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(mediaId)) return null;
+  try {
+    const info = await fetch(`${base()}/${mediaId}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8_000) });
+    if (!info.ok) return null;
+    const meta = await info.json() as { url?: string; mime_type?: string; file_size?: number };
+    const mime = String(meta.mime_type ?? '').split(';')[0].trim().toLowerCase();
+    if (!meta.url || !trustedMediaUrl(meta.url) || !mime.startsWith('audio/')) return null;
+    if (Number(meta.file_size) > maxBytes) return null;
+    const file = await fetch(meta.url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000), redirect: 'error' });
+    if (!file.ok || Number(file.headers.get('content-length')) > maxBytes) return null;
+    const data = Buffer.from(await file.arrayBuffer());
+    return data.length && data.length <= maxBytes ? { data, mime } : null;
+  } catch { return null; }
+}
+
+/**
+ * Marca a mensagem do cliente como lida e mostra "digitando..." (API oficial da Meta).
+ * É só cortesia: qualquer falha é ignorada e a resposta segue normalmente.
+ */
+export async function markReadTyping(phoneNumberId: string, token: string, wamid: string): Promise<void> {
+  try {
+    await fetch(`${base()}/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messaging_product: 'whatsapp', status: 'read', message_id: wamid, typing_indicator: { type: 'text' } }),
+      signal: AbortSignal.timeout(3_000),
+    });
+  } catch { /* cortesia */ }
+}

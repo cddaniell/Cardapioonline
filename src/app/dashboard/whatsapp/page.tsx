@@ -10,6 +10,7 @@ import { currentStore } from '@/server/menu/service';
 import { appUrl } from '@/server/mailer';
 import { accountStatus, listConversations } from '@/server/whatsapp/service';
 import { aiConfigured, aiDailyLimit } from '@/server/whatsapp/ai';
+import { transcriptionConfigured } from '@/server/whatsapp/transcribe';
 import { BUTTONS, greetingText } from '@/lib/whatsapp-bot';
 import { AiToggleForm, ConnectForm, CopyField, DisconnectForm, GreetingForm, ReleaseForm, ToggleForm } from './ui';
 
@@ -30,6 +31,7 @@ export default async function WhatsappPage() {
     return { store, acc: await accountStatus(tx, store.id), convs: await listConversations(tx, store.id) };
   });
   const aiReady = aiConfigured();
+  const audioReady = aiReady && transcriptionConfigured();
   const aiLimit = aiDailyLimit();
   const now = new Date();
   const waiting = convs.filter(c => c.humanUntil && c.humanUntil > now);
@@ -83,6 +85,10 @@ export default async function WhatsappPage() {
                     </p>
                     {aiReady ? (
                       <>
+                        <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-audio">
+                          {audioReady ? 'Áudios: com a IA ligada, o robô ouve os áudios de até 1 minuto e responde por escrito. No histórico, eles aparecem com 🎤.'
+                            : 'Áudios: a plataforma ainda não ativou a escuta de áudios. Quando o cliente mandar áudio, o robô pede para escrever.'}
+                        </p>
                         {acc.aiEnabled && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</p>}
                         <AiToggleForm enabled={acc.aiEnabled} />
                       </>

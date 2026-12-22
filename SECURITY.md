@@ -19,6 +19,7 @@
 | Acesso indevido a objetos (IDOR) | Tenant vem da sessão; RLS forçado; testes de acesso cruzado (unitário, integração e navegador) |
 | Autorização | RBAC com permissões granulares e recursos do plano validados no servidor em cada ação |
 | Auditoria | `audit_logs` somente inserção (trigger bloqueia UPDATE/DELETE); login, cadastro, MFA, publicação, suspensão etc. |
+| Áudios do WhatsApp | Só com a IA da loja ligada e a escuta ativada pela plataforma; áudio de até 1 MB baixado pela API oficial da Meta, e o token da loja só vai para endereços de mídia da Meta (fbsbx.com, facebook.com, whatsapp.net) sem seguir redirecionamento; transcrição pelo Google com a conta de serviço do servidor (sem chave guardada); o áudio não é gravado, só o texto (com 🎤) por até 90 dias; aviso repetido não transcreve de novo; respeita o limite diário de IA |
 | Cabeçalhos | HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy |
 | Segredos | Somente em variáveis de ambiente do servidor; nenhuma chave em código cliente |
 | Logs | Sem dados pessoais desnecessários; erros inesperados viram mensagem genérica para o usuário |
