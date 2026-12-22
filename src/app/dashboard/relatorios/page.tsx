@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { Download, Lightbulb } from 'lucide-react';
 import { Card, EmptyState, PageHeader, Stat } from '@/components/ui/card';
 import { requireTenant } from '@/server/auth/next';
+import { managementAiEnabled } from '@/server/reports/insights';
+import { hasFeature } from '@/server/authz/entitlements';
+import { InsightCard } from './insight-card';
 import { can } from '@/server/authz/access';
 import { withTenant } from '@/server/db';
 import { storeForOrders } from '@/server/orders/admin';
@@ -55,6 +58,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <Stat label="Taxas de entrega recebidas" value={formatCents(r.deliveryFeesCents)} hint={online ? `${delivery} de ${online} pedidos online foram entrega` : undefined} />
         <Stat label="Cancelados" value={r.canceled} hint={r.canceled ? 'veja os motivos em Pedidos' : 'nenhum no período'} />
       </section>
+
+      {r.orders > 0 && managementAiEnabled() && hasFeature(access.entitlements, 'ia') && <InsightCard key={period} period={period} />}
 
       {r.orders === 0 ? (
         <EmptyState title={`Nenhuma venda em “${PERIODS[period]}”.`}>Escolha outro período acima. As vendas aparecem aqui assim que os pedidos forem feitos.</EmptyState>
