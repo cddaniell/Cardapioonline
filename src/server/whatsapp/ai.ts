@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import * as z from 'zod/v4';
 import { AI_DAILY_LIMIT_DEFAULT, systemPrompt, type AiAnswer } from '@/lib/whatsapp-ai';
+import { replyCostMicroUsd } from '@/lib/ai-cost';
 
 /**
  * Respostas do robô do WhatsApp escritas pela IA (Claude, da Anthropic).
@@ -30,8 +31,15 @@ const Answer = z.object({
   acao: z.enum(['responder', 'cardapio', 'atendente']),
 });
 
-/** Pede a resposta à IA. Devolve null em recusa, falha ou resposta vazia. */
-export async function askAi(brief: string, turns: { role: 'user' | 'assistant'; content: string }[]): Promise<AiAnswer | null> {
+export interface AiSpend { tokens: number; costMicroUsd: number }
+
+/**
+ * Pede a resposta à IA. Devolve null em recusa, falha ou resposta vazia.
+ * onSpend recebe o custo de toda chamada que a Anthropic cobrou (também as recusadas).
+ */
+export async function askAi(
+  brief: string, customer: string, turns: { role: 'user' | 'assistant'; content: string }[], onSpend?: (s: AiSpend) => void,
+): Promise<AiAnswer | null> {
   if (!aiConfigured() || !turns.length) return null;
   const client = new Anthropic({ timeout: 15_000, maxRetries: 1 });
   const model = aiModel();
@@ -42,10 +50,18 @@ export async function askAi(brief: string, turns: { role: 'user' | 'assistant'; 
     output_config: { effort: 'low', format: betaZodOutputFormat(Answer) },
     system: [
       { type: 'text', text: systemPrompt() },
+      // Instruções + resumo da loja: iguais para todos os clientes, ficam em cache (leitura a 1/10 do preço).
       { type: 'text', text: `Resumo da loja (dados oficiais):\n\n${brief}`, cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: customer },
     ],
     messages: turns,
   });
+  const u = res.usage;
+  if (u && onSpend) {
+    const cost = replyCostMicroUsd(res.model || model, u);
+    const tokens = u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + u.output_tokens;
+    if (cost !== null) onSpend({ tokens, costMicroUsd: cost });
+  }
   if (res.stop_reason === 'refusal' || res.stop_reason === 'max_tokens') return null;
   const out = res.parsed_output;
   if (!out || !out.resposta.trim()) return null;

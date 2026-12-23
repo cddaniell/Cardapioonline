@@ -12,8 +12,9 @@ import { AUDIO_MAX_BYTES, transcribe, transcriptionConfigured } from './transcri
 import { confirmMarketingChoice } from '../marketing/service';
 import { drainWhatsappStore, enqueueReplies } from './outbox';
 import { BUTTONS, HUMAN_MINUTES, decide, phonesFromWaId, type BotOrder, type Reply } from '@/lib/whatsapp-bot';
-import { AI_GROUP_WAIT_MS, AI_HISTORY, AI_PER_CONVERSATION_DAILY, VOICE_MARK, audioFallbackText, finalText, isAiTone, storeBrief, toTurns, type AiStore, type AiTone } from '@/lib/whatsapp-ai';
-import { aiConfigured, aiDailyLimit, askAi } from './ai';
+import { AI_GROUP_WAIT_MS, AI_HISTORY, AI_PER_CONVERSATION_DAILY, VOICE_MARK, audioFallbackText, customerBrief, finalText, isAiTone, storeBrief, toTurns, type AiStore, type AiTone } from '@/lib/whatsapp-ai';
+import { aiConfigured, aiDailyLimit, askAi, type AiSpend } from './ai';
+import { audioCostMicroUsd } from '@/lib/ai-cost';
 import { ORDER_STATUS, isFinal, type OrderStatus } from '@/lib/order-status';
 import { stateLabel } from '@/lib/hours';
 
@@ -294,7 +295,9 @@ async function listen(acc: Account, m: Incoming, now: Date, aiOn: boolean): Prom
   if (!allowed) return m;
   try {
     const file = await downloadMedia(m.audioId, decrypt(acc.access_token_enc), AUDIO_MAX_BYTES);
-    const text = file ? await transcribe(file.data) : null;
+    let seconds = 0;
+    const text = file ? await transcribe(file.data, process.env, s => { seconds = s; }) : null;
+    if (seconds) await recordAiUsage(acc, 'audio', seconds, audioCostMicroUsd(seconds)).catch(() => {});
     return text ? { ...m, text } : m;
   } catch (err) {
     await recordError(err, { source: 'tarefa', route: '/whatsapp/audio' });
@@ -382,7 +385,7 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
           categories: store.categories.map(c => ({ name: c.name, products: c.products })),
           persona: { name: acc.ai_persona, tone: isAiTone(acc.ai_tone) ? acc.ai_tone : 'equilibrado' },
         };
-        return { convId: conv.id as string, messageId: ins[0].id as string, fallback: d, ai: { brief: storeBrief(aiStore, lastOrder), turns: toTurns(rows), menuUrl, trackUrl: lastOrder?.trackUrl ?? null } };
+        return { convId: conv.id as string, messageId: ins[0].id as string, fallback: d, ai: { brief: storeBrief(aiStore), customer: customerBrief(lastOrder), turns: toTurns(rows), menuUrl, trackUrl: lastOrder?.trackUrl ?? null } };
       }
     }
     await applyDecision(tx, conv.id, d, now);
@@ -398,7 +401,10 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
     if (await newerFromClient(acc.tenant_id, plan.convId, plan.messageId)) return false;
   }
   if (plan.ai) {
-    const got = await askAi(plan.ai.brief, plan.ai.turns).catch(async err => { await recordError(err, { source: 'tarefa', route: '/whatsapp/ia' }); return null; });
+    let spend: AiSpend | null = null;
+    const got = await askAi(plan.ai.brief, plan.ai.customer, plan.ai.turns, s => { spend = s; }).catch(async err => { await recordError(err, { source: 'tarefa', route: '/whatsapp/ia' }); return null; });
+    const spent = spend as AiSpend | null;
+    if (spent) await recordAiUsage(acc, 'resposta', spent.tokens, spent.costMicroUsd).catch(() => {});
     if (got) {
       const body = finalText(got, plan.ai.menuUrl, plan.ai.trackUrl);
       const human = got.acao === 'atendente';
@@ -431,6 +437,13 @@ async function applyDecision(tx: Tx, convId: string, d: ReturnType<typeof decide
   if (d.showedMenu) await tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${convId}`;
 }
 
+/** Custo real de cada resposta da IA e de cada áudio (só números), para o painel do administrador. */
+async function recordAiUsage(acc: Account, kind: 'resposta' | 'audio', units: number, costMicroUsd: number) {
+  await withTenant(acc.tenant_id, tx => tx`
+    INSERT INTO ai_usage (tenant_id, store_id, kind, units, cost_micro_usd)
+    VALUES (${acc.tenant_id}, ${acc.store_id}, ${kind}, ${units}, ${costMicroUsd})`);
+}
+
 async function canFinishAi(tx: Tx, conversationId: string) {
   const [conversation] = await tx`SELECT human_until IS NULL OR human_until <= now() AS available
     FROM whatsapp_conversations WHERE id = ${conversationId} FOR UPDATE`;
@@ -443,6 +456,8 @@ export async function purgeOld() {
     await tx`DELETE FROM whatsapp_outbox WHERE created_at < now() - make_interval(days => ${RETENTION_DAYS})`;
     await tx`DELETE FROM whatsapp_messages WHERE created_at < now() - make_interval(days => ${RETENTION_DAYS})`;
     await tx`DELETE FROM whatsapp_conversations WHERE coalesce(last_in_at, created_at) < now() - make_interval(days => ${RETENTION_DAYS})`;
+    // Custo da IA: só números, guardado por 13 meses para comparar com o mesmo mês do ano anterior.
+    await tx`DELETE FROM ai_usage WHERE created_at < now() - interval '400 days'`;
   });
 }
 

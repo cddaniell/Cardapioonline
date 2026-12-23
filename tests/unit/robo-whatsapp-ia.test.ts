@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finalText, storeBrief, systemPrompt, toTurns, type AiStore } from '@/lib/whatsapp-ai';
+import { finalText, storeBrief, customerBrief, systemPrompt, toTurns, type AiStore } from '@/lib/whatsapp-ai';
 
 const store: AiStore = {
   name: 'Lanche Bom', greeting: '', menuUrl: 'https://site.test/loja/lanche-bom',
@@ -18,7 +18,7 @@ const store: AiStore = {
 
 describe('resumo da loja para a IA', () => {
   it('leva cardápio, preços, entrega, pagamento, horário e o link', () => {
-    const b = storeBrief(store, null).replace(/\u00a0/g, ' ');
+    const b = storeBrief(store).replace(/\u00a0/g, ' ');
     expect(b).toContain('Loja: Lanche Bom');
     expect(b).toContain('Aberta agora. Fecha às 23:00.');
     expect(b).toContain('Todos os dias: 18:00 às 23:00');
@@ -28,13 +28,17 @@ describe('resumo da loja para a IA', () => {
     expect(b).toContain('- Centro: taxa R$ 5,00, pedido mínimo R$ 20,00, cerca de 40 min');
     expect(b).toContain('Pagamento: Pix, dinheiro.');
     expect(b).toContain('Link do cardápio para fazer o pedido: https://site.test/loja/lanche-bom');
-    expect(b).toContain('ainda não tem pedido');
+    expect(customerBrief(null)).toContain('ainda não tem pedido');
   });
 
   it('inclui o último pedido do cliente quando existe', () => {
-    const b = storeBrief(store, { number: 42, statusLabel: 'Saiu para entrega', trackUrl: 'https://site.test/pedido/abc', final: false });
+    const b = customerBrief({ number: 42, statusLabel: 'Saiu para entrega', trackUrl: 'https://site.test/pedido/abc', final: false });
     expect(b).toContain('#42, situação "Saiu para entrega"');
     expect(b).toContain('https://site.test/pedido/abc');
+  });
+
+  it('o resumo da loja é o mesmo para clientes diferentes (fica em cache)', () => {
+    expect(storeBrief(store)).not.toMatch(/cliente ainda não tem pedido|Último pedido/);
   });
 
   it('as instruções proíbem inventar preço e anotar pedido pela conversa', () => {
