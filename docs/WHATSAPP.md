@@ -84,3 +84,16 @@ A fila usa nova tabela e mantém compatibilidade com as conversas existentes. Pa
 ### Hospedagem sem cron local
 
 Configure `WHATSAPP_OUTBOX_JOB_TOKEN` como segredo de runtime, com valor aleatório de pelo menos 32 caracteres. Agende uma requisição POST por minuto a `/api/tarefas/whatsapp` com o cabeçalho `Authorization: Bearer <segredo>`. A URL aceita somente POST e não recebe identificador de loja. O processamento usa os vínculos da fila e o escopo de cada tenant. Valide a resposta em ambiente de teste antes de ativar o envio diferido. Use apenas um agendamento regular por ambiente e guarde o token no cofre da hospedagem e do agendador. No Firebase, vincule o segredo de runtime ao backend antes de publicar.
+
+## Passo a passo no painel
+
+Em **WhatsApp com IA**, o dono da loja segue 6 etapas, com o progresso marcado sozinho:
+
+1. Separar o que precisa (Facebook da loja e um número fora do app WhatsApp).
+2. Criar o app na Meta (link direto).
+3. Colar identificação do número, token permanente e chave secreta do app (onde achar cada um está na tela).
+4. Colar a URL de callback e o Verificar token na Meta, assinar `messages` e tocar em **Testar conexão**.
+5. Ligar a IA e escolher o nome do atendente virtual e o jeito de falar (descontraído, simpático ou mais formal).
+6. Mandar um "Oi" de outro celular. A etapa fica feita quando a primeira mensagem chega.
+
+Para testar como dono de restaurante, crie uma loja com outra conta e siga as etapas com um número seu.

@@ -53,6 +53,10 @@ try {
   console.log('Conectar o número');
   await a.goto(`${BASE}/dashboard/whatsapp`);
   ok(await seen(a.getByTestId('previa-robo').getByText('Falar com atendente')), 'prévia de como o cliente vê');
+  ok(await seen(a.getByTestId('guia-progresso').getByText('0 de 6 etapas')), 'passo a passo começa do zero');
+  await shot(a, 'guia-inicio');
+  ok(await a.getByTestId('passo-preparar').getAttribute('data-estado') === 'agora', 'primeira etapa é a atual');
+  ok(await seen(a.getByTestId('passo-app-meta').getByRole('link', { name: /Abrir a Meta para desenvolvedores/ })), 'link para criar o app na Meta');
   const form = a.getByTestId('form-whatsapp');
   await form.getByLabel('Identificação do número (Phone number ID)').fill(phoneId);
   await form.getByLabel('Token de acesso permanente').fill('token-errado-1234567890');
@@ -64,7 +68,21 @@ try {
   await form.getByRole('button', { name: 'Conectar WhatsApp' }).click();
   ok(await seen(a.getByTestId('numero-whatsapp').getByText('+55 11 4000-1234')), 'número conectado');
   ok(await seen(a.getByText('Falta salvar o aviso na Meta')), 'avisa que falta o passo na Meta');
+  ok(await seen(a.getByTestId('guia-progresso').getByText('3 de 6 etapas')), 'três etapas feitas depois de conectar');
+  ok(await a.getByTestId('passo-aviso').getAttribute('data-estado') === 'agora', 'etapa atual: avisar a Meta');
+  await a.getByTestId('form-testar-conexao').getByRole('button', { name: 'Testar conexão' }).click();
+  ok(await seen(a.getByTestId('form-testar-conexao').getByText(/ainda não confirmou o aviso/)), 'testar conexão diz que falta o aviso');
+  await a.getByTestId('passo-ia').locator('summary').click();
   ok(await seen(a.getByTestId('bloco-ia').getByText('Ainda não disponível')), 'IA aparece como ainda não disponível sem a chave da plataforma');
+  ok(await a.getByTestId('passo-ia').getAttribute('data-estado') === 'bloqueado', 'etapa da IA aguarda a plataforma liberar');
+  const persona = a.getByTestId('form-personalidade');
+  await persona.getByLabel('Nome do atendente virtual (opcional)').fill('Ana');
+  await persona.getByRole('radio', { name: /Descontraído/ }).check();
+  await persona.getByRole('button', { name: 'Salvar jeito de falar' }).click();
+  ok(await seen(persona.getByText('Pronto: a IA vai se apresentar como Ana.')), 'nome e jeito de falar da IA salvos');
+  await shot(a, 'guia-ia');
+  const [pa] = await platform(tx => tx`SELECT ai_persona, ai_tone FROM whatsapp_accounts WHERE store_id = ${store.id}`);
+  ok(pa.ai_persona === 'Ana' && pa.ai_tone === 'descontraido', 'personalidade gravada no banco');
   const hookUrl = (await a.getByTestId('url-webhook').textContent())!;
   const verify = (await a.getByTestId('token-verificacao').textContent())!;
   const hookPath = new URL(hookUrl).pathname;
@@ -88,6 +106,14 @@ try {
   ok((await fetch(`${BASE}${hookPath}`, { method: 'POST', headers: { 'X-Hub-Signature-256': forged.signature }, body: forged.raw })).status === 401, 'aviso com assinatura falsa recusado');
   await post({ button: 'atendente' });
   ok(fake.sent.at(-1)!.body.includes('Avisei a equipe'), 'cliente pediu atendente');
+
+  console.log('Passo a passo concluído');
+  await a.goto(`${BASE}/dashboard/whatsapp`);
+  ok(await a.getByTestId('passo-aviso').getAttribute('data-estado') === 'feito', 'aviso confirmado pela Meta marca a etapa');
+  ok(await a.getByTestId('passo-testar').getAttribute('data-estado') === 'feito', 'mensagem recebida marca o teste como feito');
+  await a.getByTestId('passo-aviso').locator('summary').click();
+  await a.getByTestId('form-testar-conexao').getByRole('button', { name: 'Testar conexão' }).click();
+  ok(await seen(a.getByTestId('form-testar-conexao').getByText(/Tudo certo/)), 'testar conexão confirma que está tudo certo');
 
   console.log('Painel');
   await a.goto(`${BASE}/dashboard`);

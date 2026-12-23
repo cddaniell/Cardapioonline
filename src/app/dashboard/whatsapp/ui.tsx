@@ -2,7 +2,8 @@
 import { useActionState, useId, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
-import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, toggleAiAction, toggleBotAction, takeConversationAction } from './actions';
+import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, savePersonaAction, testConnectionAction, toggleAiAction, toggleBotAction, takeConversationAction } from './actions';
+import { AI_TONES, type AiTone } from '@/lib/whatsapp-ai';
 
 const input = 'h-11 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700';
 
@@ -117,6 +118,43 @@ export function TakeConversationForm({ id }: { id: string }) {
     <form action={action}>
       <input type="hidden" name="id" value={id} />
       <SubmitButton size="sm" variant="secondary" pendingText="Assumindo…">Assumir conversa</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function PersonaForm({ persona, tone }: { persona: string; tone: AiTone }) {
+  const [state, action] = useActionState(savePersonaAction, undefined);
+  const uid = useId();
+  return (
+    <form action={action} className="space-y-3" data-testid="form-personalidade">
+      <div>
+        <label htmlFor={`${uid}-p`} className="block text-sm font-medium">Nome do atendente virtual (opcional)</label>
+        <input id={`${uid}-p`} name="persona" maxLength={40} defaultValue={state?.values?.persona ?? persona} placeholder="Ex.: Ana" className={input} />
+        <p className="mt-1 text-xs text-stone-500">Com nome, a conversa fica mais próxima. Se o cliente perguntar, a IA diz que é a atendente virtual da loja e chama alguém da equipe se ele quiser.</p>
+      </div>
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium">Jeito de falar</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {AI_TONES.map(t => (
+            <label key={t.id} className="flex min-h-11 cursor-pointer gap-2 rounded-lg p-3 text-sm ring-1 ring-stone-300 has-[:checked]:ring-2 has-[:checked]:ring-brand-600 dark:ring-stone-700 dark:has-[:checked]:ring-neon">
+              <input type="radio" name="tone" value={t.id} defaultChecked={(state?.values?.tone ?? tone) === t.id} className="mt-0.5" />
+              <span><b className="block">{t.label}</b><span className="text-stone-600 dark:text-stone-400">{t.hint}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <SubmitButton size="sm" variant="secondary">Salvar jeito de falar</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function TestConnectionForm() {
+  const [state, action] = useActionState(testConnectionAction, undefined);
+  return (
+    <form action={action} data-testid="form-testar-conexao">
+      <SubmitButton size="sm" variant="secondary" pendingText="Conferindo com a Meta…">Testar conexão</SubmitButton>
       <FormMessage state={state} />
     </form>
   );
