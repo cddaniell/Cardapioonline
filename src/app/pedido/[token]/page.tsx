@@ -15,6 +15,7 @@ import { whatsappLink } from '@/lib/text';
 import { formatTime } from '@/lib/hours';
 import { textOn } from '@/lib/color';
 import { AutoRefresh } from './refresh';
+import { OrderArtwork } from './order-artwork';
 import { PixBox } from './pix';
 import { ReviewForm } from './review';
 import { canReview, reviewForOrder } from '@/server/reviews/service';
@@ -61,12 +62,11 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
             : <p className="rounded-xl bg-amber-50 px-4 py-3 font-medium text-amber-900">Gerando o Pix… atualize a página em alguns segundos.</p>}
         </>
       ) : isNew || (pix?.status === 'pago' && o.status === 'novo') ? (
-        <section className="rounded-2xl bg-white p-5 text-center ring-1 ring-stone-200">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/img/ilustracoes/pedido-enviado.webp" alt="" className="mx-auto w-40" />
-          <h1 className="mt-3 text-2xl font-bold">{pix?.status === 'pago' ? `Pix pago! Pedido #${o.number} enviado` : `Pedido #${o.number} recebido!`}</h1>
+        <section className="customer-enter rounded-2xl bg-white px-5 py-7 text-center ring-1 ring-stone-200 sm:px-8 sm:py-9">
+          <OrderArtwork segment={o.store.segment} />
+          <h1 className="mt-4 text-2xl font-bold">{pix?.status === 'pago' ? `Pix pago! Pedido #${o.number} enviado` : `Pedido #${o.number} recebido!`}</h1>
           <p className="mt-2 text-stone-700">{pix?.status === 'pago' ? <>O pedido já chegou em <strong>{o.store.name}</strong>. Se quiser, avise também pelo WhatsApp.</> : <>Agora toque no botão abaixo para mandar o pedido para <strong>{o.store.name}</strong> pelo WhatsApp.</>}</p>
-          {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={btn} className="mt-4 flex h-16 items-center justify-center gap-2 rounded-2xl text-lg font-bold"><MessageCircle className="size-7" aria-hidden />Enviar pedido no WhatsApp</a>}
+          {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={btn} className="customer-cta action-motion mt-4 flex min-h-16 px-3 items-center justify-center gap-2 rounded-2xl text-lg font-bold"><MessageCircle className="size-7" aria-hidden />Enviar pedido no WhatsApp</a>}
           <p className="mt-3 text-sm text-stone-600">Guarde esta página: ela mostra o andamento do seu pedido.</p>
         </section>
       ) : (
@@ -99,7 +99,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
               const done = i <= current;
               return (
                 <li key={st} className="flex items-center gap-3" aria-current={i === current ? 'step' : undefined}>
-                  <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full ${done ? 'bg-emerald-600 text-white' : 'ring-2 ring-stone-300'}`}>{done ? <Check className="size-5" /> : i + 1}</span>
+                  <span aria-hidden className={`${i === current ? "customer-pop" : ""} grid size-9 shrink-0 place-items-center rounded-full ${done ? 'bg-emerald-600 text-white' : 'ring-2 ring-stone-300'}`}>{done ? <Check className="size-5" /> : i + 1}</span>
                   <span className={i === current ? 'text-lg font-bold' : done ? '' : 'text-stone-500'}>{ORDER_STATUS[st]}</span>
                 </li>
               );

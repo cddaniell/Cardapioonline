@@ -37,6 +37,7 @@ export function StoreForm({ host }: { host: string }) {
         </p>
       </div>
       <SelectField label="Segmento" name="segment" options={SEGMENTS} state={state} required />
+      <p className="text-sm text-stone-600 dark:text-stone-300">O segmento define a imagem que o cliente vê ao receber a confirmação do pedido.</p>
       <Field label="WhatsApp de atendimento" name="whatsapp" type="tel" inputMode="tel" placeholder="(11) 99999-0000" required state={state}
         hint="Os pedidos do cardápio serão enviados para este número." />
       <SubmitButton className="w-full" pendingText="Criando estabelecimento…">Criar estabelecimento</SubmitButton>

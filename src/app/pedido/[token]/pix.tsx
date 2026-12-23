@@ -40,11 +40,11 @@ export function PixBox({ token, image, payload, expiresAt, amount }: { token: st
 
   const mm = left === null ? '' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   return (
-    <section aria-labelledby="h-pix" className="rounded-2xl bg-white p-5 text-center ring-1 ring-stone-200" data-testid="pix-pagar">
+    <section aria-labelledby="h-pix" className="customer-enter rounded-2xl bg-white p-5 text-center ring-1 ring-stone-200" data-testid="pix-pagar">
       <h2 id="h-pix" className="text-xl font-bold">Pague {amount} com Pix</h2>
       <p className="mt-1 text-stone-700">Abra o app do seu banco, escolha <strong>Pix copia e cola</strong> e cole o código. Ou leia o QR code.</p>
       {payload && (
-        <button type="button" onClick={copy} className="mt-4 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 text-lg font-bold text-white">
+        <button type="button" onClick={copy} className="customer-cta action-motion mt-4 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 text-lg font-bold text-white">
           {copied ? <><Check className="size-6" aria-hidden />Código copiado!</> : <><Copy className="size-6" aria-hidden />Copiar código Pix</>}
         </button>
       )}
@@ -52,7 +52,7 @@ export function PixBox({ token, image, payload, expiresAt, amount }: { token: st
       {image && <img src={`data:image/png;base64,${image}`} alt="QR code do Pix" className="mx-auto mt-4 size-56" />}
       {payload && <p className="mt-2 break-all rounded-xl bg-stone-100 p-3 font-mono text-xs text-stone-700 select-all" data-testid="pix-copia-cola">{payload}</p>}
       <p className="mt-3 font-medium" aria-live="polite">{left === 0 ? 'O prazo acabou. Atualizando…' : <>Pague em até <span data-testid="pix-prazo">{mm}</span></>}</p>
-      <button type="button" onClick={check} disabled={pending} className="mt-3 h-14 w-full rounded-2xl font-semibold ring-1 ring-stone-300 disabled:opacity-60">{pending ? 'Conferindo…' : 'Já paguei'}</button>
+      <button type="button" onClick={check} disabled={pending} className="action-motion mt-3 h-14 w-full rounded-2xl font-semibold ring-1 ring-stone-300 disabled:opacity-60">{pending ? 'Conferindo…' : 'Já paguei'}</button>
       {msg && <p role="status" className="mt-2 text-stone-700">{msg}</p>}
       <p className="mt-3 text-sm text-stone-600">O pedido só vai para a loja depois que o Pix for pago. Se não pagar em 30 minutos, ele é cancelado sozinho e nada é cobrado.</p>
     </section>

@@ -51,8 +51,14 @@ try {
 
   console.log('Cliente monta o carrinho');
   await c.goto(`${BASE}/loja/${store.slug}`);
-  await c.getByRole('button', { name: /^X-Burguer/ }).click();
+  const product = c.getByRole('button', { name: /^X-Burguer/ });
+  await product.click();
   const dlg = c.getByRole('dialog');
+  await dlg.waitFor();
+  await c.keyboard.press('Escape');
+  await c.waitForFunction(() => !document.querySelector<HTMLDialogElement>('dialog.customer-sheet')?.open);
+  ok(await product.evaluate(element => element === document.activeElement), 'Escape devolve o foco ao produto');
+  await product.click();
   await dlg.getByRole('button', { name: /^Adicionar/ }).click();
   ok(await seen(dlg.getByText('X-Burguer: escolha ponto da carne.')), 'adicional obrigatório é cobrado antes de adicionar');
   await dlg.getByText('Bem passado').click();
@@ -102,6 +108,21 @@ try {
   await c.waitForURL('**/pedido/**?novo=1', { timeout: 20000 });
   const trackUrl = c.url().split('?')[0];
   ok(await seen(c.getByRole('heading', { name: 'Pedido #1 recebido!' })), 'pedido #1 recebido');
+  const artwork = c.getByTestId('arte-confirmacao');
+  const artworkFrame = await artwork.evaluate((image: HTMLImageElement) => ({ width: image.offsetWidth, height: image.offsetHeight }));
+  ok(artworkFrame.width === artworkFrame.height && artworkFrame.width >= 176, 'arte quadrada e ampliada no celular');
+  const trackingUrl = c.url();
+  for (const [segment, file] of [['Pizzaria', 'pizzaria'], ['Hamburgueria', 'hamburgueria'], ['Lanchonete', 'lanchonete'], ['Marmitaria', 'marmitaria'], ['Outro', 'entrega']] as const) {
+    if (segment !== 'Pizzaria') {
+      await platform(tx => tx`UPDATE stores SET segment = ${segment} WHERE id = ${store.id}`);
+      await c.goto(trackingUrl);
+    }
+    ok(await artwork.getAttribute('src') === `/img/confirmacao/${file}.png`, `imagem de confirmação para ${segment}`);
+    await artwork.evaluate((image: HTMLImageElement) => image.decode());
+    await shot(c, `confirmacao-${file}`);
+  }
+  await platform(tx => tx`UPDATE stores SET segment = 'Pizzaria' WHERE id = ${store.id}`);
+  await c.goto(trackingUrl);
   const [{ n: count }] = await platform(tx => tx`SELECT count(*)::int AS n FROM orders WHERE store_id = ${store.id}`);
   ok(count === 1, 'toque duplo gravou um pedido só');
   const [o] = await platform(tx => tx`SELECT total_cents, subtotal_cents, delivery_fee_cents, change_for_cents, customer_phone, status FROM orders WHERE store_id = ${store.id}`);

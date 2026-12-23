@@ -82,3 +82,67 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text
 @media (prefers-reduced-motion: reduce) {
   .action-motion:hover:not(:disabled), .action-motion:active:not(:disabled) { transform: none; }
 }
+
+/* Jornada da loja. A área inferior reserva espaço para a barra e para o indicador do celular. */
+.customer-bottom { padding-bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); }
+.customer-scroll-space { padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px)); }
+.customer-sheet { overscroll-behavior: contain; }
+.customer-cta { position: relative; isolation: isolate; touch-action: manipulation; }
+
+@keyframes customer-pop {
+  from { opacity: .75; transform: scale(.9); }
+  65% { transform: scale(1.055); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes customer-receipt-mark-in {
+  from { opacity: 0; transform: scale(.72); }
+  72% { transform: scale(1.07); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes customer-sheen {
+  from { background-position: 145% 0; }
+  to { background-position: -45% 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .customer-enter { animation: subir 240ms cubic-bezier(.2,.75,.25,1); }
+  .customer-pop { animation: customer-pop 260ms cubic-bezier(.2,.75,.25,1); }
+  .customer-receipt-mark { animation: customer-receipt-mark-in 210ms cubic-bezier(.2,.75,.25,1) 130ms backwards; }
+  .customer-toast { animation: subir 190ms cubic-bezier(.2,.75,.25,1); }
+  .customer-sheet {
+    --sheet-offset: translateY(22px);
+    opacity: 0;
+    transform: var(--sheet-offset);
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 150ms, 180ms, 180ms, 180ms;
+    transition-behavior: allow-discrete;
+  }
+  .customer-sheet[open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: 210ms, 240ms, 240ms, 240ms;
+  }
+  .customer-sheet::backdrop {
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: 180ms;
+    transition-behavior: allow-discrete;
+  }
+  .customer-sheet[open]::backdrop { opacity: 1; }
+  @starting-style {
+    .customer-sheet[open] { opacity: 0; transform: var(--sheet-offset); }
+    .customer-sheet[open]::backdrop { opacity: 0; }
+  }
+  @media (min-width: 640px) {
+    .customer-sheet { --sheet-offset: translateY(8px) scale(.98); }
+  }
+  .customer-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 44%, rgb(255 255 255 / .23) 50%, transparent 56%) 145% 0 / 245% 100%;
+  }
+  .customer-cta:active:not(:disabled)::after,
+  .customer-cta[aria-busy="true"]::after { animation: customer-sheen 420ms ease-out; }
+}
