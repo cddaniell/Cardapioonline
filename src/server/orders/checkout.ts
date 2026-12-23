@@ -13,9 +13,10 @@ import { toLatLng } from '@/lib/geo';
 import { couponDiscount } from '../marketing/coupons';
 import { requestMarketingOptIn } from '../marketing/service';
 import { loyaltySettings } from '../loyalty/service';
+import { assertCustomerCanOrder } from '../customers/account';
 
 /**
- * Grava um pedido online feito pela vitrine. Roda em escopo de plataforma (cliente sem conta),
+ * Grava um pedido online feito pela vitrine. Roda em escopo de plataforma (o cliente não é usuário de loja),
  * por isso toda escrita usa o tenant e a loja encontrados pelo slug, nunca valores do navegador.
  *
  * Regras:
@@ -26,6 +27,8 @@ import { loyaltySettings } from '../loyalty/service';
  *   conteúdo → recusado.
  * - Número sequencial por loja, com a linha da loja travada.
  * - Limite de envios por IP e por telefone contra pedidos falsos.
+ * - Pela vitrine, só com conta de cliente (a ação exige a sessão): conta ativa, termos aceitos, não
+ *   bloqueada pela loja e com até 3 pedidos em andamento na loja.
  */
 export interface PlaceResult { orderId: string; number: number; token: string; created: boolean; pixOnline: boolean; pixStatus: string | null }
 
@@ -35,7 +38,7 @@ export function requestHash(d: CheckoutInput) {
   return createHash('sha256').update(JSON.stringify(rest)).digest('hex');
 }
 
-export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { ip: string | null; now?: Date }): Promise<PlaceResult> {
+export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { ip: string | null; now?: Date; customerAccountId?: string | null }): Promise<PlaceResult> {
   const now = ctx.now ?? new Date();
   const loaded = await loadStorefrontWithIds(tx, slug, null, now);
   if (!loaded) throw new AppError('nao_encontrado', 'Loja não encontrada.');
@@ -55,6 +58,11 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
 
   if (ctx.ip) await rateLimit(tx, `pedido:ip:${ctx.ip}`, 8, 600);
   await rateLimit(tx, `pedido:tel:${storeId}:${d.phone}`, 5, 600);
+  if (ctx.customerAccountId) {
+    // Conta do cliente: ativa, com os termos aceitos, não bloqueada pela loja e com até 3 pedidos em andamento nela.
+    await rateLimit(tx, `pedido:conta:${ctx.customerAccountId}`, 5, 600);
+    await assertCustomerCanOrder(tx, ctx.customerAccountId, storeId);
+  }
 
   if (store.status && store.status.state !== 'aberta')
     throw new AppError('recurso_indisponivel', store.status.state === 'pausada' ? 'A loja pausou os pedidos agora. Tente daqui a pouco.' : 'A loja está fechada agora. Veja o horário no cardápio.');
@@ -91,12 +99,12 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   const [o] = await tx`
     INSERT INTO orders (tenant_id, store_id, number, channel, fulfillment, customer_name, customer_phone, delivery_area_id, area_name,
       street, street_number, complement, reference, customer_lat, customer_lng, payment_method, change_for_cents, notes, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-      eta_minutes, idempotency_key, request_hash, status, commission_enabled, loyalty_unit_cents)
+      eta_minutes, idempotency_key, request_hash, status, commission_enabled, loyalty_unit_cents, customer_account_id)
     VALUES (${tenantId}, ${storeId}, ${number}, 'online', ${d.fulfillment}, ${d.name}, ${d.phone}, ${delivery ? t.area!.id : null}, ${delivery ? t.area!.name : null},
       ${delivery ? d.street : null}, ${delivery ? d.streetNumber : null}, ${delivery ? d.complement : null}, ${delivery ? d.reference : null},
       ${delivery && d.location ? d.location.lat : null}, ${delivery && d.location ? d.location.lng : null},
       ${d.payment}, ${d.payment === 'dinheiro' ? d.changeFor : null}, ${d.notes}, ${t.subtotalCents}, ${t.deliveryFeeCents}, ${discountCents}, ${totalCents},
-      ${delivery ? t.area!.etaMinutes : store.pickupEta}, ${d.idempotencyKey}, ${hash}, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'}, false, ${loyalty?.enabled ? loyalty.unit_cents : null})
+      ${delivery ? t.area!.etaMinutes : store.pickupEta}, ${d.idempotencyKey}, ${hash}, ${d.pixOnline ? 'aguardando_pagamento' : 'novo'}, false, ${loyalty?.enabled ? loyalty.unit_cents : null}, ${ctx.customerAccountId ?? null})
     RETURNING id`;
   for (const [i, l] of t.lines.entries()) {
     const [it] = await tx`

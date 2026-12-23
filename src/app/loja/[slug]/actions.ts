@@ -13,6 +13,8 @@ import { couponDiscount } from '@/server/marketing/coupons';
 import { rateLimit } from '@/server/ratelimit';
 import { loadStorefrontWithIds } from '@/server/storefront/service';
 import { SLUG_PATTERN } from '@/lib/slug';
+import { currentCustomer } from '@/server/customers/next';
+import { needsCustomerTerms } from '@/server/customers/account';
 
 export type CheckoutState = { ok: true; token: string; number: number } | { ok: false; error: string; fields?: Record<string, string>; refresh?: boolean };
 
@@ -20,9 +22,13 @@ export type CheckoutState = { ok: true; token: string; number: number } | { ok: 
 export async function placeOrderAction(slug: string, payload: unknown): Promise<CheckoutState> {
   try {
     if (typeof slug !== 'string' || !SLUG_PATTERN.test(slug)) throw new AppError('nao_encontrado', 'Loja não encontrada.');
+    // Pedido pela vitrine só com conta de cliente e termos aceitos (conferido de novo dentro da gravação).
+    const customer = await currentCustomer();
+    if (!customer) return { ok: false, error: 'Entre na sua conta de cliente para fazer o pedido. Atualize a página.', refresh: true };
+    if (needsCustomerTerms(customer.termsVersion)) return { ok: false, error: 'Atualizamos os termos do cliente. Atualize a página e aceite para continuar.', refresh: true };
     const d = checkoutSchema.parse(payload);
     const ip = await clientIp();
-    const r = await withPlatform(tx => placeOrder(tx, slug, d, { ip }));
+    const r = await withPlatform(tx => placeOrder(tx, slug, d, { ip, customerAccountId: customer.accountId }));
     // Pix online: cria a cobrança no Asaas depois de o pedido estar gravado (repetir o envio não duplica).
     if (r.pixOnline && r.pixStatus === 'criando') await startCharge(r.orderId, d.cpf);
     if (r.pixOnline && r.pixStatus === 'falhou') return { ok: false, error: 'Não foi possível gerar o Pix deste pedido. Atualize a página e tente de novo, ou escolha pagar na entrega.', refresh: true };

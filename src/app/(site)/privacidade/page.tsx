@@ -31,6 +31,7 @@ export default async function PrivacyPage() {
       <h2 id="papeis">2. Quem decide sobre cada dado</h2>
       <ul>
         <li><strong>Contas das lojas</strong> (dono e funcionários): o {nome} é o <strong>controlador</strong>, ou seja, decide como esses dados são usados.</li>
+        <li><strong>Conta de cliente</strong> (quem pede pelo cardápio online): o {nome} é o <strong>controlador</strong> dos dados da conta (nome, e-mail, telefone, senha protegida, aceite dos termos e registros de acesso).</li>
         <li><strong>Clientes que fazem pedidos nas lojas</strong>: cada <strong>loja é a controladora</strong> dos dados dos seus clientes. O {nome} é o <strong>operador</strong>: guarda e processa esses dados em nome da loja, só para prestar o serviço, seguindo as instruções dela (art. 39 da LGPD). Pedidos sobre esses dados devem ir para a loja; se chegarem até nós, encaminhamos.</li>
       </ul>
 
@@ -42,6 +43,7 @@ export default async function PrivacyPage() {
             <tr><td className={td}>Do dono e dos funcionários: nome, e-mail, telefone, WhatsApp, senha (guardada só como código irreversível), função na equipe.</td><td className={td}>Criar e proteger a conta, dar acesso ao painel, avisos sobre o serviço.</td><td className={td}>Execução de contrato (V).</td></tr>
             <tr><td className={td}>Da loja e da assinatura: nome do estabelecimento, endereço, horários, plano, nome ou razão social e CPF/CNPJ de cobrança, faturas e pagamentos.</td><td className={td}>Prestar o serviço, cobrar a mensalidade, emitir documentos fiscais, cobrar valores em atraso.</td><td className={td}>Execução de contrato (V), obrigação legal (II) e exercício de direitos (VI).</td></tr>
             <tr><td className={td}>Registros de acesso: endereço IP, data, hora, navegador, ações importantes no painel (auditoria) e aceites dos termos.</td><td className={td}>Segurança, prevenção a fraude, prova de aceite e de atos praticados, cumprimento do Marco Civil.</td><td className={td}>Obrigação legal (II), legítimo interesse (IX) e exercício de direitos (VI).</td></tr>
+            <tr><td className={td}>Da conta de cliente: nome, e-mail, telefone, senha (guardada só como código irreversível), aceite dos termos do cliente, lista dos próprios pedidos e bloqueios aplicados por lojas.</td><td className={td}>Criar a conta, identificar quem pede, mostrar os pedidos ao cliente, prevenir trote, calote e golpe, e guardar prova do aceite.</td><td className={td}>Execução de contrato (V), legítimo interesse na prevenção a fraude (IX), exercício de direitos (VI) e obrigação legal (II).</td></tr>
             <tr><td className={td}>Dos clientes das lojas: nome, telefone, endereço e localização de entrega, itens, valores, forma de pagamento, observações, avaliação do pedido e preferências de mensagens.</td><td className={td}>Receber, preparar, entregar e acompanhar o pedido; atendimento da loja; programa de pontos e cupons da loja.</td><td className={td}>Definida pela loja (controladora); em geral, execução de contrato com o cliente (V).</td></tr>
             <tr><td className={td}>Conversas no WhatsApp da loja (quando a loja liga o robô): mensagens trocadas, e o texto transcrito de áudios.</td><td className={td}>Responder ao cliente, montar e acompanhar pedidos.</td><td className={td}>Definida pela loja (controladora).</td></tr>
           </tbody>
@@ -75,6 +77,7 @@ export default async function PrivacyPage() {
         <li><strong>Registros de incidentes de segurança</strong>: pelo menos 5 anos, como exige a Resolução CD/ANPD 15/2024.</li>
         <li><strong>Conversas do WhatsApp</strong>: apagadas automaticamente depois de 90 dias.</li>
         <li><strong>Pedidos dos clientes das lojas</strong>: enquanto a loja usar a plataforma, ou até a loja ou o cliente pedir a exclusão. Ao apagar, nome, telefone, endereço e observações saem do pedido; ficam os valores e os itens, que a loja precisa para as contas dela.</li>
+        <li><strong>Conta de cliente excluída</strong>: nome, e-mail, telefone e senha são apagados na hora. Ficam o registro do aceite dos termos e os pedidos já feitos com as lojas, pelo tempo em que possam ser necessários como prova ou por obrigação legal.</li>
         <li><strong>Conta cancelada</strong>: os dados ficam pelo menos 90 dias para exportação ou reativação; depois, podem ser apagados ou anonimizados, salvo o que a lei obriga a guardar.</li>
       </ul>
 
@@ -101,13 +104,13 @@ export default async function PrivacyPage() {
 
       <h2 id="cookies">10. Cookies e dados guardados no navegador</h2>
       <ul>
-        <li><strong>Cookie de sessão</strong>: mantém você logado no painel. É essencial; sem ele o login não funciona.</li>
+        <li><strong>Cookies de sessão</strong>: mantêm você logado no painel ou na sua conta de cliente. São essenciais; sem eles o login não funciona.</li>
         <li><strong>Armazenamento local do navegador</strong>: guarda o carrinho de compras, o tema claro/escuro, preferências do painel e pedidos do PDV que ainda não foram enviados quando a internet cai. Fica só no seu aparelho.</li>
       </ul>
       <p>Não usamos cookies de publicidade nem de rastreamento de terceiros.</p>
 
       <h2 id="criancas">11. Crianças e adolescentes</h2>
-      <p>O painel do {nome} é uma ferramenta para empresas e só pode ser usado por maiores de 18 anos. O cardápio das lojas é aberto ao público, não é direcionado a crianças e pede só os dados necessários para o pedido. A venda de bebida alcoólica é proibida para menores de 18 anos, e a loja deve conferir a idade na entrega ou retirada.</p>
+      <p>O painel do {nome} é uma ferramenta para empresas e só pode ser usado por maiores de 18 anos. O cardápio das lojas é aberto ao público e não é direcionado a crianças. Para pedir, é preciso criar uma conta de cliente declarando ter 18 anos ou mais; menores devem pedir por meio dos pais ou responsáveis. A venda de bebida alcoólica é proibida para menores de 18 anos, e a loja deve conferir a idade na entrega ou retirada.</p>
 
       <h2 id="ia">12. Decisões automáticas e inteligência artificial</h2>
       <p>O {nome} não toma decisões automáticas que afetem seus direitos, como negar crédito. O robô do WhatsApp responde perguntas e ajuda a montar pedidos, e a loja pode assumir a conversa a qualquer momento. Você pode pedir para falar com uma pessoa da loja.</p>

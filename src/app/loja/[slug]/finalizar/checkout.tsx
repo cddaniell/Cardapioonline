@@ -13,14 +13,14 @@ import { MapPicker, type LatLng } from '@/components/map-picker';
 import { findZone } from '@/lib/zones';
 
 /**
- * Finalizar pedido sem criar conta. Uma coluna, campos grandes, o total sempre visível.
+ * Finalizar pedido (exige conta de cliente com os termos aceitos; nome e WhatsApp vêm da conta). Uma coluna, campos grandes, o total sempre visível.
  * O valor mostrado aqui é uma prévia: o servidor recalcula tudo antes de gravar.
  */
 type Status = { kind: 'aberta' | 'fechada' | 'pausada'; title: string; detail: string } | null;
 const input = 'mt-1 block h-14 w-full rounded-xl border-0 px-4 text-[17px] ring-1 ring-stone-300 focus:ring-2 focus:ring-[var(--loja-destaque)]';
 const radio = 'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-4 ring-1 ring-stone-300 has-[:checked]:ring-2 has-[:checked]:ring-[var(--loja-destaque)] has-[:checked]:bg-stone-50';
 
-export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailable, couponsAvailable }: { store: PublicStore; colors: { primary: string; onPrimary: string; accent: string }; status: Status; loyaltyUnit: number | null; marketingAvailable: boolean; couponsAvailable: boolean }) {
+export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailable, couponsAvailable, customer }: { store: PublicStore; colors: { primary: string; onPrimary: string; accent: string }; status: Status; loyaltyUnit: number | null; marketingAvailable: boolean; couponsAvailable: boolean; customer: { name: string; phone: string; email: string } }) {
   const router = useRouter();
   const cart = useCart(store.slug);
   const [key, setKey] = useState('');
@@ -35,7 +35,7 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
   const [fields, setFields] = useState<Record<string, string>>({});
   const errRef = useRef<HTMLParagraphElement>(null);
   const [f, setF] = useState({
-    name: '', phone: '', fulfillment: (store.delivery ? 'entrega' : 'retirada') as 'entrega' | 'retirada', areaId: '', street: '', streetNumber: '', complement: '', reference: '',
+    name: customer.name, phone: customer.phone, fulfillment: (store.delivery ? 'entrega' : 'retirada') as 'entrega' | 'retirada', areaId: '', street: '', streetNumber: '', complement: '', reference: '',
     payment: (store.payments.pix ? 'pix' : store.payments.cash ? 'dinheiro' : 'cartao') as 'dinheiro' | 'cartao' | 'pix', needChange: false, changeFor: '', notes: '', pixNow: false, cpf: '',
   });
   useEffect(() => { setKey(crypto.randomUUID()); const c = loadCustomer(); setF(v => ({ ...v, ...Object.fromEntries(Object.entries(c).filter(([k, x]) => typeof x === 'string' && (k !== 'areaId' || store.areas.some(a => a.id === x)))) })); }, [store.areas]);
@@ -156,6 +156,7 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
 
         <section aria-labelledby="h-voce" className="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
           <h2 id="h-voce" className="text-lg font-bold">Seus dados</h2>
+          <p className="text-sm text-stone-600" data-testid="conta-cliente">Pedindo com a conta {customer.email}. <a href={`/conta`} className="underline">Minha conta</a></p>
           <label className="block font-medium">Seu nome<input className={input} value={f.name} onChange={e => set('name', e.target.value)} autoComplete="name" maxLength={80} />{err('name')}</label>
           <label className="block font-medium">Seu WhatsApp (com DDD)<input className={input} value={f.phone} onChange={e => set('phone', e.target.value)} inputMode="tel" autoComplete="tel" placeholder="(11) 98888-7777" />{err('phone')}</label>
         </section>

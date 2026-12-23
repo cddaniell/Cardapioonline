@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 const FEATURES = [
   { icon: Smartphone, title: 'Cardápio no celular', text: 'Fotos grandes, letras legíveis e busca fácil. O cliente abre pelo link, sem instalar aplicativo.', ready: AVAILABLE.cardapio, big: true },
-  { icon: MessageCircle, title: 'Pedido no seu WhatsApp', text: 'O cliente monta o pedido sem criar conta e ele chega pronto no WhatsApp da loja.', ready: AVAILABLE.pedidos },
+  { icon: MessageCircle, title: 'Pedido no seu WhatsApp', text: 'O cliente monta o pedido com uma conta rápida, que vale para todas as lojas, e ele chega pronto no WhatsApp da loja.', ready: AVAILABLE.pedidos },
   { icon: QrCode, title: 'Link e QR Code da loja', text: 'Endereço exclusivo, cartaz com QR Code para imprimir e botão para compartilhar.', ready: true },
   { icon: Bot, title: 'Robô do WhatsApp', text: 'Responde sozinho a qualquer hora: manda o link do cardápio, mostra como está o pedido e chama você quando precisa.', ready: true, dark: true },
   { icon: ClipboardList, title: 'Painel de pedidos', text: 'Pedido novo toca um som. Acompanhe cada etapa até a entrega.', ready: AVAILABLE.painelPedidos },
@@ -27,7 +27,7 @@ const STEPS = [
 
 const FAQ = [
   ['Preciso instalar algum aplicativo?', 'Não. O cardápio abre no navegador do celular, e o painel funciona no computador, tablet ou celular.'],
-  ['Os pedidos chegam no meu WhatsApp?', AVAILABLE.pedidos ? 'Sim. O cliente monta o carrinho, finaliza sem criar conta e é levado ao WhatsApp da sua loja com a mensagem do pedido pronta. O pedido fica registrado com número e link de acompanhamento, e aparece no seu painel com aviso sonoro.' : 'Em breve. O cliente vai finalizar no cardápio e ser levado ao WhatsApp da sua loja com a mensagem do pedido pronta. Hoje o cliente já vê o cardápio completo e chama a loja no WhatsApp com um toque.'],
+  ['Os pedidos chegam no meu WhatsApp?', AVAILABLE.pedidos ? 'Sim. O cliente monta o carrinho, finaliza com a conta de cliente (criada em segundos, vale para todas as lojas) e é levado ao WhatsApp da sua loja com a mensagem do pedido pronta. O pedido fica registrado com número e link de acompanhamento, e aparece no seu painel com aviso sonoro.' : 'Em breve. O cliente vai finalizar no cardápio e ser levado ao WhatsApp da sua loja com a mensagem do pedido pronta. Hoje o cliente já vê o cardápio completo e chama a loja no WhatsApp com um toque.'],
   ['Onde vejo quanto custa?', 'Na página Preços, no menu do site. Lá estão as condições atuais e como a cobrança é feita.'],
   ['O que significa "Em breve"?', 'São recursos que ainda estão em construção. Eles aparecem no painel assim que ficam prontos.'],
   ['Funcionários têm acesso a tudo?', 'Não. Cada funcionário recebe uma função (caixa, cozinha, entregador etc.) e vê só o que ela permite.'],
@@ -87,7 +87,7 @@ export default async function Home() {
                 : <ButtonLink href="/funcionalidades" size="lg" variant="secondary" className="rounded-full px-7">O que já funciona</ButtonLink>}
             </div>
             <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-stone-600 lg:justify-start dark:text-stone-400">
-              {['Funciona no celular', 'Sem instalar aplicativo', 'Pedido sem cadastro'].map(t => (
+              {['Funciona no celular', 'Sem instalar aplicativo', 'Cliente com conta protegida'].map(t => (
                 <li key={t} className="inline-flex items-center gap-1.5"><Check className="size-4 text-emerald-600" aria-hidden />{t}</li>
               ))}
             </ul>
@@ -161,7 +161,7 @@ export default async function Home() {
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {[[HeartHandshake, 'Relação direta com o cliente', 'O contato e o histórico de pedidos ficam com o seu estabelecimento.'],
             [Wallet, 'Sem intermediário no seu pedido', 'O cliente pede direto para você, pelo seu link, e o pedido chega no seu painel e no seu WhatsApp.'],
-            [Smartphone, 'Fácil para todo mundo', 'Botões grandes, palavras simples e pedido sem cadastro: seu cliente pede sem pedir ajuda.']].map(([Icon, t, d]) => {
+            [Smartphone, 'Fácil para todo mundo', 'Botões grandes, palavras simples e conta do cliente em segundos: seu cliente pede sem pedir ajuda.']].map(([Icon, t, d]) => {
             const I = Icon as typeof Wallet;
             return (
               <div key={t as string} className="border-l-2 border-brand-500 pl-5">

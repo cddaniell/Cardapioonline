@@ -64,7 +64,7 @@ async function customerOrder(c: Page, slug: string) {
   await c.getByRole('button', { name: /^X-Burguer/ }).click();
   await c.getByRole('dialog').getByRole('button', { name: /^Adicionar/ }).click();
   await c.getByRole('link', { name: /Ver carrinho/ }).click();
-  await c.waitForURL('**/finalizar');
+  await entrarParaPedir(c);
   await c.getByLabel('Seu nome').fill('Maria Cliente');
   await c.getByLabel('Seu WhatsApp (com DDD)').fill('(11) 98888-7777');
   const bairro = c.getByLabel('Bairro');
@@ -171,4 +171,24 @@ function cpfE2e() {
   const dv = (n: number[]) => { const r = (n.reduce((s, x, i) => s + x * (n.length + 1 - i), 0) * 10) % 11; return r === 10 ? 0 : r; };
   const d1 = dv(b);
   return [...b, d1, dv([...b, d1])].join('');
+}
+
+
+/** Pedido pela vitrine exige conta de cliente: cria a conta (com aceite dos termos) quando a loja pede, e volta ao finalizar. */
+async function entrarParaPedir(p: import('playwright').Page) {
+  // Espera a tela de verdade (a navegação do Next pode mostrar /finalizar antes do redirecionamento).
+  const criar = p.getByRole('link', { name: 'Criar conta', exact: true });
+  await criar.or(p.getByRole('heading', { name: 'Seus dados' })).or(p.getByText('Seu carrinho está vazio')).first().waitFor({ timeout: 20000 });
+  if (await criar.isVisible()) {
+    await criar.click();
+    await p.waitForURL('**/conta/criar**');
+    await p.getByLabel('Seu nome').fill('Cliente Teste');
+    await p.getByLabel('E-mail').fill(`cliente-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@cliente.test`);
+    await p.getByLabel('WhatsApp (com DDD)').fill('11966665555');
+    await p.getByLabel('Senha', { exact: true }).fill('senha-cliente-123');
+    await p.getByLabel('Confirme a senha').fill('senha-cliente-123');
+    await p.getByRole('checkbox', { name: /li e aceito os termos de uso do cliente/ }).check();
+    await p.getByRole('button', { name: 'Criar conta e continuar' }).click();
+  }
+  await p.waitForURL('**/finalizar');
 }

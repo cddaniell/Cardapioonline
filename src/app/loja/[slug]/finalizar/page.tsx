@@ -9,6 +9,8 @@ import { readableOn, textOn } from '@/lib/color';
 import { stateLabel } from '@/lib/hours';
 import { Checkout } from './checkout';
 import { redirectIfMoved } from '../moved';
+import { currentCustomer } from '@/server/customers/next';
+import { needsCustomerTerms } from '@/server/customers/account';
 
 export const metadata: Metadata = { title: 'Finalizar pedido', robots: { index: false } };
 
@@ -24,8 +26,14 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
   if (!result) { await redirectIfMoved(slug, '/finalizar'); notFound(); }
   const { store, loyalty, marketing, coupons } = result;
   if (store.demo) redirect(`/loja/${store.slug}`);
+  // Só pede quem tem conta de cliente e aceitou a versão atual dos termos do cliente.
+  const back = encodeURIComponent(`/loja/${store.slug}/finalizar`);
+  const customer = await currentCustomer();
+  if (!customer) redirect(`/conta/entrar?voltar=${back}`);
+  if (needsCustomerTerms(customer.termsVersion)) redirect(`/conta/aceitar-termos?voltar=${back}`);
   const now = new Date();
   const status = store.status ? { kind: store.status.state, ...stateLabel(store.status, now, store.timezone) } : null;
   const colors = { primary: store.primaryColor, onPrimary: textOn(store.primaryColor), accent: readableOn(store.primaryColor) };
-  return <Checkout store={store} colors={colors} status={status} loyaltyUnit={loyalty.enabled ? loyalty.unit_cents : null} marketingAvailable={marketing} couponsAvailable={coupons} />;
+  return <Checkout store={store} colors={colors} status={status} loyaltyUnit={loyalty.enabled ? loyalty.unit_cents : null} marketingAvailable={marketing} couponsAvailable={coupons}
+    customer={{ name: customer.name, phone: customer.phone ?? '', email: customer.email }} />;
 }

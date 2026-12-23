@@ -26,6 +26,16 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Informe a senha.').max(200),
 });
 
+/** Conta do cliente final (quem faz pedido). */
+export const customerSignupSchema = z.object({
+  name: z.string().trim().min(2, 'Informe seu nome.').max(80),
+  email: z.string().trim().toLowerCase().email('E-mail inválido.').max(254),
+  phone: phoneSchema,
+  password: passwordSchema,
+  passwordConfirm: z.string(),
+  aceite: z.literal('1', { error: 'Para criar a conta, marque que tem 18 anos ou mais e aceita os termos do cliente e a política de privacidade.' }),
+}).refine(d => d.password === d.passwordConfirm, { path: ['passwordConfirm'], message: 'As senhas não conferem.' });
+
 export const SEGMENTS = ['Lanchonete', 'Pizzaria', 'Hamburgueria', 'Restaurante', 'Açaíteria', 'Sorveteria', 'Padaria', 'Cafeteria', 'Distribuidora de bebidas', 'Food truck', 'Marmitaria', 'Outro'] as const;
 
 export const storeSchema = z.object({

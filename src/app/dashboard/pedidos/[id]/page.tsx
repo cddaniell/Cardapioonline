@@ -6,6 +6,7 @@ import { ArrowLeft, Bike, MapPin, Printer, ShoppingBag } from 'lucide-react';
 import { mapsLink } from '@/lib/geo';
 import { Badge, Card, EmptyState, PageHeader } from '@/components/ui/card';
 import { requireTenant } from '@/server/auth/next';
+import { storeCustomerBlocked } from '@/server/customers/account';
 import { can } from '@/server/authz/access';
 import { hasFeature } from '@/server/authz/entitlements';
 import { withTenant } from '@/server/db';
@@ -16,7 +17,7 @@ import { formatCents } from '@/lib/money';
 import { formatTime } from '@/lib/hours';
 import { isFinal, isStale, nextStatuses, ORDER_STATUS, PAYMENT_LABEL, STALE_MINUTES, statusMessage, statusTone } from '@/lib/order-status';
 import { formatPhone, whatsappLink } from '@/lib/text';
-import { CancelForm, NotifyCustomer, RefundPixForm, StatusButton } from '../ui';
+import { CancelForm, NotifyCustomer, RefundPixForm, StatusButton, CustomerBlockForm } from '../ui';
 import { orderPix, PIX_STATUS } from '@/server/payments/pix';
 import { editBlock, listChanges } from '@/server/orders/edit';
 import { loadStoreForStaff } from '@/server/storefront/service';
@@ -32,13 +33,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   }
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
-  const { store, o, pix, changes, menu } = await withTenant(access.tenantId, async tx => {
+  const { store, o, pix, changes, menu, account } = await withTenant(access.tenantId, async tx => {
     const store = await orders.storeForOrders(tx);
     const o = await orders.loadStoreOrder(tx, store.id, id.data);
     const canItems = !!o && can(access, 'pedidos.criar') && !editBlock(o);
     return {
       store, o, pix: o ? await orderPix(tx, o.id) : null, changes: o ? await listChanges(tx, store.id, o.id) : [],
       menu: canItems ? await loadStoreForStaff(tx, store.id) : null,
+      account: o ? await storeCustomerBlocked(tx, store.id, o.id) : null,
     };
   });
   if (!o) notFound();
@@ -151,6 +153,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             {next.map(to => <StatusButton key={to} id={o.id} seen={o.status} to={to} />)}
             {o.status === 'cancelado' && <p className="rounded-lg bg-red-50 px-4 py-3 text-red-800 dark:bg-red-950 dark:text-red-200">Cancelado. Motivo: {o.cancelReason}</p>}
             {o.status === 'concluido' && <p className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Pedido concluído.</p>}
+            {account?.hasAccount && can(access, 'pedidos.cancelar') && <CustomerBlockForm id={o.id} blocked={account.blocked} reason={account.reason} />}
             {notify && <>
               <NotifyCustomer href={notify} label={`Avisar cliente: ${ORDER_STATUS[o.status].toLowerCase()}`} />
               <p className="text-sm text-stone-600 dark:text-stone-400">Abre o WhatsApp com a mensagem pronta e o link de acompanhamento. A página do cliente já mostra a situação sozinha.</p>

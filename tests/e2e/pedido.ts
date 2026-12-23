@@ -1,6 +1,6 @@
 /**
  * Etapa 3 no navegador, em tela de celular: o cliente monta o carrinho (adicional obrigatório,
- * pizza meio a meio), finaliza sem conta, o servidor recusa preço desatualizado, o pedido é gravado
+ * pizza meio a meio), cria a conta de cliente com aceite dos termos, o servidor recusa preço desatualizado, o pedido é gravado
  * uma vez só (mesmo com toque duplo), e o cliente vai para o acompanhamento com o WhatsApp pronto.
  */
 import { chromium, devices, type Page } from 'playwright';
@@ -73,9 +73,9 @@ try {
   ok(await seen(c.getByRole('link', { name: /Ver carrinho \(3\)/ })), 'barra do carrinho com 3 itens');
   ok(await c.evaluate(() => document.documentElement.scrollWidth) <= 390, 'vitrine com carrinho cabe no celular');
 
-  console.log('Finalizar sem conta');
+  console.log('Finalizar com conta de cliente');
   await c.getByRole('link', { name: /Ver carrinho/ }).click();
-  await c.waitForURL('**/finalizar');
+  await entrarParaPedir(c);
   ok(await seen(c.getByText('Calabresa / Portuguesa (Grande)')), 'carrinho mostra a pizza com os dois sabores');
   await c.getByLabel('Seu nome').fill('Maria Cliente');
   await c.getByLabel('Seu WhatsApp (com DDD)').fill('(11) 98888-7777');
@@ -172,4 +172,24 @@ try {
 } finally {
   await browser.close();
   await sql.end();
+}
+
+
+/** Pedido pela vitrine exige conta de cliente: cria a conta (com aceite dos termos) quando a loja pede, e volta ao finalizar. */
+async function entrarParaPedir(p: import('playwright').Page) {
+  // Espera a tela de verdade (a navegação do Next pode mostrar /finalizar antes do redirecionamento).
+  const criar = p.getByRole('link', { name: 'Criar conta', exact: true });
+  await criar.or(p.getByRole('heading', { name: 'Seus dados' })).or(p.getByText('Seu carrinho está vazio')).first().waitFor({ timeout: 20000 });
+  if (await criar.isVisible()) {
+    await criar.click();
+    await p.waitForURL('**/conta/criar**');
+    await p.getByLabel('Seu nome').fill('Cliente Teste');
+    await p.getByLabel('E-mail').fill(`cliente-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@cliente.test`);
+    await p.getByLabel('WhatsApp (com DDD)').fill('11966665555');
+    await p.getByLabel('Senha', { exact: true }).fill('senha-cliente-123');
+    await p.getByLabel('Confirme a senha').fill('senha-cliente-123');
+    await p.getByRole('checkbox', { name: /li e aceito os termos de uso do cliente/ }).check();
+    await p.getByRole('button', { name: 'Criar conta e continuar' }).click();
+  }
+  await p.waitForURL('**/finalizar');
 }
