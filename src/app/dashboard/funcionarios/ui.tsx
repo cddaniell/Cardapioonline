@@ -23,7 +23,7 @@ export function AddStaffForm({ roles }: { roles: Role[] }) {
       </label>
       <label className="block text-sm font-medium sm:col-span-2">Senha inicial (mínimo 10 caracteres, com letras e números)
         <input name="password" type="text" autoComplete="new-password" className={input} />{err('password')}
-        <span className="mt-1 block text-xs font-normal text-stone-500">Se o e-mail já tiver conta no Cardápio Online, a senha dela não muda.</span>
+        <span className="mt-1 block text-xs font-normal text-stone-500">Se o e-mail já tiver conta na NextMenu, a senha dela não muda.</span>
       </label>
       <div className="space-y-2 sm:col-span-2"><FormMessage state={state} /><SubmitButton>Cadastrar acesso</SubmitButton></div>
     </form>

@@ -20,7 +20,7 @@ Os e-mails saem do Gmail da empresa (ex.: `Nextinvincible86@gmail.com`).
 4. No `apphosting.yaml`, deixe:
    - `MAIL_DRIVER` = `gmail`
    - `GMAIL_USER` = o Gmail da empresa
-   - `MAIL_FROM_NAME` = o nome que aparece como remetente (ex.: `Next Cardápio Online`)
+   - `MAIL_FROM_NAME` = o nome que aparece como remetente (ex.: `NextMenu`)
    - `GMAIL_APP_PASSWORD` vindo do segredo do passo 3
 5. Confira em **Admin → Configurações → Integrações**: "Envio de e-mails: Gmail". Teste "Esqueci a senha" com o seu e-mail (olhe também o spam).
 
@@ -43,7 +43,7 @@ Passo a passo:
 4. No Render, abra o serviço web → **Environment** e preencha:
    - `MAIL_DRIVER` = `resend`
    - `RESEND_API_KEY` = a chave criada no passo 3
-   - `MAIL_FROM` = `Cardápio Online <nao-responda@seudominio.com.br>` (o domínio precisa ser o verificado)
+   - `MAIL_FROM` = `NextMenu <nao-responda@seudominio.com.br>` (o domínio precisa ser o verificado)
    - `APP_URL` = o endereço público do site (ex.: `https://seudominio.com.br` ou `https://cardapioonline-q06k.onrender.com`)
 5. Salve. O Render reinicia o serviço sozinho.
 6. Confira em **Admin → Visão geral**: "Envio de e-mails: **ativo**". Crie uma conta de teste e veja se o e-mail chega (olhe também o spam).

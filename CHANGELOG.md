@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.36.0] — 2026-12-23 — Nova marca: NextMenu
+
+### Mudou
+- A plataforma agora se chama **NextMenu — O próximo nível do seu negócio.** Logotipo completo no login, cadastro e rodapé; símbolo no topo, no menu do painel, no favicon, no ícone do iPhone e no app instalável.
+- Cores oficiais: laranja `#FF641C`, preto `#101010`, grafite `#242424`. Tema claro/escuro e acentos continuam.
+- Título, descrição, imagem de compartilhamento e manifesto do app com a nova marca. Cache do app renovado (v3).
+- Cardápio público: só a assinatura discreta "Tecnologia NextMenu"; a identidade continua sendo da loja.
+- Planos com os nomes NextMenu Essencial, Pro e Premium (mesmos preços). Produtos NextMenu Digital, Pay e Gestão em Funcionalidades.
+- Migration 0035 troca o nome salvo da marca (só se ainda for o antigo) e mantém e-mail e WhatsApp de suporte.
+- Guia da marca em `docs/MARCA.md`.
 ## [0.35.1] — 2026-12-22 — Link curto do cardápio
 
 ### Novo

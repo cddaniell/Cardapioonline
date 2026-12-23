@@ -75,7 +75,7 @@ export async function startMonthly(input: { tenantId: string; planCode: string; 
   try {
     const remote = await asaas.createMonthlySubscription(apiKey, {
       customer: row.provider_customer_id, cents: row.price_cents, dueDate: input.dueDate,
-      reference: reference(row.id), description: 'Cardápio Online · ' + plan.name,
+      reference: reference(row.id), description: plan.name,
     });
     return await saveResult(row, remote, input.actorUserId);
   } catch {

@@ -51,6 +51,7 @@ try {
 
   console.log('Cliente monta o carrinho');
   await c.goto(`${BASE}/loja/${store.slug}`);
+  ok(await seen(c.getByTestId('tecnologia-nextmenu')), 'assinatura discreta Tecnologia NextMenu no cardápio');
   await c.getByRole('button', { name: /^X-Burguer/ }).click();
   const dlg = c.getByRole('dialog');
   await dlg.getByRole('button', { name: /^Adicionar/ }).click();

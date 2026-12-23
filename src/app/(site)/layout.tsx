@@ -6,6 +6,7 @@ import { Logo } from '@/components/logo';
 import { ButtonLink } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { getBrand } from '@/server/settings';
+import { BRAND } from '@/lib/brand';
 
 const NAV = [
   { href: '/funcionalidades', label: 'Funcionalidades' },
@@ -51,8 +52,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <footer className="relative overflow-hidden border-t border-stone-200 bg-stone-50 dark:border-stone-800 dark:bg-stone-900/40">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-10 pt-14 text-sm sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr]">
           <div>
-            <Logo name={brand.nome} />
-            <p className="mt-4 max-w-xs text-stone-600 dark:text-stone-400">Cardápio digital, pedidos e gestão para lanchonetes, pizzarias e restaurantes.</p>
+            <Logo name={brand.nome} variant={brand.nome === BRAND.nome ? 'full' : 'compact'} />
+            <p className="mt-4 max-w-xs text-stone-600 dark:text-stone-400">Cardápio digital, pedidos, vendas, pagamentos e automação para lanchonetes, pizzarias e restaurantes.</p>
             <ButtonLink href="/cadastro" size="sm" className="mt-5 rounded-full">Criar minha loja</ButtonLink>
           </div>
           <nav aria-label="Produto">

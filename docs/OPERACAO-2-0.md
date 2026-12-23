@@ -1,4 +1,4 @@
-# Operação e homologação do Cardápio Online 2.0
+# Operação e homologação do NextMenu (antigo Cardápio Online) 2.0
 
 ## Acessos do responsável
 

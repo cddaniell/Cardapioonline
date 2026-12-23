@@ -1,11 +1,11 @@
 /*
- * Service worker do Cardápio Online (PWA).
+ * Service worker da NextMenu (PWA).
  * - Arquivos estáticos do Next (/_next/static, ícones): guardados no aparelho (cache-first). São públicos e versionados.
  * - Páginas: sempre da internet. Sem internet, mostra a página /offline guardada.
  * - Nada de dados de pedidos, clientes ou do painel é guardado pelo service worker (privacidade).
  *   A fila de vendas do PDV sem internet fica no próprio PDV (localStorage do aparelho) e é enviada ao voltar.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const STATIC = `estaticos-${VERSION}`;
 const SHELL = `base-${VERSION}`;
 // Um HTML independente evita que o roteador do Next hidrate a página offline
@@ -13,7 +13,7 @@ const SHELL = `base-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(SHELL).then(c => c.addAll([OFFLINE_URL, '/img/icone-192.png'])).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(SHELL).then(c => c.addAll([OFFLINE_URL, '/icons/icon-192.png'])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

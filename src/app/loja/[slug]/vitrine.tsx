@@ -325,6 +325,12 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
         )}
 
         <StoreInfo store={store} />
+        <p className="-mb-2 text-center text-xs text-stone-500" data-testid="tecnologia-nextmenu">
+          <a href="/" className="inline-flex min-h-11 items-center gap-1.5 hover:text-stone-700">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/nextmenu-symbol.svg" alt="" width={12} height={13} className="h-3.5 w-auto opacity-80" />Tecnologia NextMenu
+          </a>
+        </p>
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur">
