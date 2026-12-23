@@ -1,4 +1,5 @@
 'use server';
+import { loadSubscription, phaseOf } from '@/server/billing/subscription';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { withPlatform, withTenant } from '@/server/db';
@@ -65,8 +66,9 @@ export async function setPublishedAction(_: ActionState, form: FormData): Promis
     const { storeId, publish } = z.object({ storeId: z.uuid(), publish: z.enum(['1', '0']) }).parse(Object.fromEntries(form));
     // Confirmação só é exigida quando o envio de e-mail está ligado (ver docs/REGRAS-DE-NEGOCIO.md).
     if (publish === '1' && !user.emailVerified && emailConfirmationRequired()) throw new AppError('proibido', 'Confirme seu e-mail antes de publicar o cardápio.');
-    if (publish === '1' && access.entitlements.restricted) throw new AppError('recurso_indisponivel', 'Regularize as taxas em atraso para publicar.');
+    if (publish === '1' && access.entitlements.restricted) throw new AppError('recurso_indisponivel', 'Regularize a mensalidade em atraso para publicar.');
     await withTenant(access.tenantId, async tx => {
+      if (publish === '1' && !access.support && phaseOf(await loadSubscription(tx, access.tenantId)) === 'assinar') throw new AppError('recurso_indisponivel', 'Escolha um plano para publicar o cardápio.');
       const r = await tx`UPDATE stores SET is_published = ${publish === '1'} WHERE id = ${storeId} AND deleted_at IS NULL`;
       if (r.count === 0) throw new AppError('nao_encontrado', 'Loja não encontrada.');
       await audit(tx, { tenantId: access.tenantId, actorUserId: user.userId, action: publish === '1' ? 'loja.publicada' : 'loja.despublicada', targetType: 'store', targetId: storeId });

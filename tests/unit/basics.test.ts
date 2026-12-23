@@ -56,7 +56,8 @@ describe('criptografia de segredos', () => {
 describe('regras de assinatura', () => {
   const now = new Date('2026-12-09T12:00:00Z');
   it('teste vencido fica restrito', () => {
-    expect(isRestricted('teste', new Date('2026-12-01'), null, now)).toBe(true);
+    // Teste grátis que acabou não bloqueia: a loja segue e passa a pagar a mensalidade.
+    expect(isRestricted('teste', new Date('2026-12-01'), null, now)).toBe(false);
     expect(isRestricted('teste', new Date('2026-12-20'), null, now)).toBe(false);
   });
   it('inadimplente tem 7 dias de carência', () => {

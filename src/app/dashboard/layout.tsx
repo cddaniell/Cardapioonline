@@ -15,6 +15,9 @@ import { OfflineBar, PwaRegister } from '@/components/pwa/register';
 
 export const metadata: Metadata = { manifest: '/painel.webmanifest' };
 import { endSupportAction } from '@/app/admin/(painel)/actions';
+import { redirect } from 'next/navigation';
+import { withTenant } from '@/server/db';
+import { loadSubscription, phaseOf } from '@/server/billing/subscription';
 
 const groups: Record<string, string> = {
   'visao-geral': 'Início', pedidos: 'Operação', pdv: 'Operação', caixa: 'Operação', cozinha: 'Operação',
@@ -26,6 +29,12 @@ const groups: Record<string, string> = {
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, access, memberships } = await requireTenant();
+  // Sem assinatura, o painel pede para escolher o plano (os 14 dias grátis começam ao assinar).
+  // O administrador em modo suporte entra mesmo assim, para ajudar.
+  if (!access.support) {
+    const sub = await withTenant(access.tenantId, tx => loadSubscription(tx, access.tenantId));
+    if (phaseOf(sub) === 'assinar') redirect('/assinar');
+  }
   const brand = await getBrand();
 
   // Só aparecem módulos que o papel do usuário permite. Módulos bloqueados ou de fases futuras ficam desabilitados.
@@ -64,7 +73,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <div role="alert" className="bg-red-600 px-6 py-2 text-sm text-white">Este estabelecimento está suspenso. O cardápio está fora do ar. Fale com o suporte.</div>
         )}
         {access.entitlements.restricted && (
-          <div role="alert" className="bg-amber-500 px-6 py-2 text-sm text-stone-950">Há taxas da plataforma em atraso. Os recursos estão bloqueados até a regularização.</div>
+          <div role="alert" className="bg-amber-500 px-6 py-2 text-sm text-stone-950">A mensalidade está em atraso. Os recursos estão bloqueados até a regularização em Plano e cobrança.</div>
         )}
         {!access.support && !user.emailVerified && emailConfirmationRequired() && <VerifyEmailBanner />}
         {can(access, 'pedidos.visualizar') && !access.entitlements.restricted && <OrderAlerts />}

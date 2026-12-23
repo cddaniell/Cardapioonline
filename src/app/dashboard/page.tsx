@@ -8,8 +8,8 @@ import { withTenant } from '@/server/db';
 import { listStores } from '@/server/tenants/service';
 import { qrSvg } from '@/server/qrcode';
 import { can } from '@/server/authz/access';
-import { tenantBilling } from '@/server/billing/service';
-import { describeProfile } from '@/server/billing/commission';
+import { loadSubscription, phaseOf } from '@/server/billing/subscription';
+import { formatDateBr, monthlyPlan, trialDaysLeft } from '@/lib/monthly-pricing';
 import { ShareTools } from './share';
 import { emailConfirmationRequired } from '@/server/mailer';
 import { PublishToggle } from './publish';
@@ -43,7 +43,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
     } : null;
     const sales = first && can(access, 'pedidos.visualizar') && setup
       ? { ...(await daySummary(tx, first.id, setup.ops.timezone, now)), ...(await pulse(tx, first.id, now)) } : null;
-    return [list, await tenantBilling(tx, access.tenantId), setup, sales] as const;
+    return [list, await loadSubscription(tx, access.tenantId), setup, sales] as const;
   });
   const label = setup ? stateLabel(setup.state, now, setup.ops.timezone) : null;
   const origin = await publicOrigin();
@@ -150,9 +150,10 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
             </p>
           </Card>
           <Card>
-            <h2 className="font-semibold">Taxa da plataforma</h2>
-            <p className="mt-1 text-sm">{billing.profile ? describeProfile(billing.profile) : 'Ainda não definida.'}</p>
-            {billing.status === 'cortesia' && <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-400">Seu estabelecimento está isento (cortesia).</p>}
+            <h2 className="font-semibold">Seu plano</h2>
+            {phaseOf(billing, now) === 'cortesia' ? <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-400">Seu estabelecimento está isento (cortesia).</p>
+              : <p className="mt-1 text-sm">{monthlyPlan(billing?.planCode)?.name ?? 'NextMenu'}{phaseOf(billing, now) === 'teste' && billing?.trialEndsAt ? ` · teste grátis: faltam ${trialDaysLeft(billing.trialEndsAt, now)} dia(s), até ${formatDateBr(billing.trialEndsAt)}` : ''}. Sem taxa por pedido.</p>}
+            {can(access, 'assinatura.gerenciar') && <a href="/dashboard/cobranca" className="mt-1 inline-block text-sm font-medium text-brand-700 underline dark:text-brand-100">Plano e cobrança</a>}
             <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">Seu papel: {access.roleName}</p>
           </Card>
         </div>

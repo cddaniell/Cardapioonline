@@ -66,7 +66,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
 
       <section aria-label="Resultado" data-testid="resultado-financeiro" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Entrou (vendas)" value={formatCents(s.revenueCents)} hint={`${s.orders} ${s.orders === 1 ? 'pedido' : 'pedidos'}`} />
-        <Stat label="Taxas da plataforma" value={formatCents(s.platformFeesCents)} hint="só nos pedidos do cardápio online" />
+        {s.platformFeesCents > 0 && <Stat label="Taxas da plataforma (modelo antigo)" value={formatCents(s.platformFeesCents)} hint="pedidos de antes da mensalidade fixa" />}
         <Stat label="Despesas pagas" value={formatCents(f.expensesPaidCents)} hint={f.upcomingCents ? `${formatCents(f.upcomingCents)} ainda a pagar` : undefined} />
         <Card className={f.resultCents >= 0 ? 'ring-1 ring-emerald-200' : 'ring-1 ring-red-200'}>
           <p className="text-sm text-stone-600 dark:text-stone-400">Sobrou no período</p>

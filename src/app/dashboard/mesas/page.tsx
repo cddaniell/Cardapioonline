@@ -25,7 +25,7 @@ export default async function TablesPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Mesas e comandas" description="Abra uma comanda por mesa, lance os pedidos e feche a conta. Venda na mesa não paga taxa da plataforma." />
+      <PageHeader title="Mesas e comandas" description="Abra uma comanda por mesa, lance os pedidos e feche a conta. Venda na mesa não conta no limite do plano." />
       {(await searchParams).fechada && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 font-medium text-emerald-800">Comanda fechada e registrada nas vendas.</p>}
 
       <Card className="mb-6 flex flex-wrap items-center justify-between gap-4">

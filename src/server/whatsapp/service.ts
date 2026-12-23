@@ -13,7 +13,8 @@ import { confirmMarketingChoice } from '../marketing/service';
 import { drainWhatsappStore, enqueueReplies } from './outbox';
 import { BUTTONS, HUMAN_MINUTES, decide, phonesFromWaId, type BotOrder, type Reply } from '@/lib/whatsapp-bot';
 import { AI_GROUP_WAIT_MS, AI_HISTORY, AI_PER_CONVERSATION_DAILY, VOICE_MARK, audioFallbackText, finalText, isAiTone, storeBrief, toTurns, type AiStore, type AiTone } from '@/lib/whatsapp-ai';
-import { aiConfigured, aiDailyLimit, askAi } from './ai';
+import { aiConfigured, aiEnvCap, askAi } from './ai';
+import { aiPlanDailyLimit } from '../billing/subscription';
 import { ORDER_STATUS, isFinal, type OrderStatus } from '@/lib/order-status';
 import { stateLabel } from '@/lib/hours';
 
@@ -289,7 +290,7 @@ async function listen(acc: Account, m: Incoming, now: Date, aiOn: boolean): Prom
     const [seen] = await tx`SELECT 1 FROM whatsapp_messages WHERE wamid = ${m.wamid}`;
     if (seen) return false;
     const [{ n }] = await tx`SELECT count(*)::int AS n FROM whatsapp_messages WHERE store_id = ${acc.store_id} AND by_ai AND created_at >= ${startOfDay(now)}`;
-    return n < aiDailyLimit();
+    return n < await aiPlanDailyLimit(tx, acc.tenant_id, aiEnvCap(), now);
   });
   if (!allowed) return m;
   try {
@@ -372,7 +373,7 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
       const [{ store_n, conv_n }] = await tx`
         SELECT count(*)::int AS store_n, count(*) FILTER (WHERE conversation_id = ${conv.id})::int AS conv_n
         FROM whatsapp_messages WHERE store_id = ${acc.store_id} AND by_ai AND created_at >= ${since}`;
-      if (store_n < aiDailyLimit() && conv_n < AI_PER_CONVERSATION_DAILY) {
+      if (store_n < await aiPlanDailyLimit(tx, acc.tenant_id, aiEnvCap(), now) && conv_n < AI_PER_CONVERSATION_DAILY) {
         const rows = (await tx<{ direction: 'recebida' | 'enviada'; body: string }[]>`
           SELECT direction, body FROM whatsapp_messages WHERE conversation_id = ${conv.id} ORDER BY created_at DESC, id DESC LIMIT ${AI_HISTORY}`).reverse();
         const aiStore: AiStore = {

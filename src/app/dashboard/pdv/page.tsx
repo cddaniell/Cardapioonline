@@ -26,7 +26,7 @@ export default async function PdvPage() {
   const cashHint = !cashOpen && can(access, 'caixa.operar') && hasFeature(access.entitlements, 'pdv');
   return (
     <>
-      <PageHeader title="PDV (balcão)" description="Venda no balcão: escolha os itens, a forma de pagamento e registre. Venda de balcão não paga taxa da plataforma." />
+      <PageHeader title="PDV (balcão)" description="Venda no balcão: escolha os itens, a forma de pagamento e registre. Venda de balcão não conta no limite do plano." />
       {cashHint && <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200" data-testid="aviso-caixa-fechado">O caixa está fechado: as vendas em dinheiro não entram na conferência. <Link href="/dashboard/caixa" className="underline">Abrir caixa</Link></p>}
       <section aria-label="Balcão hoje" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="resumo-pdv">
         <Stat label="Vendas no balcão hoje" value={today.count} />

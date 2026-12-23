@@ -1,99 +1,81 @@
-import { MONTHLY_PLANS } from '@/lib/monthly-pricing';
+import { MONTHLY_PLANS, planRange, TRIAL_DAYS } from '@/lib/monthly-pricing';
 import { formatCents } from '@/lib/money';
-import { monthlyBillingActive } from '@/server/billing/policy';
 import type { Metadata } from 'next';
 import { Check, X } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button';
-import { FeeExamples } from '@/components/fee-examples';
-import { publicPricing } from '@/server/plans';
-import { AVAILABLE } from '@/lib/availability';
-import { Soon } from '@/components/soon';
 
 export const metadata: Metadata = { title: 'Preços' };
-export const dynamic = 'force-dynamic';
 
 const INCLUDED = [
   'Cardápio online com link e QR Code',
   'Pedido pronto no WhatsApp da loja',
   'Painel de pedidos com aviso sonoro',
-  'Robô do WhatsApp',
+  'PDV de balcão, mesas e tela da cozinha',
+  'Robô do WhatsApp com IA',
+  'Estoque, caixa, financeiro e relatórios',
   'Funcionários com acesso por função',
   'Todos os recursos novos, conforme forem lançados',
 ];
 
-const NO_FEE = ['Mensalidade', 'Taxa de adesão', 'Pedidos de balcão (PDV) e de mesa', 'Pedidos cancelados'];
+const NO_FEE = ['Taxa por pedido', 'Taxa de adesão', 'Fidelidade: cancele quando quiser', 'Bloqueio se passar do limite'];
 
-export default async function PricingPage() {
-  const active = monthlyBillingActive();
-  const pricing = await publicPricing().catch(() => null);
+export default function PricingPage() {
   return (
     <div className="relative overflow-hidden">
       <div aria-hidden className="fundo-grade absolute inset-0 -z-10" />
       <div aria-hidden className="absolute left-1/2 top-0 -z-10 h-[360px] w-[720px] -translate-x-1/2 rounded-full bg-brand-500/15 blur-3xl" />
       <div className="mx-auto max-w-5xl px-4 py-20">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Preços</p>
-          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">{active ? 'Planos mensais' : 'Modelo atual: você só paga quando vende.'}</h1>
-          <p className="mt-4 text-lg text-stone-600 dark:text-stone-400">{active ? 'Mensalidades fixas. Pedidos novos sem comissão da plataforma.' : 'O modelo em vigor cobra um percentual dos pedidos online concluídos.'}</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600 dark:text-neon">Preços</p>
+          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">{TRIAL_DAYS} dias grátis. Depois, um plano do tamanho da sua loja.</h1>
+          <p className="mt-4 text-lg text-stone-600 dark:text-stone-400">Mensalidade fixa, sem taxa por pedido. Todos os planos têm todos os recursos: muda só a quantidade de pedidos online por mês.</p>
         </div>
 
-        {!active && (pricing ? (
-          <div className="mx-auto mt-14 max-w-4xl rounded-[2rem] bg-gradient-to-br from-brand-500 via-orange-500 to-amber-400 p-px shadow-xl shadow-brand-600/10">
-            <div className="grid gap-10 rounded-[calc(2rem-1px)] bg-white p-8 md:grid-cols-2 md:p-10 dark:bg-stone-950">
-              <div>
-                <span className="inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-700/20 dark:text-brand-100">Plano único, tudo incluído</span>
-                <p className="mt-5 flex items-end gap-2"><span className="text-6xl font-extrabold tracking-tight">R$ 0</span><span className="pb-2 text-stone-500">por mês</span></p>
-                <p className="mt-3 text-sm text-stone-500">Taxa padrão</p>
-                <p className="mt-0.5 text-xl font-semibold">{pricing.description}</p>
-                <ButtonLink href="/cadastro" size="lg" className="mt-8 w-full rounded-full">Criar conta</ButtonLink>
-                <ul className="mt-8 space-y-2.5 text-sm">
-                  {INCLUDED.map(t => <li key={t} className="flex items-center gap-2"><Check className="size-4 shrink-0 text-emerald-600" aria-hidden />{t}</li>)}
-                </ul>
-              </div>
-              <div className="space-y-6">
-                <div className="rounded-2xl bg-stone-50 p-6 ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800">
-                  <p className="mb-3 text-sm font-semibold">Exemplos de taxa por pedido</p>
-                  <FeeExamples profile={pricing.profile} />
-                </div>
-                <div className="rounded-2xl p-6 ring-1 ring-stone-200 dark:ring-stone-800">
-                  <p className="mb-3 text-sm font-semibold">Você não paga por</p>
-                  <ul className="space-y-2 text-sm">
-                    {NO_FEE.map(t => <li key={t} className="flex items-center gap-2"><X className="size-4 shrink-0 text-stone-400" aria-hidden />{t}</li>)}
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : <p className="mx-auto mt-10 max-w-xl rounded-2xl bg-stone-100 p-5 text-center dark:bg-stone-900">A taxa está sendo definida. Fale com o suporte.</p>)}
+        <ul className="mt-14 grid gap-5 md:grid-cols-3" data-testid="planos">
+          {MONTHLY_PLANS.map((plan, i) => (
+            <li key={plan.code} className={`flex flex-col rounded-[1.5rem] bg-white p-7 ring-1 dark:bg-stone-950 ${i === 1 ? 'ring-2 ring-brand-500 shadow-xl shadow-brand-600/10' : 'ring-stone-200 dark:ring-stone-800'}`}>
+              {i === 1 && <span className="mb-3 inline-flex w-fit rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-700/20 dark:text-brand-100">Mais escolhido</span>}
+              <h2 className="text-xl font-bold">{plan.short}</h2>
+              <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{planRange(plan)}</p>
+              <p className="mt-5 flex items-end gap-1"><span className="text-4xl font-extrabold tracking-tight tabular-nums">{formatCents(plan.cents)}</span><span className="pb-1 text-stone-600 dark:text-stone-400">/mês</span></p>
+              <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">IA do WhatsApp: até {plan.aiDaily} respostas por dia</p>
+              <ButtonLink href={`/cadastro?plano=${plan.code}`} size="lg" variant={i === 1 ? 'primary' : 'secondary'} className="mt-6 w-full rounded-full">{TRIAL_DAYS} dias grátis</ButtonLink>
+            </li>
+          ))}
+        </ul>
 
-        <section aria-labelledby="planos-mensais" className="mx-auto mt-14 max-w-4xl">
-          <h2 id="planos-mensais" className="text-2xl font-bold">{active ? 'Mensalidades 2.0' : 'Mensalidades 2.0 em preparação'}</h2>
-          {!active && <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">Valores mensais previstos para a nova oferta.</p>}
-          <ul className="mt-5 grid gap-4 sm:grid-cols-3">
-            {MONTHLY_PLANS.map(plan => <li key={plan.code} className="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
-              <h3 className="font-semibold">{plan.name}</h3>
-              <p className="mt-2 text-2xl font-bold">{formatCents(plan.cents)} <span className="text-sm font-normal">/ mês</span></p>
-            </li>)}
-          </ul>
-        </section>
-        {!active && <div className="mx-auto mt-20 max-w-3xl">
+        <div className="mx-auto mt-10 grid max-w-4xl gap-6 md:grid-cols-2">
+          <div className="rounded-2xl bg-stone-50 p-6 ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800">
+            <p className="mb-3 text-sm font-semibold">Tudo incluído em todos os planos</p>
+            <ul className="space-y-2.5 text-sm">
+              {INCLUDED.map(t => <li key={t} className="flex items-center gap-2"><Check className="size-4 shrink-0 text-emerald-600" aria-hidden />{t}</li>)}
+            </ul>
+          </div>
+          <div className="rounded-2xl p-6 ring-1 ring-stone-200 dark:ring-stone-800">
+            <p className="mb-3 text-sm font-semibold">Você não paga por</p>
+            <ul className="space-y-2 text-sm">
+              {NO_FEE.map(t => <li key={t} className="flex items-center gap-2"><X className="size-4 shrink-0 text-stone-400" aria-hidden />{t}</li>)}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-20 max-w-3xl">
           <h2 className="text-2xl font-bold tracking-tight">Como funciona</h2>
           <ul className="mt-6 grid gap-3 sm:grid-cols-2">
             {[
-              <>Todos os recursos ficam disponíveis para todos os estabelecimentos, conforme forem lançados.</>,
-              <>A taxa é calculada sobre cada pedido <strong>concluído</strong> feito pelo <strong>cardápio online</strong>.</>,
-              <>Pedidos de balcão (PDV) e de mesas <strong>não pagam taxa</strong>.</>,
-              <>Pedidos cancelados não pagam taxa.</>,
-              <>Não há teto mensal de taxa por enquanto.</>,
-              <>As taxas do mês são somadas em uma fatura mensal, com o extrato pedido a pedido.{!AVAILABLE.faturaTaxas && <> <Soon className="ml-1" /></>}</>,
-              <>Condições diferentes podem ser combinadas para redes e grandes volumes.</>,
+              <>Você cria a conta, cadastra a loja e escolhe o plano. Os <strong>{TRIAL_DAYS} dias grátis</strong> começam aí, com tudo liberado.</>,
+              <>Cancele antes do fim do teste e <strong>não paga nada</strong>. O cancelamento é no próprio painel.</>,
+              <>Contam para o plano os pedidos do <strong>cardápio online</strong> e do WhatsApp <strong>concluídos</strong>. Balcão, mesa e cancelados não contam.</>,
+              <>Passou do limite? <strong>Nada é bloqueado.</strong> Avisamos quando chegar perto, e a fatura do mês sai no plano da quantidade de pedidos que você teve.</>,
+              <>Teve um mês mais fraco? A fatura cai para o plano menor sozinha.</>,
+              <>A fatura fecha no início do mês seguinte e vence 7 dias depois. O primeiro mês é proporcional aos dias depois do teste.</>,
             ].map((t, i) => (
               <li key={i} className="flex gap-3 rounded-2xl bg-stone-50 p-4 text-sm text-stone-700 ring-1 ring-stone-200 dark:bg-stone-900/60 dark:text-stone-300 dark:ring-stone-800">
                 <Check className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden /><span>{t}</span>
               </li>
             ))}
           </ul>
-        </div>}
+        </div>
       </div>
     </div>
   );

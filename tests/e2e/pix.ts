@@ -41,6 +41,11 @@ async function ownerWithStore(browser: Browser, label: string) {
   await page.getByLabel('Segmento').selectOption('Lanchonete');
   await page.getByLabel('WhatsApp de atendimento').fill('11977776666');
   await page.getByRole('button', { name: 'Criar estabelecimento' }).click();
+  // etapa 3: escolher o plano e começar os 14 dias grátis
+  await page.waitForURL('**/assinar**');
+  await page.getByLabel('CPF ou CNPJ').fill(cpfE2e());
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Começar 14 dias grátis' }).click();
   await page.waitForURL('**/dashboard?boas-vindas=1');
   await platform(tx => tx`UPDATE users SET email_verified_at = now() WHERE email = ${email}`);
   const [s] = await platform(tx => tx`SELECT id, slug, tenant_id FROM stores WHERE name = ${`Lanchonete ${label} ${run}`}`);
@@ -124,7 +129,7 @@ try {
   const o1 = await lastOrder(store.id);
   ok(o1.status === 'aguardando_pagamento' && o1.pix === 'pendente', 'pedido aguardando pagamento');
   const pay1 = fake.payments.get(o1.external_id)!;
-  ok(pay1.split?.[0]?.fixedValue === 2 && fake.customers.at(-1)?.cpfCnpj === '52998224725', 'cobrança com split de R$ 2,00 (5%) e CPF só no Asaas');
+  ok((pay1.split ?? []).length === 0 && fake.customers.at(-1)?.cpfCnpj === '52998224725', 'cobrança sem divisão (valor inteiro para a loja) e CPF só no Asaas');
   const [{ cpf }] = await platform(tx => tx`SELECT count(*)::int AS cpf FROM orders WHERE id = ${o1.id} AND row_to_json(orders)::text LIKE '%52998224725%'`);
   ok(cpf === 0, 'CPF não fica gravado no pedido');
 
@@ -196,4 +201,12 @@ try {
   await browser.close();
   await fake.stop();
   await sql.end();
+}
+
+/** CPF válido e diferente a cada execução (o teste grátis vale uma vez por CPF ou CNPJ). */
+function cpfE2e() {
+  const b = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  const dv = (n: number[]) => { const r = (n.reduce((s, x, i) => s + x * (n.length + 1 - i), 0) * 10) % 11; return r === 10 ? 0 : r; };
+  const d1 = dv(b);
+  return [...b, d1, dv([...b, d1])].join('');
 }

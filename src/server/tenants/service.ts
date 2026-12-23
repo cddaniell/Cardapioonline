@@ -35,9 +35,10 @@ export async function createTenantWithStore(tx: Tx, userId: string, input: NewSt
     VALUES (${tenant.id}, ${input.slug}, ${input.name}, ${input.segment}, ${input.whatsapp}) RETURNING id`;
   const [owner] = await tx`SELECT id FROM roles WHERE tenant_id IS NULL AND key = 'proprietario'`;
   await tx`INSERT INTO tenant_memberships(tenant_id, user_id, role_id) VALUES (${tenant.id}, ${userId}, ${owner.id})`;
+  // Assinatura pendente: o painel pede para escolher o plano (os 14 dias grátis começam ao assinar).
   await tx`
     INSERT INTO subscriptions(tenant_id, plan_id, status)
-    SELECT ${tenant.id}, id, 'ativa' FROM plans WHERE code = 'completo'`;
+    SELECT ${tenant.id}, id, 'teste' FROM plans WHERE code = 'completo'`;
   if (opts.starterMenu ?? true) await seedStarterMenu(tx, tenant.id, store.id);
   await audit(tx, { tenantId: tenant.id, actorUserId: userId, action: 'tenant.criado', targetType: 'store', targetId: store.id, metadata: { slug: input.slug } });
   return { tenantId: tenant.id, storeId: store.id };

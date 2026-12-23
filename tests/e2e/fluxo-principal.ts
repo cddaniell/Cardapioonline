@@ -51,6 +51,11 @@ async function createStore(page: Page, name: string) {
   await page.getByLabel('WhatsApp de atendimento').fill('11977776666');
   await shot(page, 'onboarding');
   await page.getByRole('button', { name: 'Criar estabelecimento' }).click();
+  // etapa 3: escolher o plano e começar os 14 dias grátis
+  await page.waitForURL('**/assinar**');
+  await page.getByLabel('CPF ou CNPJ').fill(cpfE2e());
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Começar 14 dias grátis' }).click();
   await page.waitForURL('**/dashboard?boas-vindas=1');
   return (await page.locator('p.font-mono').first().innerText()).split('/loja/')[1];
 }
@@ -78,7 +83,7 @@ try {
   const manifest = await (await anon.request.get(`${BASE}/painel.webmanifest`)).json();
   assert(manifest.name.startsWith('NextMenu') && manifest.theme_color === '#101010' && manifest.icons.some((i: { purpose: string }) => i.purpose === 'maskable'), 'manifesto do app NextMenu');
   await anon.goto(`${BASE}/precos`);
-  assert(await visible(anon.getByText(/5% dos produtos/)), 'taxa padrão vem do banco (página Preços)');
+  assert(await visible(anon.getByText('R$ 149,99')) && !(await anon.getByText(/5% dos produtos/).count()), 'página Preços mostra os planos, sem taxa por pedido');
 
   console.log('Lanchonete A: cadastro, loja e publicação');
   const ctxA = await browser.newContext();
@@ -138,28 +143,12 @@ try {
   await adm.waitForURL(`${BASE}/admin`);
   assert(await visible(adm.getByText('Visão geral da plataforma')), 'MFA ativado e painel liberado');
   await shot(adm, 'admin');
-  console.log('Taxas por percentual');
-  await adm.goto(`${BASE}/admin/comissoes`);
-  const form = adm.locator('form', { hasText: 'Criar perfil' });
-  await form.getByLabel('Nome do perfil').fill(`Rede ${run}`);
-  await form.getByLabel('Por faixa de faturamento mensal').check();
-  await form.getByLabel('Percentual da faixa 1').fill('6');
-  await form.getByLabel('Início da faixa 2 (R$)').fill('10000,00');
-  await form.getByLabel('Percentual da faixa 2').fill('4');
-  await form.getByLabel('Mínimo por pedido (R$)').fill('0,50');
-  await form.getByRole('button', { name: 'Criar perfil' }).click();
-  assert(await visible(adm.getByText(`6% de R$ 0,00 a R$ 10.000,00; 4% acima de R$ 10.000,00`)), 'perfil por faixas criado no admin');
-  await shot(adm, 'admin-comissoes');
-  await adm.goto(`${BASE}/admin/estabelecimentos?q=${slugA}`);
-  const rowA = adm.locator('tr', { hasText: `Lanchonete A ${run}` });
-  await rowA.getByLabel('Perfil de taxa').selectOption({ label: `Rede ${run}` });
-  await rowA.getByRole('button', { name: 'Salvar taxa' }).click();
-  assert(await visible(rowA.getByText('Taxa atualizada.')), 'perfil atribuído à Lanchonete A');
+  console.log('Plano e cobrança');
   await a.goto(`${BASE}/dashboard/cobranca`);
-  assert(await visible(a.getByText('6% de R$ 0,00 a R$ 10.000,00')), 'dono da loja A vê a própria taxa');
+  assert(await visible(a.getByTestId('meu-plano')) && await visible(a.getByTestId('dias-teste')), 'dono da loja A vê o próprio plano e os dias de teste');
   await shot(a, 'cobranca');
-  await b.goto(`${BASE}/dashboard/cobranca`);
-  assert(await visible(b.getByText('5% dos produtos de cada pedido')), 'loja B continua com a taxa padrão');
+  await adm.goto(`${BASE}/admin/estabelecimentos?q=${slugA}`);
+  assert(await visible(adm.locator('tr', { hasText: `Lanchonete A ${run}` }).getByText(/Teste grátis até/)), 'admin vê a loja A em teste grátis');
   await adm.goto(`${BASE}/admin/estabelecimentos?q=${slugA}`);
   const row = adm.locator('tr', { hasText: `Lanchonete A ${run}` });
   await row.getByRole('button', { name: 'Suspender' }).click();
@@ -201,4 +190,12 @@ try {
 } finally {
   await browser.close();
   await sql.end();
+}
+
+/** CPF válido e diferente a cada execução (o teste grátis vale uma vez por CPF ou CNPJ). */
+function cpfE2e() {
+  const b = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  const dv = (n: number[]) => { const r = (n.reduce((s, x, i) => s + x * (n.length + 1 - i), 0) * 10) % 11; return r === 10 ? 0 : r; };
+  const d1 = dv(b);
+  return [...b, d1, dv([...b, d1])].join('');
 }

@@ -5,7 +5,7 @@ import { SEGMENTS } from '@/lib/validation';
 import { slugify } from '@/lib/slug';
 import { checkSlugAction, createStoreAction } from './actions';
 
-export function StoreForm({ host }: { host: string }) {
+export function StoreForm({ host, plan }: { host: string; plan?: string }) {
   const [state, action] = useActionState(createStoreAction, undefined);
   const [slug, setSlug] = useState(state?.values?.slug ?? '');
   const [edited, setEdited] = useState(false);
@@ -22,6 +22,7 @@ export function StoreForm({ host }: { host: string }) {
   return (
     <form action={action} className="space-y-4" noValidate>
       <FormMessage state={state} />
+      {plan && <input type="hidden" name="plano" value={plan} />}
       <Field label="Nome fantasia" name="name" required state={state}
         onChange={e => { if (!edited) setSlug(slugify(e.target.value)); }} />
       <div>

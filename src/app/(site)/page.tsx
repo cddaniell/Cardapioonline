@@ -82,7 +82,7 @@ export default async function Home() {
             </h1>
             <p className="mt-6 text-lg text-pretty text-stone-600 dark:text-stone-400">{brand.nome} é feito para lanchonetes, pizzarias e restaurantes: simples para a loja e fácil para qualquer cliente, até para quem não tem costume com tecnologia.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
-              <ButtonLink href="/cadastro" size="lg" className="rounded-full px-7 shadow-lg shadow-brand-600/25">Criar minha loja</ButtonLink>
+              <ButtonLink href="/cadastro" size="lg" className="rounded-full px-7 shadow-lg shadow-brand-600/25">14 dias grátis</ButtonLink>
               {demo ? <ButtonLink href={`/loja/${demo}`} size="lg" variant="secondary" className="rounded-full px-7">Ver um cardápio de exemplo</ButtonLink>
                 : <ButtonLink href="/funcionalidades" size="lg" variant="secondary" className="rounded-full px-7">O que já funciona</ButtonLink>}
             </div>
@@ -198,7 +198,7 @@ export default async function Home() {
           <div className="relative">
             <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Pronto para receber pedidos pelo seu link?</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/80">Crie a conta, cadastre o estabelecimento e compartilhe o cardápio.</p>
-            <div className="mt-8 flex justify-center"><ButtonLink href="/cadastro" size="lg" variant="secondary" className="rounded-full px-8">Criar minha conta</ButtonLink></div>
+            <div className="mt-8 flex justify-center"><ButtonLink href="/cadastro" size="lg" variant="secondary" className="rounded-full px-8">Começar 14 dias grátis</ButtonLink></div>
             {(brand.emailSuporte || brand.whatsappSuporte) && (
               <p className="mt-8 text-sm text-white/70">Suporte: {brand.emailSuporte && <a href={`mailto:${brand.emailSuporte}`} className="underline">{brand.emailSuporte}</a>}
                 {brand.emailSuporte && brand.whatsappSuporte && ' · '}

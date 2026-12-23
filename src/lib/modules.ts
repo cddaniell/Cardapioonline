@@ -33,5 +33,5 @@ export const MODULES: ModuleDef[] = [
   { key: 'integracoes', label: 'Integrações', href: '/dashboard/integracoes', icon: 'Plug', permission: 'integracoes.gerenciar', phase: 6 },
   { key: 'configuracoes', label: 'Configurações da loja', href: '/dashboard/configuracoes', icon: 'Settings', permission: 'loja.configurar', phase: 1 },
   { key: 'privacidade', label: 'Privacidade (LGPD)', href: '/dashboard/privacidade', icon: 'ShieldCheck', permission: 'loja.configurar', phase: 1 },
-  { key: 'cobranca', label: 'Taxas e cobrança', href: '/dashboard/cobranca', icon: 'Percent', permission: 'assinatura.gerenciar', phase: 1 },
+  { key: 'cobranca', label: 'Plano e cobrança', href: '/dashboard/cobranca', icon: 'Percent', permission: 'assinatura.gerenciar', phase: 1 },
 ];

@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { withPlatform } from '../db';
 import { findSession, SESSION_DAYS, type SessionUser } from './service';
 import { listMemberships, loadSupportAccess, loadTenantAccess, type TenantAccess } from '../authz/access';
+import { needsTermsAcceptance } from '../legal/terms';
 
 const isProd = process.env.NODE_ENV === 'production';
 /** Prefixo __Host- exige HTTPS, path=/ e nenhum domínio: o cookie não vaza para subdomínios. */
@@ -38,6 +39,17 @@ export async function requireUser(): Promise<SessionUser> {
   return user;
 }
 
+/**
+ * Usuário logado que já aceitou a versão atual dos termos. Quem não aceitou (funcionário no
+ * primeiro acesso, ou termos novos) vai para /aceitar-termos antes de usar o painel.
+ * O superadministrador em modo suporte não é barrado (age como plataforma, não como a loja).
+ */
+export async function requireAcceptedUser(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (!user.support && needsTermsAcceptance(user.termsVersion)) redirect('/aceitar-termos');
+  return user;
+}
+
 export interface TenantContext { user: SessionUser; access: TenantAccess; memberships: Awaited<ReturnType<typeof listMemberships>> }
 
 /**
@@ -45,7 +57,7 @@ export interface TenantContext { user: SessionUser; access: TenantAccess; member
  * Nunca aceita tenant_id vindo do navegador.
  */
 export const requireTenant = cache(async (): Promise<TenantContext> => {
-  const user = await requireUser();
+  const user = await requireAcceptedUser();
   const result = await withPlatform(async tx => {
     // Modo suporte: só superadmin com MFA nesta sessão e dentro do prazo.
     if (user.support && user.platformRole === 'superadmin' && user.mfaVerified) {

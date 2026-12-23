@@ -12,7 +12,11 @@ A interface usa **Server Actions** (POST automático do Next.js com verificaçã
 | `setPublishedAction` | idem | `loja.publicar`, e-mail confirmado, assinatura não restrita |
 | `verifyMfaAction` | `src/app/admin/mfa/actions.ts` | papel de plataforma, rate limit |
 | `setTenantStatusAction` | `src/app/admin/(painel)/actions.ts` | superadmin + MFA |
-| `saveProfileAction`, `profileStateFormAction` | `src/app/admin/(painel)/comissoes/actions.ts` | superadmin + MFA |
+| `subscribeAction` | `src/app/assinar/actions.ts` | proprietário (`assinatura.gerenciar`), 10 por hora |
+| `cancelSubscriptionAction` | `src/app/dashboard/cobranca/actions.ts` | proprietário, confirmação CANCELAR |
+| `acceptTermsAction` | `src/app/aceitar-termos/actions.ts` | logado, 10 por hora |
+| `courtesyAction` | `src/app/admin/(painel)/estabelecimentos/billing-actions.ts` | superadmin + MFA |
+| `saveCompanyAction` | `src/app/admin/(painel)/configuracoes/actions.ts` | superadmin + MFA |
 | `tenantBillingAction` (perfil de taxa e isenção do estabelecimento) | idem | superadmin + MFA |
 
 ## HTTP

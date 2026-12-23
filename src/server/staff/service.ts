@@ -2,7 +2,6 @@ import type { Tx } from '../db';
 import { AppError } from '../errors';
 import { audit } from '../audit';
 import { hashPassword } from '../auth/password';
-import { TERMS_VERSION } from '../auth/service';
 
 /**
  * Funcionários do estabelecimento. Roda com `withTenant` (o RLS limita os vínculos ao tenant da sessão).
@@ -48,8 +47,8 @@ export async function addStaff(tx: Tx, a: StaffActor, d: { name: string; email: 
   if (!u) {
     existing = false;
     [u] = await tx<{ id: string }[]>`
-      INSERT INTO users (full_name, email, phone, whatsapp, password_hash, terms_accepted_at, terms_version)
-      VALUES (${d.name}, ${d.email}, ${d.whatsapp}, ${d.whatsapp}, ${await hashPassword(d.password)}, now(), ${TERMS_VERSION}) RETURNING id`;
+      INSERT INTO users (full_name, email, phone, whatsapp, password_hash)
+      VALUES (${d.name}, ${d.email}, ${d.whatsapp}, ${d.whatsapp}, ${await hashPassword(d.password)}) RETURNING id`;
   }
   const [m] = await tx`SELECT id, status FROM tenant_memberships WHERE tenant_id = ${a.tenantId} AND user_id = ${u.id} FOR UPDATE`;
   if (m && m.status === 'ativo') throw new AppError('conflito', 'Esta pessoa já faz parte da equipe.');

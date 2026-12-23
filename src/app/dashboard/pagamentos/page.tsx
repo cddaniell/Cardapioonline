@@ -29,7 +29,7 @@ export default async function PaymentsPage() {
       <PageHeader title="Pix online" description="O cliente paga pelo celular na hora do pedido e o dinheiro cai direto na conta Asaas da sua loja." />
       <Card className="mb-6 space-y-2 text-sm">
         <p><strong>Como funciona:</strong> o pedido só aparece no seu painel (e toca o alarme) depois que o Pix é pago. Se o cliente não pagar em 30 minutos, o pedido é cancelado sozinho.</p>
-        <p>A taxa da plataforma desse pedido já é separada no próprio Pix e abatida da sua fatura do mês, para não ser cobrada duas vezes.</p>
+        <p>O valor inteiro do pedido fica com a sua loja: a plataforma não cobra taxa por pedido, só a mensalidade do plano.</p>
         <p>Se você cancelar um pedido pago, o Asaas devolve o dinheiro ao cliente.</p>
       </Card>
       {!ready ? (

@@ -47,15 +47,16 @@ export async function tenantDetail(tx: Tx, tenantId: string) {
     SELECT t.id, t.name, t.legal_name, t.document, t.status, t.suspended_reason, t.created_at,
            u.full_name AS owner_name, u.email AS owner_email, u.phone AS owner_phone, u.whatsapp AS owner_whatsapp, u.email_verified_at,
            (SELECT max(created_at) FROM sessions WHERE user_id = u.id) AS owner_last_login,
-           s.status AS sub_status, s.commission_profile_id AS profile_id, cp.name AS profile_name
+           s.status AS sub_status, s.plan_code, s.subscribed_at, s.trial_ends_at, s.billing_name, s.billing_document
     FROM tenants t JOIN users u ON u.id = t.created_by
     LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.status <> 'cancelada'
-    LEFT JOIN commission_profiles cp ON cp.id = s.commission_profile_id
     WHERE t.id = ${tenantId} AND t.deleted_at IS NULL`;
   if (!t) return null;
-  const members = await tx<{ full_name: string; email: string; role: string; status: string; last_login: Date | null }[]>`
-    SELECT u.full_name, u.email, r.name AS role, m.status, (SELECT max(created_at) FROM sessions WHERE user_id = u.id) AS last_login
+  const members = await tx<{ full_name: string; email: string; role: string; status: string; last_login: Date | null; terms_version: string | null; terms_at: Date | null; terms_ip: string | null }[]>`
+    SELECT u.full_name, u.email, r.name AS role, m.status, (SELECT max(created_at) FROM sessions WHERE user_id = u.id) AS last_login,
+           ta.version AS terms_version, ta.accepted_at AS terms_at, host(ta.ip) AS terms_ip
     FROM tenant_memberships m JOIN users u ON u.id = m.user_id JOIN roles r ON r.id = m.role_id
+    LEFT JOIN LATERAL (SELECT version, accepted_at, ip FROM term_acceptances WHERE user_id = u.id ORDER BY accepted_at DESC LIMIT 1) ta ON true
     WHERE m.tenant_id = ${tenantId} ORDER BY m.created_at`;
   const stores = await tx`
     SELECT st.*,
@@ -69,10 +70,7 @@ export async function tenantDetail(tx: Tx, tenantId: string) {
       (SELECT max(o.created_at) FROM orders o WHERE o.store_id = st.id AND o.is_test = false) AS ultimo_pedido,
       (SELECT json_build_object('ambiente', a.environment, 'ligado', a.enabled) FROM store_payment_accounts a WHERE a.store_id = st.id) AS pix
     FROM stores st WHERE st.tenant_id = ${tenantId} AND st.deleted_at IS NULL ORDER BY st.created_at`;
-  const invoices = await tx<{ month: string; total_cents: string; status: string; due_date: string }[]>`
-    SELECT to_char(month, 'YYYY-MM') AS month, total_cents, status, to_char(due_date, 'YYYY-MM-DD') AS due_date
-    FROM platform_invoices WHERE tenant_id = ${tenantId} ORDER BY month DESC LIMIT 12`;
-  return { tenant: t, members, stores, invoices };
+  return { tenant: t, members, stores };
 }
 
 export function storeMenu(tx: Tx, storeId: string) {
@@ -133,16 +131,14 @@ export async function auditDataView(tx: Tx, a: { userId: string; ip?: string | n
 // Financeiro da plataforma ---------------------------------------------------------------------
 
 export function revenueByMonth(tx: Tx, months = 12) {
-  return tx<{ month: string; pedidos: number; vendas: string; taxas: string; retido: string; faturado: string; recebido: string; em_aberto: string }[]>`
+  return tx<{ month: string; lojas: number; pedidos: number; faturado: string; recebido: string; em_aberto: string }[]>`
     WITH m AS (
       SELECT generate_series(date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') - (${months - 1} || ' months')::interval,
                              date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo'), interval '1 month')::date AS month
     )
     SELECT to_char(m.month, 'YYYY-MM') AS month,
-      (SELECT count(*)::int FROM order_platform_fees f WHERE f.month = m.month) AS pedidos,
-      (SELECT coalesce(sum(f.order_total_cents), 0)::bigint FROM order_platform_fees f WHERE f.month = m.month) AS vendas,
-      (SELECT coalesce(sum(f.fee_cents), 0)::bigint FROM order_platform_fees f WHERE f.month = m.month) AS taxas,
-      (SELECT coalesce(sum(f.retained_cents), 0)::bigint FROM order_platform_fees f WHERE f.month = m.month) AS retido,
+      (SELECT count(*)::int FROM platform_invoices i WHERE i.month = m.month) AS lojas,
+      (SELECT coalesce(sum(i.orders_count), 0)::int FROM platform_invoices i WHERE i.month = m.month) AS pedidos,
       (SELECT coalesce(sum(i.total_cents), 0)::bigint FROM platform_invoices i WHERE i.month = m.month) AS faturado,
       (SELECT coalesce(sum(i.total_cents) FILTER (WHERE i.status = 'paga'), 0)::bigint FROM platform_invoices i WHERE i.month = m.month) AS recebido,
       (SELECT coalesce(sum(i.total_cents) FILTER (WHERE i.status = 'a_pagar'), 0)::bigint FROM platform_invoices i WHERE i.month = m.month) AS em_aberto

@@ -22,11 +22,12 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
   );
 }
 
-export function SignupForm() {
+export function SignupForm({ plan }: { plan?: string }) {
   const [state, action] = useActionState(signupAction, undefined);
   return (
     <form action={action} className="space-y-4" noValidate>
       <FormMessage state={state} />
+      {plan && <input type="hidden" name="plano" value={plan} />}
       <Field label="Nome completo" name="fullName" autoComplete="name" required state={state} />
       <Field label="E-mail" name="email" type="email" autoComplete="email" required state={state} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -36,8 +37,8 @@ export function SignupForm() {
       <Field label="Senha" name="password" type="password" autoComplete="new-password" required state={state} hint="Mínimo de 10 caracteres, com letras e números." />
       <Field label="Confirme a senha" name="passwordConfirm" type="password" autoComplete="new-password" required state={state} />
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="acceptTerms" className="mt-0.5 size-4 accent-brand-600" />
-        <span>Li e aceito os <Link href="/termos" target="_blank" className="underline">termos de uso</Link> e a <Link href="/privacidade" target="_blank" className="underline">política de privacidade</Link>.</span>
+        <input type="checkbox" name="acceptTerms" required className="mt-0.5 size-4 shrink-0 accent-brand-600" />
+        <span>Tenho 18 anos ou mais, li e aceito os <Link href="/termos" target="_blank" className="underline">termos de uso</Link> e a <Link href="/privacidade" target="_blank" className="underline">política de privacidade</Link>. A conta só é criada com este aceite.</span>
       </label>
       {state?.fields?.acceptTerms && <p className="text-sm text-red-600">{state.fields.acceptTerms}</p>}
       <SubmitButton className="w-full" pendingText="Criando conta…">Criar conta</SubmitButton>

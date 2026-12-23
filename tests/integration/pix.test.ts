@@ -4,15 +4,12 @@ import { withPlatform, withTenant } from '@/server/db';
 import * as menu from '@/server/menu/service';
 import * as ops from '@/server/stores/settings';
 import * as admin from '@/server/orders/admin';
-import * as fees from '@/server/billing/fees';
 import * as pix from '@/server/payments/pix';
-import { saveProfile, setTenantBilling } from '@/server/billing/service';
 import { placeOrder } from '@/server/orders/checkout';
 import { loadStorefront } from '@/server/storefront/service';
 import { checkoutSchema } from '@/lib/order-validation';
 import { fulfillmentSchema } from '@/lib/store-validation';
 import { productSchema } from '@/lib/menu-validation';
-import { invoiceTotals, monthOf } from '@/lib/billing';
 import { newOwnerWithStore } from '../support/factory';
 import { FakeAsaas } from '../support/fake-asaas';
 
@@ -31,7 +28,7 @@ afterAll(async () => {
   await fake.stop();
 });
 
-/** Loja com Combo R$ 40,00, entrega R$ 5,00, taxa de 5% dos produtos e conta Asaas conectada. */
+/** Loja com Combo R$ 40,00, entrega R$ 5,00 e conta Asaas conectada (sem taxa por pedido). */
 async function shop(label: string, opts: { connect?: boolean } = {}) {
   const s = await newOwnerWithStore(label);
   const who = { tenantId: s.tenantId, userId: s.userId };
@@ -44,9 +41,6 @@ async function shop(label: string, opts: { connect?: boolean } = {}) {
     await tx`UPDATE stores SET is_published = true WHERE id = ${s.storeId}`;
     return { areaId: area.id as string, product };
   });
-  const adminId = s.userId;
-  const profileId = await withPlatform(tx => saveProfile(tx, adminId, { name: `Pix ${randomUUID().slice(0, 8)}`, description: '', mode: 'fixo', base: 'subtotal', rateBps: 500, tiers: [], minFeeCents: null, maxFeeCents: null, monthlyCapCents: null }));
-  await withPlatform(tx => setTenantBilling(tx, adminId, s.tenantId, profileId, 'ativa'));
   const key = `$chave_${label}_${randomUUID().slice(0, 6)}`;
   const wallet = fake.addAccount(key);
   if (opts.connect !== false) {
@@ -99,15 +93,16 @@ describe('Pix online (Asaas)', () => {
     await expect(pix.connectAccount(other.who, other.storeId, { apiKey: '$chave_plataforma', email: 'a@b.test' }, 'https://exemplo.test')).rejects.toThrow('conta da plataforma');
   });
 
-  it('pedido fica aguardando, não toca; pago (conferido na API) vira Recebido e toca; split com a taxa de 5%', async () => {
+  it('pedido fica aguardando, não toca; pago (conferido na API) vira Recebido e toca; valor inteiro fica com a loja', async () => {
     const s = await shop('pix-paga');
     const r = await pixOrder(s);
     let p = await payOf(r.orderId);
-    expect(p).toMatchObject({ status: 'pendente', order_status: 'aguardando_pagamento', amount_cents: 4500, split_fee_cents: 200 });
+    expect(p).toMatchObject({ status: 'pendente', order_status: 'aguardando_pagamento', amount_cents: 4500, split_fee_cents: 0 });
     expect(p.pix_payload).toBe(`00020126580014br.gov.bcb.pix-teste-${p.external_id}`);
     expect(p.pix_image).toMatch(/^iVBORw0KGgo/);
     const remote = fake.payments.get(p.external_id)!;
-    expect(remote).toMatchObject({ value: 45, externalReference: r.orderId, billingType: 'PIX', split: [{ walletId: platformWallet, fixedValue: 2 }] });
+    expect(remote).toMatchObject({ value: 45, externalReference: r.orderId, billingType: 'PIX' });
+    expect(remote.split ?? []).toEqual([]);
     expect(fake.customers.at(-1)!.cpfCnpj).toBe('52998224725');
     // CPF não fica no banco
     const [o] = await withPlatform(tx => tx`SELECT row_to_json(o)::text AS j FROM orders o WHERE id = ${r.orderId}`);
@@ -129,15 +124,9 @@ describe('Pix online (Asaas)', () => {
     expect(p).toMatchObject({ status: 'pago', order_status: 'novo' });
     expect(await withTenant(s.tenantId, tx => admin.pulse(tx, s.storeId, new Date()))).toMatchObject({ novos: 1, chegadas: 1, ultimo: r.number });
 
-    // concluído: taxa de R$ 2,00 já retida, a fatura não cobra de novo
+    // concluído: nenhuma taxa por pedido é gravada (a plataforma cobra só a mensalidade)
     await conclude(s, r.orderId);
-    const [fee] = await withPlatform(tx => tx`SELECT fee_cents, retained_cents FROM order_platform_fees WHERE order_id = ${r.orderId}`);
-    expect({ fee: Number(fee.fee_cents), retained: fee.retained_cents }).toEqual({ fee: 200, retained: 200 });
-    const lines = await withTenant(s.tenantId, tx => fees.monthFees(tx, s.tenantId, monthOf(new Date(), 'America/Sao_Paulo')));
-    expect(fees.summarize(lines)).toMatchObject({ feesCents: 200, retainedCents: 200 });
-
-    // na fatura (mesma conta usada no fechamento do mês): taxa R$ 2,00 − retido R$ 2,00 = nada a pagar
-    expect(invoiceTotals(lines, 0, 0)).toEqual({ feesCents: 200, creditsCents: 200, totalCents: 0, carryOutCents: 0 });
+    expect(await withPlatform(tx => tx`SELECT 1 FROM order_platform_fees WHERE order_id = ${r.orderId}`)).toHaveLength(0);
   });
 
   it('webhook: loja desconhecida, token errado e corpo inválido são recusados', async () => {

@@ -33,7 +33,7 @@ const sale = (s: Shop, o: Partial<{ qty: number; expected: number; kitchen: bool
 const item = (productId: string, quantity = 1) => ({ productId, options: [], quantity, notes: '' });
 
 describe('PDV (balcão)', () => {
-  it('registra a venda concluída, sem taxa da plataforma, e entra nas vendas do dia', async () => {
+  it('registra a venda concluída, fora do limite do plano, e entra nas vendas do dia', async () => {
     const s = await shop('pdv');
     const r = await withTenant(s.tenantId, tx => pos.createCounterSale(tx, s.storeId, s.who, sale(s, { qty: 2, received: '60,00' })));
     expect(r).toMatchObject({ number: 1, created: true, totalCents: 5600 });

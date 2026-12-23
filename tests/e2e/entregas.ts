@@ -36,6 +36,11 @@ async function signupWithStore(browser: Browser, label: string) {
   await page.getByLabel('Segmento').selectOption('Lanchonete');
   await page.getByLabel('WhatsApp de atendimento').fill('11977776666');
   await page.getByRole('button', { name: 'Criar estabelecimento' }).click();
+  // etapa 3: escolher o plano e começar os 14 dias grátis
+  await page.waitForURL('**/assinar**');
+  await page.getByLabel('CPF ou CNPJ').fill(cpfE2e());
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Começar 14 dias grátis' }).click();
   await page.waitForURL('**/dashboard?boas-vindas=1');
   const [s] = await platform(tx => tx`SELECT id, slug, tenant_id FROM stores WHERE name = ${`Lanchonete ${label} ${run}`}`);
   return { page, store: s as { id: string; slug: string; tenant_id: string } };
@@ -135,4 +140,12 @@ try {
 } finally {
   await browser.close();
   await sql.end();
+}
+
+/** CPF válido e diferente a cada execução (o teste grátis vale uma vez por CPF ou CNPJ). */
+function cpfE2e() {
+  const b = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  const dv = (n: number[]) => { const r = (n.reduce((s, x, i) => s + x * (n.length + 1 - i), 0) * 10) % 11; return r === 10 ? 0 : r; };
+  const d1 = dv(b);
+  return [...b, d1, dv([...b, d1])].join('');
 }
