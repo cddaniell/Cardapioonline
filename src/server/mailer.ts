@@ -46,7 +46,7 @@ export function gmailConfigured(env: Env = process.env): boolean {
 
 /** Remetente do Gmail: o nome pode mudar (MAIL_FROM_NAME), o endereço é sempre a conta. */
 export function gmailFrom(env: Env = process.env): string {
-  const name = (env.MAIL_FROM_NAME ?? 'Cardápio Online').replace(/["<>\r\n]/g, '').trim() || 'Cardápio Online';
+  const name = (env.MAIL_FROM_NAME ?? 'NextMenu').replace(/["<>\r\n]/g, '').trim() || 'NextMenu';
   return `"${name}" <${env.GMAIL_USER?.trim()}>`;
 }
 

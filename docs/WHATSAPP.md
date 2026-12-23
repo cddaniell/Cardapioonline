@@ -12,7 +12,7 @@ O robô usa a **API oficial do WhatsApp (Meta)**. Cada loja usa o próprio núme
 3. Copie a **Identificação do número de telefone** (Phone number ID).
 4. Token permanente: **Configurações do negócio → Usuários → Usuários do sistema → Adicionar** (função Admin) → *Atribuir ativos* (o app, com controle total) → *Gerar token* com as permissões `whatsapp_business_messaging` e `whatsapp_business_management`, validade **Nunca**.
 5. Chave secreta: no app, **Configurações do app → Básico → Chave secreta do app → Mostrar**.
-6. No painel do Cardápio Online: **Robô do WhatsApp** → cole os três dados → *Conectar WhatsApp*.
+6. No painel da NextMenu: **Robô do WhatsApp** → cole os três dados → *Conectar WhatsApp*.
 7. O painel mostra a **URL de callback** e o **Verificar token**. Na Meta: **WhatsApp → Configuração → Webhook → Editar**, cole os dois e salve. Em *Campos do webhook*, assine **messages**.
 8. Pronto: o painel mostra "Aviso confirmado pela Meta". Mande "oi" para o número da loja de outro celular para testar.
 9. Para atender clientes de verdade, a Meta pede que o app esteja **publicado** (modo ativo) e que um meio de pagamento esteja cadastrado na conta do WhatsApp Business (só é cobrado o que for usado; responder quem mandou mensagem é grátis).

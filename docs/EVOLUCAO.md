@@ -1,4 +1,4 @@
-# Evolução do Cardápio Online
+# Evolução do NextMenu (antigo Cardápio Online)
 
 Base da leitura: `main` em `5089251`. A disponibilidade abaixo se refere ao código e às dependências conhecidas. Produção exige verificação por loja.
 

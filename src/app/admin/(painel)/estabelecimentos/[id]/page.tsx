@@ -103,7 +103,7 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
             {t.legal_name && <p>Razão social: {t.legal_name}</p>}
             {t.document && <p>CPF/CNPJ: {t.document}</p>}
             {t.suspended_reason && <p className="text-red-700">Motivo da suspensão: {t.suspended_reason}</p>}
-            {ownerWa && <a href={whatsappLink(ownerWa, `Olá, ${t.owner_name}! Aqui é do suporte do Cardápio Online.`)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex h-10 items-center gap-2 rounded-lg px-3 font-medium ring-1 ring-stone-300 dark:ring-stone-700"><MessageCircle className="size-4" aria-hidden />Chamar no WhatsApp</a>}
+            {ownerWa && <a href={whatsappLink(ownerWa, `Olá, ${t.owner_name}! Aqui é do suporte da NextMenu.`)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex h-10 items-center gap-2 rounded-lg px-3 font-medium ring-1 ring-stone-300 dark:ring-stone-700"><MessageCircle className="size-4" aria-hidden />Chamar no WhatsApp</a>}
           </Card>
           {stores.map(s => (
             <Card key={s.id} className="space-y-1 text-sm" data-testid={`ficha-loja-${s.slug}`}>

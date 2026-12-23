@@ -33,7 +33,7 @@ describe('e-mail: quando enviar, quando logar e quando exigir confirmação', ()
   });
 
   it('remetente do Gmail é sempre a própria conta; o nome não injeta cabeçalho', () => {
-    expect(gmailFrom({ GMAIL_USER: ' loja@gmail.com ' })).toBe('"Cardápio Online" <loja@gmail.com>');
+    expect(gmailFrom({ GMAIL_USER: ' loja@gmail.com ' })).toBe('"NextMenu" <loja@gmail.com>');
     expect(gmailFrom({ GMAIL_USER: 'loja@gmail.com', MAIL_FROM_NAME: 'Next Cardápio' })).toBe('"Next Cardápio" <loja@gmail.com>');
     expect(gmailFrom({ GMAIL_USER: 'loja@gmail.com', MAIL_FROM_NAME: 'X"\r\nBcc: a@b.com <c>' })).toBe('"XBcc: a@b.com c" <loja@gmail.com>');
   });

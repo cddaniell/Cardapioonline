@@ -66,6 +66,17 @@ try {
   const landing = await anon.locator('main').innerText();
   assert(!/mensalidade|taxa|planos?\b|R\$ 0\b|79,99|149,99|349,99/i.test(landing), 'página inicial não mostra planos, mensalidade nem taxa');
   await shot(anon, 'landing');
+  // Marca NextMenu: título, logo, favicon, ícone do iPhone, manifesto e nenhum nome antigo.
+  assert((await anon.title()).startsWith('NextMenu'), 'título com a marca NextMenu');
+  assert(await visible(anon.getByTestId('logo-plataforma').first()), 'logo NextMenu no topo');
+  assert(await anon.locator('link[rel="apple-touch-icon"][href*="/brand/apple-touch-icon.png"]').count() === 1, 'ícone do iPhone');
+  assert(await anon.locator('link[rel="icon"][href*="/brand/favicon"]').count() >= 1, 'favicon da marca');
+  assert(!/Card[aá]pio Online/i.test(await anon.locator('body').innerText()), 'sem o nome antigo na página inicial');
+  for (const f of ['/brand/nextmenu-logo.svg', '/brand/nextmenu-symbol.svg', '/icons/icon-512.png', '/icons/maskable-512.png', '/brand/nextmenu-compartilhar.jpg']) {
+    assert((await anon.request.get(BASE + f)).ok(), `arquivo da marca ${f}`);
+  }
+  const manifest = await (await anon.request.get(`${BASE}/painel.webmanifest`)).json();
+  assert(manifest.name.startsWith('NextMenu') && manifest.theme_color === '#101010' && manifest.icons.some((i: { purpose: string }) => i.purpose === 'maskable'), 'manifesto do app NextMenu');
   await anon.goto(`${BASE}/precos`);
   assert(await visible(anon.getByText(/5% dos produtos/)), 'taxa padrão vem do banco (página Preços)');
 

@@ -1,4 +1,4 @@
-# Cardápio Online — plataforma SaaS
+# NextMenu — plataforma SaaS (O próximo nível do seu negócio.)
 
 Cardápio digital, pedidos pelo WhatsApp e gestão para estabelecimentos de alimentação, em arquitetura multi-tenant.
 
