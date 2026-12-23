@@ -24,7 +24,7 @@ const shapeOf = (z: { kind: 'raio' | 'poligono'; radiusKm: string; polygon: [num
 };
 
 /** Como cobrar a entrega: lista de bairros ou zona no mapa. */
-export function DeliveryModeForm({ mode }: { mode: 'bairros' | 'mapa' }) {
+export function DeliveryModeForm({ mode, requireLocation }: { mode: 'bairros' | 'mapa'; requireLocation: boolean }) {
   const [state, action] = useActionState(deliveryModeAction, undefined);
   const opt = 'flex min-h-14 cursor-pointer items-start gap-3 rounded-lg p-3 ring-1 ring-stone-300 has-[:checked]:bg-brand-50 has-[:checked]:ring-brand-500 dark:ring-stone-700 dark:has-[:checked]:bg-brand-700/20';
   return (
@@ -35,6 +35,11 @@ export function DeliveryModeForm({ mode }: { mode: 'bairros' | 'mapa' }) {
         <label className={opt}><input type="radio" name="mode" value="mapa" defaultChecked={mode === 'mapa'} className="mt-1 size-5 accent-brand-600" />
           <span><span className="font-medium">Por zona no mapa</span><span className="block text-sm text-stone-600 dark:text-stone-400">O cliente marca o endereço no mapa e a taxa sai da zona.</span></span></label>
       </div>
+      <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg p-3 ring-1 ring-stone-300 dark:ring-stone-700">
+        <input type="checkbox" name="requireLocation" defaultChecked={requireLocation} className="mt-1 size-5 accent-brand-600" data-testid="exigir-localizacao" />
+        <span><span className="font-medium">Exigir a localização do cliente (recomendado)</span>
+          <span className="block text-sm text-stone-600 dark:text-stone-400">O cliente toca em &quot;Usar minha localização&quot; ou marca no mapa. O entregador recebe o ponto exato, com rota no Google Maps e no Waze. Na cobrança por zona, já é sempre obrigatória.</span></span>
+      </label>
       <FormMessage state={state} />
       <SubmitButton size="sm" variant="secondary">Salvar jeito de cobrar</SubmitButton>
     </form>

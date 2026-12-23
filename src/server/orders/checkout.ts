@@ -66,6 +66,8 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   if (!payOk) throw new AppError('invalido', 'Esta forma de pagamento não é aceita pela loja.');
   if (d.pixOnline && !store.pixOnline) throw new AppError('conflito', 'O Pix online desta loja não está disponível agora. Escolha pagar na entrega ou retirada.');
 
+  if (d.fulfillment === 'entrega' && store.requireLocation && !d.location)
+    throw new AppError('invalido', 'Marque no mapa onde entregar (toque em "Usar minha localização"): a loja pede para ajudar o entregador.');
   // Entrega por zona no mapa: a zona sai do ponto marcado pelo cliente (o bairro enviado pelo navegador não vale).
   let areaId = d.areaId ?? null;
   if (d.fulfillment === 'entrega' && store.deliveryMode === 'mapa') {

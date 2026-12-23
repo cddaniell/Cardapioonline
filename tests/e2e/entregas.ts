@@ -64,6 +64,14 @@ try {
   ok(loc.lat === STORE_GPS.latitude && loc.lng === STORE_GPS.longitude, 'coordenada da loja gravada');
   await shot(a, 'localizacao-loja');
 
+  console.log('Loja exige a localização do cliente');
+  await a.goto(`${BASE}/dashboard/configuracoes/entrega`);
+  await a.getByTestId('exigir-localizacao').check();
+  await a.getByRole('button', { name: 'Salvar jeito de cobrar' }).click();
+  ok(await seen(a.getByText('A localização do cliente é obrigatória.')), 'localização obrigatória ligada');
+  const [rl] = await platform(tx => tx`SELECT require_location FROM stores WHERE id = ${store.id}`);
+  ok(rl.require_location === true, 'gravado na loja');
+
   // Publicação é coberta pelo fluxo principal; aqui só liga a vitrine.
   await platform(tx => tx`UPDATE stores SET is_published = true WHERE id = ${store.id}`);
 
@@ -84,9 +92,14 @@ try {
   await bairro.selectOption((await bairro.locator('option', { hasText: 'Centro' }).getAttribute('value'))!);
   await c.getByLabel('Rua').fill('Rua Augusta');
   await c.getByLabel('Número').fill('500');
+  ok(await seen(c.getByTestId('pedir-localizacao').getByText('(obrigatória)')), 'checkout pede a localização em destaque');
+  await c.getByText('Dinheiro', { exact: true }).click();
+  await c.getByRole('button', { name: /^Enviar pedido/ }).click();
+  ok(await seen(c.getByText(/Envie sua localização/)), 'sem localização o pedido não sai');
   ok(await seen(c.getByText('Toque no mapa para marcar o local.')), 'mapa aparece no endereço de entrega');
   await c.getByTestId('mapa-entrega-gps').click();
   ok(await seen(c.getByTestId('mapa-entrega-status').getByText('Local marcado')), 'GPS do cliente marca o local');
+  ok(await seen(c.getByTestId('localizacao-ok')), 'confirma a localização marcada');
   ok(await seen(c.getByTestId('total').getByText('R$ 36,00')), 'total: 25 + 6 + entrega 5 = 36,00');
   ok(await c.evaluate(() => document.documentElement.scrollWidth) <= 390, 'checkout com mapa cabe no celular');
   await shot(c, 'checkout-mapa');
@@ -104,6 +117,9 @@ try {
   ok(await seen(list.getByText(`Pedido #${o.number}`)), 'entrega aparece em andamento');
   ok(await seen(list.getByText('Rua Augusta, 500')), 'com o endereço');
   ok((await list.getByTestId('entrega-mapa').getAttribute('href'))!.includes(`${CLIENT_GPS.latitude},${CLIENT_GPS.longitude}`), 'botão abre o ponto marcado no mapa');
+  ok((await list.getByTestId('entrega-waze').getAttribute('href'))!.includes(`ll=${CLIENT_GPS.latitude},${CLIENT_GPS.longitude}`), 'botão de rota no Waze');
+  const msg = decodeURIComponent((await list.getByTestId('entrega-motoboy').getAttribute('href'))!.split('text=')[1]);
+  ok(msg.includes(`Entrega do pedido #${o.number}`) && msg.includes('Rua Augusta, 500') && msg.includes('Cobrar *R$') && msg.includes('waze.com'), 'mensagem pronta para o entregador (endereço, rota, quanto cobrar)');
   ok(await seen(a.getByTestId('tabela-setores').getByText('Centro')), 'tabela de setores com a taxa');
   ok(await a.evaluate(() => document.documentElement.scrollWidth) <= 390, 'Entregas cabe no celular');
   await shot(a, 'modulo-entregas');

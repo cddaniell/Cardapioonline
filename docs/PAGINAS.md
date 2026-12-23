@@ -7,7 +7,7 @@
 | `/cadastro`, `/login`, `/recuperar-senha`, `/redefinir-senha/[token]`, `/verificar-email/[token]` | Autenticação | Público | Fase 1 |
 | `/onboarding` | Estabelecimento | Logado | Fase 1 (dados essenciais); completo na fase 2 |
 | `/dashboard` | Estabelecimento | `loja.visualizar` | Fase 1 |
-| `/dashboard/configuracoes` (dados, link do cardápio, logo, capa), `/horarios`, `/entrega` (bairros, zonas no mapa, jeito de cobrar) | Estabelecimento | `loja.configurar` (pausa: `pedidos.atualizar_status`) | Etapa 2 |
+| `/dashboard/configuracoes` (dados, link do cardápio, logo, capa), `/horarios`, `/entrega` (bairros, zonas no mapa, jeito de cobrar, exigir localização do cliente) | Estabelecimento | `loja.configurar` (pausa: `pedidos.atualizar_status`) | Etapa 2 |
 | `/dashboard/cobranca` (`?mes=AAAA-MM-01`) | Estabelecimento | `assinatura.gerenciar` | Fase 1 (taxa e exemplos); extrato e faturas na Etapa 5 |
 | `/dashboard/pdv`, `/cozinha`, `/compras`, `/funcionarios` | Estabelecimento | permissão + plano | Fase 3 |
 | `/dashboard/marketing` | Estabelecimento | por permissão | Fase 5 |
@@ -44,7 +44,7 @@
 | `/dashboard/whatsapp` (WhatsApp com IA: passo a passo em 6 etapas, Testar conexão, personalidade da IA) | Estabelecimento | ver conversas e devolver ao robô: `clientes.visualizar`; conectar, testar conexão, ligar/desligar, personalidade da IA e boas-vindas: `integracoes.gerenciar`; recurso do plano `whatsapp_api` | Robô do WhatsApp |
 | `/api/whatsapp/[hookId]` | Meta (WhatsApp Cloud API) | GET: token de verificação da loja; POST: assinatura `X-Hub-Signature-256` | Robô do WhatsApp |
 | `/dashboard/pagamentos` (Pix online) | Estabelecimento | `integracoes.gerenciar` | Etapa 6 |
-| `/dashboard/entregas` (entregas em andamento, mapa, setores) | Estabelecimento | `entregas.gerenciar` (avançar pedido: `pedidos.atualizar_status`) | Entregas e mapa |
+| `/dashboard/entregas` (entregas em andamento, rota no Google Maps e Waze, mandar para o entregador pelo WhatsApp, setores) | Estabelecimento | `entregas.gerenciar` (avançar pedido: `pedidos.atualizar_status`) | Entregas e mapa |
 | `/dashboard/cardapio/combo/novo`, `/dashboard/cardapio/combo/[id]` (montar combo) | Estabelecimento | `cardapio.editar`; preços: `precos.alterar` | Combos |
 | `/dashboard/pdv` (venda no balcão) | Estabelecimento | `pedidos.criar` + plano com PDV | PDV e mesas |
 | `/dashboard/mesas`, `/dashboard/mesas/[id]` (comanda) | Estabelecimento | `mesas.operar`; ligar/desligar e configurar mesas: `loja.configurar` | PDV e mesas |

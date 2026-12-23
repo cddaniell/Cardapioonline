@@ -134,9 +134,14 @@ export async function deliveryModeAction(_: ActionState, form: FormData): Promis
   return runAction(form, async () => {
     const who = await ctx();
     const mode = z.enum(['bairros', 'mapa']).parse(form.get('mode'));
-    await inStore(who, (tx, storeId) => ops.setDeliveryMode(tx, storeId, who, mode));
+    const required = form.get('requireLocation') === 'on';
+    await inStore(who, async (tx, storeId) => {
+      await ops.setDeliveryMode(tx, storeId, who, mode);
+      await ops.setRequireLocation(tx, storeId, who, required);
+    });
     done();
-    return { ok: true, message: mode === 'mapa' ? 'Pronto: a taxa agora sai da zona no mapa.' : 'Pronto: o cliente volta a escolher o bairro na lista.' };
+    const where = mode === 'mapa' ? 'Pronto: a taxa agora sai da zona no mapa.' : 'Pronto: o cliente escolhe o bairro na lista.';
+    return { ok: true, message: `${where} ${mode === 'mapa' || required ? 'A localização do cliente é obrigatória.' : 'A localização do cliente é opcional.'}` };
   });
 }
 
