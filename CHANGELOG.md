@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.38.0] — 2026-12-23 — Entregas: localização do cliente e ferramentas do entregador
+
+### Novo
+- **Exigir a localização do cliente** (Configurações → Entrega): o cliente toca em "Usar minha localização" ou marca no mapa antes de enviar o pedido. Na cobrança por zona no mapa já era obrigatória; agora a loja pode exigir também na cobrança por bairro. O servidor confere de novo.
+- No finalizar pedido, o pedido de localização aparece em destaque logo no começo do endereço, com confirmação "Localização marcada".
+- Tela **Entregas**: botão de rota no **Google Maps** e no **Waze** até o ponto marcado, e **Mandar para o entregador**, que abre o WhatsApp com tudo pronto (pedido, cliente, endereço, referência, rota e quanto cobrar com troco, ou "já pago no Pix"). Aviso quando o cliente não marcou o ponto.
+- Comanda impressa com **QR Code da rota**: o entregador aponta a câmera e o mapa abre.
+- Migration 0037 (`require_location` em `stores`).
+
 ## [0.37.0] — 2026-12-23 — WhatsApp com IA: passo a passo guiado
 
 ### Novo

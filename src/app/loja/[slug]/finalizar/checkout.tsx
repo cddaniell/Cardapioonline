@@ -69,6 +69,7 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
     e.preventDefault();
     setError(null); setFields({});
     if (byMap && f.fulfillment === 'entrega' && !location) { setError('Marque no mapa onde entregar: a taxa depende do local.'); return; }
+    if (store.requireLocation && f.fulfillment === 'entrega' && !location) { setError('Envie sua localização (toque em "Usar minha localização" ou marque no mapa). A loja pede para o entregador chegar certinho.'); return; }
     if (byMap && f.fulfillment === 'entrega' && !zone) { setError('Este endereço está fora da área de entrega da loja. Confira o ponto no mapa ou escolha retirar.'); return; }
     if (!totals.ok) { setError(totals.error); return; }
     if (coupon.trim() && !applied) { setError('Confira o cupom ou remova o código antes de enviar.'); return; }
@@ -184,6 +185,12 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
               {area && area.minOrderCents > 0 && (subtotal < area.minOrderCents
                 ? <p data-testid="falta-minimo" className="rounded-xl bg-amber-50 px-4 py-3 text-[15px] font-medium text-amber-950 ring-1 ring-amber-200">Faltam {formatCents(area.minOrderCents - subtotal)} para o pedido mínimo de {formatCents(area.minOrderCents)} em {area.name}. Adicione mais itens{store.pickup ? ' ou escolha retirar na loja' : ''}.</p>
                 : <p className="text-[15px] text-stone-600">Pedido mínimo para {area.name}: {formatCents(area.minOrderCents)}.</p>)}
+              {!byMap && <div className="rounded-xl bg-sky-50 p-3 ring-1 ring-sky-200" data-testid="pedir-localizacao">
+                <p className="font-medium">Envie sua localização {store.requireLocation ? <span className="font-normal text-stone-700">(obrigatória)</span> : <span className="font-normal text-stone-600">(ajuda muito o entregador)</span>}</p>
+                <p className="text-[15px] text-stone-700">Toque em &quot;Usar minha localização&quot; ou no mapa. O entregador recebe o ponto certinho e chega mais rápido.</p>
+                <div className="mt-2"><MapPicker value={location} onChange={setLocation} center={store.location} label="Mapa para marcar o local da entrega" testId="mapa-entrega" /></div>
+                {location && <p role="status" className="mt-2 font-medium text-emerald-800" data-testid="localizacao-ok">Localização marcada. Obrigado!</p>}
+              </div>}
               <label className="block font-medium">Rua<input className={input} value={f.street} onChange={e => set('street', e.target.value)} autoComplete="address-line1" maxLength={160} />{err('street')}</label>
               <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
                 <label className="block font-medium">Número<input className={input} value={f.streetNumber} onChange={e => set('streetNumber', e.target.value)} maxLength={20} />{err('streetNumber')}</label>
@@ -191,10 +198,6 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
               </div>
               <label className="block font-medium">Ponto de referência<input className={input} value={f.reference} onChange={e => set('reference', e.target.value)} placeholder="Ex.: portão azul, perto da padaria" maxLength={120} />
                 <span className="mt-1 block text-sm font-normal text-stone-500">Dica: uma referência ajuda o entregador a chegar mais rápido.</span></label>
-              {!byMap && <div>
-                <p className="font-medium">Sua localização no mapa <span className="font-normal text-stone-600">(opcional, ajuda o entregador)</span></p>
-                <div className="mt-2"><MapPicker value={location} onChange={setLocation} center={store.location} label="Mapa para marcar o local da entrega" testId="mapa-entrega" /></div>
-              </div>}
             </div>
           )}
         </section>

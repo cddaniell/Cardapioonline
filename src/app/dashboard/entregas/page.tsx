@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { MapPin, Phone } from 'lucide-react';
+import { Bike, MapPin, Navigation, Phone } from 'lucide-react';
 import { Badge, Card, EmptyState, PageHeader, Stat } from '@/components/ui/card';
 import { requireTenant } from '@/server/auth/next';
 import { can } from '@/server/authz/access';
@@ -9,7 +9,7 @@ import { storeForOrders, waitingLabel } from '@/server/orders/admin';
 import { deliveriesToday, listActiveDeliveries } from '@/server/deliveries/service';
 import { activeDeliveryAreas } from '@/server/stores/settings';
 import { formatCents } from '@/lib/money';
-import { mapsLink } from '@/lib/geo';
+import { courierText, routeLink, wazeLink } from '@/lib/courier';
 import { nextStatuses, ORDER_STATUS, PAYMENT_LABEL, statusTone } from '@/lib/order-status';
 import { formatPhone, whatsappLink } from '@/lib/text';
 import { StatusButton } from '../pedidos/ui';
@@ -48,7 +48,8 @@ export default async function DeliveriesPage() {
       {list.length === 0 ? <EmptyState title="Nenhuma entrega em andamento.">Quando chegar um pedido de entrega, ele aparece aqui.</EmptyState> : (
         <ul className="grid gap-3 md:grid-cols-2" data-testid="lista-entregas">
           {list.map(d => {
-            const map = d.location ? mapsLink(d.location.lat, d.location.lng) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.address, d.areaName, city].filter(Boolean).join(', '))}`;
+            const map = routeLink(d.location, [d.address, d.areaName, city]);
+            const toCourier = `https://wa.me/?text=${encodeURIComponent(courierText({ number: d.number, customerName: d.customerName, customerPhone: d.customerPhone, address: d.address, areaName: d.areaName, reference: d.reference, city, location: d.location, totalCents: d.totalCents, pixPaid: d.pixPaid, paymentLabel: PAYMENT_LABEL[d.paymentMethod], changeForCents: d.paymentMethod === 'dinheiro' ? d.changeForCents : null }))}`;
             const next = nextStatuses(d.status, 'entrega').filter(s => s !== 'cancelado');
             return (
               <li key={d.id}>
@@ -58,6 +59,7 @@ export default async function DeliveriesPage() {
                     <Badge tone={statusTone(d.status)}>{ORDER_STATUS[d.status]}</Badge>
                   </div>
                   <p className="font-medium">{d.customerName} <span className="text-sm font-normal text-stone-500">· {waitingLabel(d.createdAt, now)}</span></p>
+                  {!d.location && <p className="text-sm text-amber-800 dark:text-amber-300">O cliente não marcou o ponto no mapa. Ligue para confirmar se precisar.</p>}
                   <p>{d.address}<br /><span className="text-stone-600 dark:text-stone-400">{d.areaName}{d.reference ? ` · Ref.: ${d.reference}` : ''}</span></p>
                   <p className="text-sm">
                     {d.pixPaid ? <strong className="text-emerald-700">Já pago no Pix – não cobrar</strong>
@@ -65,7 +67,13 @@ export default async function DeliveriesPage() {
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <a href={map} target="_blank" rel="noopener noreferrer" data-testid="entrega-mapa" className="inline-flex h-11 items-center gap-2 rounded-lg px-3 font-medium ring-1 ring-stone-300 dark:ring-stone-700">
-                      <MapPin className="size-4" aria-hidden />{d.location ? 'Abrir no mapa (ponto marcado)' : 'Abrir endereço no mapa'}
+                      <MapPin className="size-4" aria-hidden />{d.location ? 'Rota no Google Maps' : 'Abrir endereço no mapa'}
+                    </a>
+                    {d.location && <a href={wazeLink(d.location.lat, d.location.lng)} target="_blank" rel="noopener noreferrer" data-testid="entrega-waze" className="inline-flex h-11 items-center gap-2 rounded-lg px-3 font-medium ring-1 ring-stone-300 dark:ring-stone-700">
+                      <Navigation className="size-4" aria-hidden />Waze
+                    </a>}
+                    <a href={toCourier} target="_blank" rel="noopener noreferrer" data-testid="entrega-motoboy" className="inline-flex h-11 items-center gap-2 rounded-lg bg-emerald-600 px-3 font-medium text-white hover:bg-emerald-700">
+                      <Bike className="size-4" aria-hidden />Mandar para o entregador
                     </a>
                     <a href={whatsappLink(d.customerPhone)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-lg px-3 font-medium ring-1 ring-stone-300 dark:ring-stone-700">
                       <Phone className="size-4" aria-hidden />{formatPhone(d.customerPhone)}

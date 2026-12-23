@@ -6,7 +6,7 @@ import { can } from '@/server/authz/access';
 import { withTenant } from '@/server/db';
 import { centsToInput } from '@/lib/money';
 import { currentStore } from '@/server/menu/service';
-import { deliveryMode, listAreas, listZones, loadStoreLocation, loadStoreOps } from '@/server/stores/settings';
+import { deliveryMode, listAreas, listZones, loadStoreLocation, loadStoreOps, requireLocation } from '@/server/stores/settings';
 import { DeliveryModeForm, ZonesEditor } from '../zones';
 import { SettingsTabs } from '../tabs';
 import { FulfillmentForm, StoreLocationForm } from '../ui';
@@ -16,9 +16,9 @@ export const metadata: Metadata = { title: 'Entrega e pagamento' };
 export default async function DeliveryPage() {
   const { access } = await requireTenant();
   if (!can(access, 'loja.configurar')) redirect('/dashboard');
-  const { ops, areas, location, zones, mode } = await withTenant(access.tenantId, async tx => {
+  const { ops, areas, location, zones, mode, reqLoc } = await withTenant(access.tenantId, async tx => {
     const id = (await currentStore(tx)).id;
-    return { ops: await loadStoreOps(tx, id), areas: await listAreas(tx, id), location: await loadStoreLocation(tx, id), zones: await listZones(tx, id), mode: await deliveryMode(tx, id) };
+    return { ops: await loadStoreOps(tx, id), areas: await listAreas(tx, id), location: await loadStoreLocation(tx, id), zones: await listZones(tx, id), mode: await deliveryMode(tx, id), reqLoc: await requireLocation(tx, id) };
   });
   return (
     <>
@@ -27,7 +27,7 @@ export default async function DeliveryPage() {
       <Card className="mb-6 space-y-3">
         <h2 className="text-lg font-semibold">Como cobrar a entrega</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">Agora: <strong>{mode === 'mapa' ? 'por zona no mapa' : 'por bairro'}</strong>. Monte as zonas logo abaixo antes de trocar para o mapa.</p>
-        <DeliveryModeForm mode={mode} />
+        <DeliveryModeForm mode={mode} requireLocation={reqLoc} />
       </Card>
       <Card>
         {mode === 'mapa' && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">A entrega está sendo cobrada por zona no mapa: a lista de bairros abaixo fica guardada, mas não aparece para o cliente.</p>}

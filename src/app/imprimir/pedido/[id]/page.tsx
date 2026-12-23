@@ -11,6 +11,8 @@ import { formatTime, localDate } from '@/lib/hours';
 import { PAYMENT_LABEL, ORDER_STATUS } from '@/lib/order-status';
 import { formatPhone } from '@/lib/text';
 import { PrintControls } from './print';
+import { qrSvg } from '@/server/qrcode';
+import { routeLink } from '@/lib/courier';
 
 export const metadata: Metadata = { title: 'Imprimir pedido', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -28,6 +30,8 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
   });
   if (!o) notFound();
   const tz = store.timezone;
+  // QR Code da rota para o entregador apontar a câmera (ponto marcado ou, sem ele, o endereço).
+  const routeQr = o.fulfillment === 'entrega' ? await qrSvg(routeLink(o.location, [o.street && `${o.street}, ${o.streetNumber ?? ''}`, o.areaName])) : null;
   const [y, m, d] = localDate(o.createdAt, tz).split('-');
   const change = o.paymentMethod === 'dinheiro' && o.changeForCents ? o.changeForCents - o.totalCents : null;
   const line = <hr className="my-2 border-0 border-t border-dashed border-black" />;
@@ -72,6 +76,12 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
             <p>{o.street}, {o.streetNumber}{o.complement ? ` – ${o.complement}` : ''}</p>
             <p>{o.areaName}</p>
             {o.reference && <p>Ref.: {o.reference}</p>}
+            {routeQr && (
+              <div className="mt-1 flex items-center gap-2" data-testid="qr-rota">
+                <div className="size-24 shrink-0 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: routeQr }} />
+                <p className="text-xs">ROTA: aponte a câmera do celular.{o.location ? ' Ponto marcado pelo cliente.' : ' Sem ponto no mapa: busca pelo endereço.'}</p>
+              </div>
+            )}
           </>
         )}
         {line}

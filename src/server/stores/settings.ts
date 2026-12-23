@@ -242,6 +242,17 @@ export async function archiveZone(tx: Tx, storeId: string, w: Who, id: string) {
 }
 
 /** Troca o jeito de cobrar a entrega: lista de bairros ou zonas no mapa. */
+/** Liga ou desliga a localização obrigatória do cliente nos pedidos de entrega. */
+export async function setRequireLocation(tx: Tx, storeId: string, w: Who, required: boolean) {
+  const r = await tx`UPDATE stores SET require_location = ${required} WHERE id = ${storeId} AND deleted_at IS NULL AND require_location <> ${required} RETURNING id`;
+  if (r.length) await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'loja.localizacao_obrigatoria', targetType: 'store', targetId: storeId, metadata: { obrigatoria: required }, ip: w.ip });
+}
+
+export async function requireLocation(tx: Tx, storeId: string): Promise<boolean> {
+  const [s] = await tx`SELECT require_location FROM stores WHERE id = ${storeId}`;
+  return !!s?.require_location;
+}
+
 export async function setDeliveryMode(tx: Tx, storeId: string, w: Who, mode: 'bairros' | 'mapa') {
   const [s] = await tx`SELECT accepts_delivery FROM stores WHERE id = ${storeId} AND deleted_at IS NULL FOR UPDATE`;
   if (!s) throw new AppError('nao_encontrado', 'Loja não encontrada.');
