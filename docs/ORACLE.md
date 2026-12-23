@@ -20,7 +20,7 @@ Uma máquina grátis da Oracle roda tudo junto, com Docker:
 - Para 5 lojas com muito movimento, sobra folga: o sistema usa poucas centenas de MB.
 - Não existe cota de acessos nem de horas.
 
-Ainda não foi feito teste de carga. Por isso não afirmo um número de pedidos por minuto.
+Teste de carga: ver [CAPACIDADE.md](CAPACIDADE.md) (feito no Firebase/Supabase; na Oracle os números devem ser parecidos ou melhores, por ter o banco na mesma máquina).
 
 ## O que você faz (cerca de 30 minutos, uma vez só)
 

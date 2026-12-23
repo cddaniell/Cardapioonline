@@ -12,7 +12,7 @@ import { AUDIO_MAX_BYTES, transcribe, transcriptionConfigured } from './transcri
 import { confirmMarketingChoice } from '../marketing/service';
 import { drainWhatsappStore, enqueueReplies } from './outbox';
 import { BUTTONS, HUMAN_MINUTES, decide, phonesFromWaId, type BotOrder, type Reply } from '@/lib/whatsapp-bot';
-import { AI_HISTORY, AI_PER_CONVERSATION_DAILY, VOICE_MARK, audioFallbackText, finalText, isAiTone, storeBrief, toTurns, type AiStore, type AiTone } from '@/lib/whatsapp-ai';
+import { AI_GROUP_WAIT_MS, AI_HISTORY, AI_PER_CONVERSATION_DAILY, VOICE_MARK, audioFallbackText, finalText, isAiTone, storeBrief, toTurns, type AiStore, type AiTone } from '@/lib/whatsapp-ai';
 import { aiConfigured, aiDailyLimit, askAi } from './ai';
 import { ORDER_STATUS, isFinal, type OrderStatus } from '@/lib/order-status';
 import { stateLabel } from '@/lib/hours';
@@ -261,12 +261,14 @@ export async function handleWebhook(
   await withPlatform(tx => tx`UPDATE whatsapp_accounts SET webhook_verified_at = coalesce(webhook_verified_at, now()) WHERE id = ${acc.id}`);
   const msgs = parseIncoming(body, acc.phone_number_id);
   let answered = 0;
-  for (const m of msgs) {
+  for (const [i, m] of msgs.entries()) {
     if (!acc.enabled || now.getTime() - m.at.getTime() > MAX_AGE_MS) continue;
+    // Mais mensagens do mesmo cliente neste aviso: a IA responde só a última, lendo todas.
+    const moreFromSameClient = msgs.slice(i + 1).some(x => x.from === m.from);
     const aiOn = acc.ai_enabled && aiConfigured();
     if (aiOn && (m.voice || m.text.trim())) await markReadTyping(acc.phone_number_id, decrypt(acc.access_token_enc), m.wamid);
     const ready = m.voice ? await listen(acc, m, now, aiOn) : m;
-    if (await answer(acc, ready, now)) answered++;
+    if (await answer(acc, ready, now, moreFromSameClient)) answered++;
   }
   if (answered) {
     const deliver = () => drainWhatsappStore(acc.tenant_id, acc.store_id);
@@ -300,7 +302,20 @@ async function listen(acc: Account, m: Incoming, now: Date, aiOn: boolean): Prom
   }
 }
 
-async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
+function aiGroupWait(env: Record<string, string | undefined> = process.env): number {
+  const n = Number(env.WHATSAPP_AI_GROUP_MS);
+  return Number.isInteger(n) && n >= 0 && n <= 10_000 ? n : AI_GROUP_WAIT_MS;
+}
+
+/** Chegou outra mensagem do cliente depois desta? Então quem responde é a mais nova (com a conversa toda). */
+async function newerFromClient(tenantId: string, conversationId: string, messageId: string) {
+  return withTenant(tenantId, async tx => (await tx`
+    SELECT 1 FROM whatsapp_messages n, whatsapp_messages m
+    WHERE m.id = ${messageId} AND n.conversation_id = ${conversationId} AND n.direction = 'recebida' AND n.id <> m.id AND n.created_at >= m.created_at
+    LIMIT 1`).length > 0);
+}
+
+async function answer(acc: Account, m: Incoming, now: Date, moreComing = false): Promise<boolean> {
   const plan = await withTenant(acc.tenant_id, async tx => {
     const [conv] = await tx`
       INSERT INTO whatsapp_conversations (tenant_id, store_id, wa_id, profile_name, last_in_at)
@@ -367,7 +382,7 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
           categories: store.categories.map(c => ({ name: c.name, products: c.products })),
           persona: { name: acc.ai_persona, tone: isAiTone(acc.ai_tone) ? acc.ai_tone : 'equilibrado' },
         };
-        return { convId: conv.id as string, fallback: d, ai: { brief: storeBrief(aiStore, lastOrder), turns: toTurns(rows), menuUrl, trackUrl: lastOrder?.trackUrl ?? null } };
+        return { convId: conv.id as string, messageId: ins[0].id as string, fallback: d, ai: { brief: storeBrief(aiStore, lastOrder), turns: toTurns(rows), menuUrl, trackUrl: lastOrder?.trackUrl ?? null } };
       }
     }
     await applyDecision(tx, conv.id, d, now);
@@ -375,6 +390,13 @@ async function answer(acc: Account, m: Incoming, now: Date): Promise<boolean> {
     return d.replies.length ? { convId: conv.id as string, fallback: d, ai: null } : null;
   });
   if (!plan) return false;
+  if (plan.ai && 'messageId' in plan) {
+    // Junta mensagens seguidas: espera um pouco e, se o cliente mandou outra, a resposta sai na mais nova.
+    if (moreComing) return false;
+    const wait = aiGroupWait();
+    if (wait) await new Promise(r => setTimeout(r, wait));
+    if (await newerFromClient(acc.tenant_id, plan.convId, plan.messageId)) return false;
+  }
   if (plan.ai) {
     const got = await askAi(plan.ai.brief, plan.ai.turns).catch(async err => { await recordError(err, { source: 'tarefa', route: '/whatsapp/ia' }); return null; });
     if (got) {

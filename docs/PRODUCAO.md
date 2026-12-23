@@ -123,7 +123,12 @@ O Pix online fica **desligado** até você fazer isto. Nenhuma chave vai no chat
 
 Observação: a devolução de um Pix com split devolve também a parte da plataforma — confirme isso no sandbox antes de ligar em produção.
 
-## 6. Checklist antes da primeira loja real
+## 6. IP real do visitante (limite de tentativas)
+O site limita tentativas de login, cadastro e pedidos por IP. O cabeçalho `X-Forwarded-For` traz primeiro o que o próprio visitante mandou (pode ser inventado) e, no fim, o que a hospedagem acrescenta. `TRUSTED_PROXY_HOPS` diz quantos endereços a hospedagem acrescenta. Assim o IP certo é lido de trás para frente, e um IP inventado não escapa do limite.
+- Para descobrir o número: `curl -H 'X-Forwarded-For: 1.2.3.4' https://SEU-SITE/api/ping`. A resposta traz `"saltos": N`. Como você mandou 1 endereço, a hospedagem acrescentou `N - 1`. Ponha esse valor em `TRUSTED_PROXY_HOPS`, no `apphosting.yaml`.
+- Sem a variável, vale o primeiro endereço (como antes).
+
+## 7. Checklist antes da primeira loja real
 - [ ] Envio de e-mail ativo (seção 1) e testado.
 - [ ] Banco pago com backup (seção 2) e restauração testada.
 - [ ] Serviço web no plano Starter.

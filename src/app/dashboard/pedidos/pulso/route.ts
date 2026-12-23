@@ -8,13 +8,26 @@ import { sweepExpired } from '@/server/payments/pix';
 
 export const dynamic = 'force-dynamic';
 
+/** Limpeza de Pix vencido no máximo uma vez por minuto por loja (o painel pergunta a cada 15 s, em várias telas). */
+const SWEEP_EVERY_MS = 60_000;
+const lastSweep = new Map<string, number>();
+
 /** Consultado pelo painel a cada poucos segundos para tocar o aviso de pedido novo. */
 export async function GET() {
   const { access } = await requireTenant();
   if (!can(access, 'pedidos.visualizar')) return NextResponse.json({ error: 'proibido' }, { status: 403 });
-  const store = await withTenant(access.tenantId, tx => currentStore(tx));
+  // Loja e resumo numa transação só: menos idas ao banco a cada consulta do painel.
+  const { storeId, data } = await withTenant(access.tenantId, async tx => {
+    const store = await currentStore(tx);
+    return { storeId: store.id, data: await pulse(tx, store.id, new Date()) };
+  });
   // Encerra Pix online vencidos (30 min sem pagar) desta loja: confere no Asaas e cancela o pedido.
-  await sweepExpired(store.id).catch(() => {});
-  const data = await withTenant(access.tenantId, tx => pulse(tx, store.id, new Date()));
+  // Roda depois do resumo; o pedido cancelado aparece na consulta seguinte.
+  const now = Date.now();
+  if (now - (lastSweep.get(storeId) ?? 0) >= SWEEP_EVERY_MS) {
+    lastSweep.set(storeId, now);
+    if (lastSweep.size > 5000) lastSweep.clear();
+    await sweepExpired(storeId).catch(() => {});
+  }
   return NextResponse.json(data, { headers: { 'Cache-Control': 'no-store' } });
 }
