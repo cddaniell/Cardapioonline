@@ -20,6 +20,18 @@
 - **Novo aceite** quando os termos mudam e no primeiro acesso de funcionário (tela "Aceitar termos").
 - **Dados da empresa** no admin (Configurações): razão social, CNPJ, endereço, cidade do foro e e-mail de privacidade, mostrados no rodapé, nos termos e na política.
 
+## [0.40.0] — 2026-12-23 — IA do WhatsApp: mais barata e com o custo à vista
+
+### IA mais barata
+- O resumo da loja que vai para a IA agora é igual para todos os clientes (o último pedido de cada cliente vai à parte).
+  Assim ele fica em cache na Anthropic e sai por 1/10 do preço em todas as conversas da loja, não só na conversa de um cliente.
+
+### Custo à vista para o dono da plataforma
+- **Admin → Financeiro → Custo da IA do WhatsApp:** total do mês, projeção para 30 dias, custo médio por resposta,
+  minutos de áudio e o custo de cada loja. Calculado pelo uso real informado pela Anthropic (tokens) e pelo Google (segundos de áudio).
+- Guarda só números (sem texto nem telefone), por 13 meses. Nova tabela `ai_usage` (migração 0038), isolada por loja.
+- Conta de quanto custa uma lanchonete com 100 pedidos por noite em [docs/WHATSAPP.md](docs/WHATSAPP.md#quanto-custa-exemplo-lanchonete-com-100-pedidos-por-noite).
+
 ## [0.39.0] — 2026-12-23 — Revisão: capacidade, IA mais natural e segurança
 
 ### Capacidade

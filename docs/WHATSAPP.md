@@ -36,13 +36,36 @@ Com a IA ligada, o cliente pode escrever do jeito dele ("tem pizza de calabresa?
 - **Privacidade:** vai para a IA o texto da conversa (últimas 12 mensagens) e os dados públicos da loja. O telefone e o nome do cliente **não** vão.
 - **Modelo:** `claude-haiku-5-5` por padrão, o mais barato (menos de R$ 0,01 por resposta). Para respostas mais caprichadas (e cerca de 30 vezes mais caras), troque `WHATSAPP_AI_MODEL` para `claude-sonnet-5-5` ou `claude-opus-5-5`.
 
+### Quanto custa (exemplo: lanchonete com 100 pedidos por noite)
+Quem paga é a plataforma: a Anthropic cobra as respostas da IA e o Google cobra os áudios. Preços de dezembro de 2026
+(confira em platform.claude.com/docs/en/about-claude/pricing e cloud.google.com/speech-to-text/pricing):
+
+- **IA (Claude Haiku 5.5, o modelo mais barato):** US$ 0,10 por milhão de tokens de entrada e US$ 0,50 de saída.
+  As instruções e o resumo da loja (cerca de 3.500 tokens numa loja com 60 itens) são iguais para todos os clientes
+  e ficam em cache: nas mensagens seguintes saem por 1/10 do preço. Resultado: cerca de **US$ 0,0003 por resposta**.
+- **Áudio (Google Speech-to-Text):** US$ 0,016 por minuto, cobrado por segundo. Um áudio de 15 segundos custa US$ 0,004.
+
+| Noite com 100 pedidos | Respostas da IA | Áudios | Custo da noite | Custo no mês (30 noites) |
+|---|---|---|---|---|
+| Normal: 60 clientes falam com o robô, 3 respostas cada, 20 áudios de 15 s | 180 (US$ 0,05) | 5 min (US$ 0,08) | US$ 0,13 (cerca de R$ 0,75) | US$ 4 (cerca de R$ 22) |
+| Movimentada: os 100 falam com o robô, 5 respostas cada, 50 áudios de 20 s | 500 (US$ 0,15) | 17 min (US$ 0,27) | US$ 0,42 (cerca de R$ 2,30) | US$ 13 (cerca de R$ 70) |
+
+Valores em reais com o dólar a R$ 5,50, sem o IOF do cartão. Ou seja: de **1 a 3 centavos por pedido**.
+O limite diário padrão (300 respostas por loja) não dá conta da noite movimentada: para lojas desse tamanho,
+use `WHATSAPP_AI_DAILY_LIMIT=800` (no pior caso, cerca de US$ 0,25 por dia por loja).
+
+**Acompanhar o custo de verdade:** em **Admin → Financeiro → Custo da IA do WhatsApp** aparecem o total do mês,
+a projeção para 30 dias, o custo médio por resposta e o custo de cada loja, calculados pelo uso real de cada
+mensagem (tokens que a Anthropic informou e segundos de áudio que o Google cobrou). Só números são guardados,
+sem texto da conversa nem telefone, por 13 meses.
+
 ### Ativar na plataforma (Firebase)
 1. Crie uma conta em **platform.claude.com**, cadastre um meio de pagamento e defina um **limite de gasto mensal** (Settings → Limits).
 2. Crie uma chave em **API Keys**. **Não cole a chave no chat nem em arquivos.**
 3. No Cloud Shell (https://shell.cloud.google.com):
    `firebase apphosting:secrets:set ANTHROPIC_API_KEY --project cardapio-onlinee`
    Cole a chave quando ele pedir e responda **sim** para liberar o acesso ao backend `cardapio`.
-4. No `apphosting.yaml`, adicione `ANTHROPIC_API_KEY` vindo do segredo e publique.
+4. No `apphosting.yaml`, adicione `ANTHROPIC_API_KEY` vindo do segredo (e, se quiser, `WHATSAPP_AI_DAILY_LIMIT`) e publique.
 5. Confira em **Admin → Configurações → Integrações**: "IA do robô do WhatsApp: ligada".
 
 ### Áudios do cliente (opcional)
