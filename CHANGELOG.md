@@ -10,6 +10,10 @@
 - Planos com os nomes NextMenu Essencial, Pro e Premium (mesmos preços). Produtos NextMenu Digital, Pay e Gestão em Funcionalidades.
 - Migration 0035 troca o nome salvo da marca (só se ainda for o antigo) e mantém e-mail e WhatsApp de suporte.
 - Guia da marca em `docs/MARCA.md`.
+## [0.35.1] — 2026-12-22 — Link curto do cardápio
+
+### Novo
+- Link curto com o nome da loja: `endereço-do-site/nome-da-loja` abre o cardápio (`/loja/nome-da-loja`). Também funciona com link antigo. Aparece no painel inicial e em Configurações → Link do cardápio. As páginas do site continuam no lugar (os nomes delas já eram reservados no cadastro).
 
 ## [0.35.0] — 2026-12-22 — Avaliações dos clientes
 

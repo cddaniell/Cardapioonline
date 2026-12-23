@@ -36,6 +36,7 @@
 | `/admin/ativacao` | Superadmin e suporte | + MFA | Etapa 7 |
 | `/admin/estabelecimentos/[id]` (`?aba=resumo|cardapio|pedidos|clientes|faturas|historico`) | Superadmin e suporte | + MFA; entrar no painel, taxa, suspensão e demonstração: só superadmin | Admin |
 | `/admin/pedidos`, `/admin/clientes` | Superadmin e suporte | + MFA; abrir registra `admin.viu_*` na auditoria | Admin |
+| `/[nome-da-loja]` | Público | link curto: redireciona para `/loja/[nome-da-loja]` (só loja publicada ou link antigo de loja ativa); nomes das páginas do site são reservados | Link curto |
 | `/loja/link-antigo` (e `/finalizar`, `/privacidade`) | Público | redireciona para o link atual da loja | Link do cardápio |
 | `/robots.txt`, `/sitemap.xml` | Público | sitemap só com cardápios publicados (sem demonstração/suspensas) | Auditoria |
 | `/api/ping` | Público | sinal de vida sem banco | Hospedagem |
