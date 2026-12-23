@@ -97,3 +97,9 @@ Em **WhatsApp com IA**, o dono da loja segue 6 etapas, com o progresso marcado s
 6. Mandar um "Oi" de outro celular. A etapa fica feita quando a primeira mensagem chega.
 
 Para testar como dono de restaurante, crie uma loja com outra conta e siga as etapas com um número seu.
+
+## Conversa mais natural
+- Mensagens seguidas do cliente ("oi" / "tem pizza?" / "de calabresa") viram **uma resposta só**. A IA espera 3 s (`WHATSAPP_AI_GROUP_MS`); se chegar outra mensagem, quem responde é a mais nova, lendo a conversa toda.
+- A IA marca a mensagem como lida e mostra "digitando..." enquanto pensa.
+- Áudio de até 1 minuto vira texto (Google Speech-to-Text) e a IA responde como se fosse escrito. Áudio que não deu para entender: o robô pede para escrever ou mandar um mais curto.
+- Nome do atendente e jeito de falar: escolhidos pela loja no passo a passo.

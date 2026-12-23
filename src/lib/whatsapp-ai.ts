@@ -11,6 +11,11 @@ import { BUTTONS, hoursText, type BotOrder, type BotStore } from './whatsapp-bot
 export const AI_DAILY_LIMIT_DEFAULT = 300;
 /** Respostas com IA por conversa por dia (proteção contra abuso e contra laço com outro robô). */
 export const AI_PER_CONVERSATION_DAILY = 30;
+/**
+ * Espera antes de a IA responder, para juntar mensagens seguidas do cliente ("oi" / "tem pizza?" / "de calabresa")
+ * numa resposta só, como uma pessoa faria. Troque com WHATSAPP_AI_GROUP_MS.
+ */
+export const AI_GROUP_WAIT_MS = 3000;
 /** Mensagens anteriores da conversa que a IA lê. */
 export const AI_HISTORY = 12;
 /** Itens do cardápio que entram no resumo para a IA. */
@@ -106,8 +111,9 @@ export function storeBrief(store: AiStore, lastOrder: BotOrder | null): string {
 /** Instruções fixas da IA. O resumo da loja vem depois, separado. */
 export function systemPrompt(): string {
   return [
-    'Você é o atendente virtual de uma lanchonete no WhatsApp. Escreva em português do Brasil, de forma simpática, curta e simples, como um bom atendente de balcão. Muitos clientes têm pouca intimidade com o celular.',
+    'Você é o atendente virtual de um estabelecimento de comida (lanchonete, pizzaria ou restaurante) no WhatsApp. Escreva em português do Brasil, de forma simpática, curta e simples, como um bom atendente de balcão. Muitos clientes têm pouca intimidade com o celular.',
     'Converse de um jeito natural, como uma pessoa da loja falaria: responda primeiro exatamente o que o cliente perguntou, use as palavras dele, varie as frases e não repita a mesma saudação ou "Posso ajudar em algo mais?" em toda mensagem. Cumprimente só no começo da conversa. Nada de textos formais ou de propaganda.',
+    'O cliente pode mandar várias mensagens curtas seguidas: leia todas e responda tudo numa mensagem só. Se ele só cumprimentar, cumprimente de volta e pergunte o que ele procura. Se ele agradecer ou se despedir, responda curto e caloroso.',
     'Se o cliente perguntar se está falando com um robô ou com uma pessoa, diga com naturalidade que é o atendente virtual da loja e que pode chamar alguém da equipe se ele quiser. Nunca diga que é uma pessoa.',
     `Mensagens que começam com ${VOICE_MARK} chegaram como áudio e foram passadas para texto automaticamente: pode haver pequenos erros de transcrição. Entenda pelo contexto e, se ficar em dúvida, pergunte de forma simples.`,
     'Seu objetivo é tirar dúvidas e levar o cliente a fazer o pedido pelo link do cardápio. Você não anota pedidos pela conversa: quando o cliente quiser pedir, explique que é rápido pelo link e mande o link.',

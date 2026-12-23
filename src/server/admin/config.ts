@@ -2,6 +2,7 @@ import 'server-only';
 import { z } from 'zod';
 import type { Tx } from '../db';
 import { audit } from '../audit';
+import { forgetBrand } from '../settings';
 import { appUrl, emailConfirmationRequired, emailDeliveryActive, gmailConfigured, realDeliveryConfigured, resendConfigured } from '../mailer';
 import { storageDriver } from '../media/storage';
 import { platformWalletId } from '../payments/pix';
@@ -23,6 +24,7 @@ export async function saveBrand(tx: Tx, a: { userId: string; ip?: string | null 
   const value = { ...(cur?.value ?? {}), nome: d.nome, emailSuporte: d.emailSuporte || null, whatsappSuporte: d.whatsappSuporte || null };
   await tx`INSERT INTO platform_settings (key, value, updated_by, updated_at) VALUES ('marca', ${tx.json(value)}, ${a.userId}, now())
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`;
+  forgetBrand();
   await audit(tx, { actorUserId: a.userId, action: 'plataforma.configuracoes_alteradas', targetType: 'platform_settings', targetId: 'marca', metadata: { campos: ['nome', 'emailSuporte', 'whatsappSuporte'] }, ip: a.ip });
 }
 

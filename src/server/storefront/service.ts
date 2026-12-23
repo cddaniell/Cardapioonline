@@ -97,41 +97,48 @@ export async function loadStorefrontWithIds(tx: Tx, slug: string, memberUserId?:
 
 async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Promise<PublicStore> {
 
-  const weekly = (await tx<{ weekday: number; opens_at: string; closes_at: string }[]>`
-    SELECT weekday, opens_at::text, closes_at::text FROM business_hours WHERE store_id = ${s.id} ORDER BY weekday, position, opens_at`)
-    .map(r => ({ weekday: r.weekday, opens: r.opens_at.slice(0, 5), closes: r.closes_at.slice(0, 5) }));
-  const specials: SpecialDay[] = (await tx<{ day: string; closed: boolean; opens_at: string | null; closes_at: string | null }[]>`
-    SELECT day::text, closed, opens_at::text, closes_at::text FROM special_days WHERE store_id = ${s.id} AND day BETWEEN current_date - 2 AND current_date + 10`)
-    .map(r => ({ date: r.day, closed: r.closed, opens: r.opens_at?.slice(0, 5), closes: r.closes_at?.slice(0, 5) }));
+  // Tudo de uma vez: as consultas vão juntas pela mesma conexão (menos idas e voltas ao banco).
+  const [weeklyRows, specialRows, areaRows, cats, products, pixOn, ratingRow] = await Promise.all([
+    tx<{ weekday: number; opens_at: string; closes_at: string }[]>`
+      SELECT weekday, opens_at::text, closes_at::text FROM business_hours WHERE store_id = ${s.id} ORDER BY weekday, position, opens_at`,
+    tx<{ day: string; closed: boolean; opens_at: string | null; closes_at: string | null }[]>`
+      SELECT day::text, closed, opens_at::text, closes_at::text FROM special_days WHERE store_id = ${s.id} AND day BETWEEN current_date - 2 AND current_date + 10`,
+
+    // Só os bairros ou só as zonas, conforme o jeito de cobrar a entrega da loja.
+    tx<{ id: string; name: string; fee_cents: number; min_order_cents: number; eta_minutes: number; zone_kind: string; radius_m: number | null; polygon: [number, number][] | null; color: string | null }[]>`
+      SELECT id, name, fee_cents, min_order_cents, eta_minutes, zone_kind, radius_m, polygon, color FROM delivery_areas
+      WHERE store_id = ${s.id} AND archived_at IS NULL AND is_active AND (zone_kind = 'bairro') = ${s.delivery_mode === 'bairros'} ORDER BY position, name`,
+
+    tx<{ id: string; name: string; description: string; kind: 'normal' | 'pizza'; pizza_max_flavors: number }[]>`
+      SELECT id, name, description, kind, pizza_max_flavors FROM menu_categories
+      WHERE store_id = ${s.id} AND archived_at IS NULL AND is_visible ORDER BY position, created_at`,
+    tx<{ id: string; category_id: string; name: string; description: string; price_cents: number; compare_at_cents: number | null; kind: 'produto' | 'combo'; is_available: boolean; is_featured: boolean; image: MediaRef | null; sizes: { id: string; name: string; price_cents: number }[]; groups: { id: string; name: string; min: number; max: number; items: { id: string; name: string; price_cents: number; product_id: string | null }[] }[] }[]>`
+      SELECT p.id, p.category_id, p.name, p.description, p.price_cents, p.compare_at_cents, p.kind, p.is_available, p.is_featured,
+        (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = p.image_id AND m.store_id = p.store_id) AS image,
+        coalesce((SELECT json_agg(json_build_object('id', z.id, 'name', z.name, 'price_cents', z.price_cents) ORDER BY z.position) FROM product_sizes z WHERE z.product_id = p.id AND z.store_id = p.store_id), '[]') AS sizes,
+        coalesce((SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'min', g.min_choices, 'max', g.max_choices,
+            'items', coalesce((SELECT json_agg(json_build_object('id', i.id, 'name', coalesce(lp.name, i.name), 'price_cents', i.price_cents, 'product_id', i.product_id) ORDER BY i.position)
+              FROM option_items i LEFT JOIN products lp ON lp.id = i.product_id AND lp.store_id = i.store_id
+              WHERE i.group_id = g.id AND i.store_id = g.store_id AND i.archived_at IS NULL AND i.is_available
+                -- Opção de combo segue o produto: esgotado ou arquivado some da escolha.
+                AND (i.product_id IS NULL OR (lp.id IS NOT NULL AND lp.is_available AND lp.archived_at IS NULL))), '[]')) ORDER BY pg.position)
+          FROM product_option_groups pg JOIN option_groups g ON g.id = pg.group_id AND g.store_id = pg.store_id AND g.archived_at IS NULL
+          WHERE pg.product_id = p.id AND pg.store_id = p.store_id), '[]') AS groups
+      FROM products p
+      WHERE p.store_id = ${s.id} AND p.archived_at IS NULL AND p.category_id IN (SELECT c.id FROM menu_categories c WHERE c.store_id = ${s.id} AND c.archived_at IS NULL AND c.is_visible)
+      ORDER BY p.position, p.created_at`,
+    !s.preview && !s.is_demo && s.pay_pix ? storeAcceptsPixOnline(tx, s.id) : Promise.resolve(false),
+    storeRating(tx, s.id),
+  ]);
+  const weekly = weeklyRows.map(r => ({ weekday: r.weekday, opens: r.opens_at.slice(0, 5), closes: r.closes_at.slice(0, 5) }));
+  const specials: SpecialDay[] = specialRows.map(r => ({ date: r.day, closed: r.closed, opens: r.opens_at?.slice(0, 5), closes: r.closes_at?.slice(0, 5) }));
   // Sem nenhum horário cadastrado a vitrine não afirma "aberta" nem "fechada" (só mostra a pausa, se houver).
   const hasHours = weekly.length > 0 || specials.length > 0;
   const state = storeState(now, s.timezone, weekly, specials, { paused: s.orders_paused, until: s.paused_until });
   const status = hasHours || state.state === 'pausada' ? state : null;
+  const areas = areaRows.map(a => ({ id: a.id, name: a.name, feeCents: a.fee_cents, minOrderCents: a.min_order_cents, etaMinutes: a.eta_minutes, zone: zoneShape(a), color: a.color }));
 
-  // Só os bairros ou só as zonas, conforme o jeito de cobrar a entrega da loja.
-  const areas = (await tx<{ id: string; name: string; fee_cents: number; min_order_cents: number; eta_minutes: number; zone_kind: string; radius_m: number | null; polygon: [number, number][] | null; color: string | null }[]>`
-    SELECT id, name, fee_cents, min_order_cents, eta_minutes, zone_kind, radius_m, polygon, color FROM delivery_areas
-    WHERE store_id = ${s.id} AND archived_at IS NULL AND is_active AND (zone_kind = 'bairro') = ${s.delivery_mode === 'bairros'} ORDER BY position, name`)
-    .map(a => ({ id: a.id, name: a.name, feeCents: a.fee_cents, minOrderCents: a.min_order_cents, etaMinutes: a.eta_minutes, zone: zoneShape(a), color: a.color }));
 
-  const cats = await tx<{ id: string; name: string; description: string; kind: 'normal' | 'pizza'; pizza_max_flavors: number }[]>`
-    SELECT id, name, description, kind, pizza_max_flavors FROM menu_categories
-    WHERE store_id = ${s.id} AND archived_at IS NULL AND is_visible ORDER BY position, created_at`;
-  const products = await tx<{ id: string; category_id: string; name: string; description: string; price_cents: number; compare_at_cents: number | null; kind: 'produto' | 'combo'; is_available: boolean; is_featured: boolean; image: MediaRef | null; sizes: { id: string; name: string; price_cents: number }[]; groups: { id: string; name: string; min: number; max: number; items: { id: string; name: string; price_cents: number; product_id: string | null }[] }[] }[]>`
-    SELECT p.id, p.category_id, p.name, p.description, p.price_cents, p.compare_at_cents, p.kind, p.is_available, p.is_featured,
-      (SELECT json_build_object('storage', m.storage, 'key_large', m.key_large, 'key_small', m.key_small) FROM media_files m WHERE m.id = p.image_id AND m.store_id = p.store_id) AS image,
-      coalesce((SELECT json_agg(json_build_object('id', z.id, 'name', z.name, 'price_cents', z.price_cents) ORDER BY z.position) FROM product_sizes z WHERE z.product_id = p.id AND z.store_id = p.store_id), '[]') AS sizes,
-      coalesce((SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'min', g.min_choices, 'max', g.max_choices,
-          'items', coalesce((SELECT json_agg(json_build_object('id', i.id, 'name', coalesce(lp.name, i.name), 'price_cents', i.price_cents, 'product_id', i.product_id) ORDER BY i.position)
-            FROM option_items i LEFT JOIN products lp ON lp.id = i.product_id AND lp.store_id = i.store_id
-            WHERE i.group_id = g.id AND i.store_id = g.store_id AND i.archived_at IS NULL AND i.is_available
-              -- Opção de combo segue o produto: esgotado ou arquivado some da escolha.
-              AND (i.product_id IS NULL OR (lp.id IS NOT NULL AND lp.is_available AND lp.archived_at IS NULL))), '[]')) ORDER BY pg.position)
-        FROM product_option_groups pg JOIN option_groups g ON g.id = pg.group_id AND g.store_id = pg.store_id AND g.archived_at IS NULL
-        WHERE pg.product_id = p.id AND pg.store_id = p.store_id), '[]') AS groups
-    FROM products p
-    WHERE p.store_id = ${s.id} AND p.archived_at IS NULL AND p.category_id = ANY(${cats.map(c => c.id)}::uuid[])
-    ORDER BY p.position, p.created_at`;
 
   const categories: PublicCategory[] = cats.map(c => ({
     id: c.id, name: c.name, description: c.description, kind: c.kind, maxFlavors: c.pizza_max_flavors,
@@ -155,7 +162,7 @@ async function build(tx: Tx, s: StoreRow & { preview: boolean }, now: Date): Pro
     deliveryMode: s.delivery_mode, requireLocation: s.delivery_mode === 'mapa' || s.require_location, delivery: s.accepts_delivery, pickup: s.accepts_pickup, pickupEta: s.pickup_eta_minutes,
     payments: { cash: s.pay_cash, card: s.pay_card, pix: s.pay_pix }, areas,
     pizzaRule: s.pizza_price_rule, categories, preview: s.preview, demo: s.is_demo,
-    pixOnline: !s.preview && !s.is_demo && s.pay_pix && await storeAcceptsPixOnline(tx, s.id),
-    rating: await (async () => { const r = await storeRating(tx, s.id); return r.count >= MIN_PUBLIC_REVIEWS ? r : null; })(),
+    pixOnline: pixOn,
+    rating: ratingRow.count >= MIN_PUBLIC_REVIEWS ? ratingRow : null,
   };
 }

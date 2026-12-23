@@ -1,4 +1,5 @@
 import 'server-only';
+import { pickClientIp, proxyHops } from '@/lib/client-ip';
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -22,8 +23,7 @@ export async function clearSessionCookie() {
 
 export async function clientIp(): Promise<string | null> {
   const h = await headers();
-  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip');
-  return ip && /^[0-9a-fA-F:.]{3,45}$/.test(ip) ? ip : null;
+  return pickClientIp(h.get('x-forwarded-for'), h.get('x-real-ip'), proxyHops());
 }
 
 export const currentUser = cache(async (): Promise<SessionUser | null> => {

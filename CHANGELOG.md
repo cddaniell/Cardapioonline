@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.39.0] — 2026-12-23 — Revisão: capacidade, IA mais natural e segurança
+
+### Capacidade
+- **Teste de carga** (`tests/load/carga.ts`): 10 lojas × 20 pedidos/min, com clientes abrindo o cardápio e o painel aberto, em 1 servidor de 1 processador. Zero erros. Detalhes em [docs/CAPACIDADE.md](docs/CAPACIDADE.md).
+- Cardápio público: as consultas vão juntas pela mesma conexão (com rede lenta, de 398 para 138 ms).
+- Marca da plataforma guardada 30 s no servidor (antes ia ao banco em toda página).
+- Aviso do painel: uma transação a menos e a limpeza de Pix vencido no máximo 1 vez por minuto por loja (com rede lenta, de 994 para 258 ms).
+
+### WhatsApp com IA
+- Mensagens seguidas do cliente viram uma resposta só, lendo todas, como uma pessoa faria.
+- Instruções da IA valem para lanchonete, pizzaria ou restaurante; cumprimento, agradecimento e despedida mais naturais.
+
+### Segurança
+- O limite de tentativas por IP (login, cadastro, pedidos) não aceita mais um IP inventado no cabeçalho `X-Forwarded-For` quando `TRUSTED_PROXY_HOPS` está configurado. `/api/ping` mostra quantos endereços chegam, sem mostrar nenhum, para acertar o valor.
+
 ## [0.38.0] — 2026-12-23 — Entregas: localização do cliente e ferramentas do entregador
 
 ### Novo

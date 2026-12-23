@@ -45,6 +45,26 @@ const sentTo = (s: Shop, to: string) => fakeWa.sent.filter(m => m.phoneId === s.
 const lastAiRequest = () => ai.requests[ai.requests.length - 1].body;
 
 describe('robô do WhatsApp com IA', () => {
+  it('mensagens seguidas do cliente viram uma resposta só, lendo todas', async () => {
+    const s = await shop('ia-seguidas');
+    const from = '5511912340099';
+    process.env.WHATSAPP_AI_GROUP_MS = '400';
+    try {
+      const before = ai.requests.length;
+      ai.queue.push({ resposta: 'Oi! Temos pizza de calabresa sim 🍕', acao: 'cardapio' });
+      const first = send(s, from, { text: 'oi' });
+      await new Promise(r => setTimeout(r, 100));
+      const second = send(s, from, { text: 'tem pizza de calabresa?' });
+      expect((await first).result).toBe('respondidas:0');
+      expect((await second).result).toBe('respondidas:1');
+      expect(ai.requests.length - before).toBe(1);
+      expect(lastAiRequest().messages).toEqual([{ role: 'user', content: 'oi\ntem pizza de calabresa?' }]);
+      expect(sentTo(s, from)).toHaveLength(1);
+    } finally {
+      process.env.WHATSAPP_AI_GROUP_MS = '0';
+    }
+  });
+
   it('a loja só liga a IA quando a plataforma tem a chave, e começa desligada', async () => {
     const s = await shop('ia-liga', false);
     expect((await withTenant(s.tenantId, tx => wa.accountStatus(tx, s.storeId))).aiEnabled).toBe(false);
