@@ -5,6 +5,7 @@ import * as wa from '@/server/whatsapp/service';
 import { newOwnerWithStore } from '../support/factory';
 import { FakeWhatsapp, incoming } from '../support/fake-whatsapp';
 import { FakeAnthropic } from '../support/fake-anthropic';
+import { aiUsageThisMonth } from '@/server/admin/ai-usage';
 
 process.env.APP_ENCRYPTION_KEY ??= 'chave-de-desenvolvimento-com-mais-de-32-caracteres';
 const fakeWa = new FakeWhatsapp();
@@ -101,6 +102,9 @@ describe('robô do WhatsApp com IA', () => {
     expect(body.output_config?.effort).toBe('low');
     expect(body.model).toBe('claude-haiku-5-5');
     expect(body.fallbacks).toBeUndefined();
+    // resumo da loja em cache (igual para todos os clientes); o que é do cliente vem depois, fora do cache
+    expect((body.system[1] as { cache_control?: unknown }).cache_control).toEqual({ type: 'ephemeral' });
+    expect(body.system[2]).toEqual({ type: 'text', text: 'Este cliente ainda não tem pedido nesta loja.' });
 
     const [reply] = sentTo(s, from);
     expect(reply.body).toContain('Temos sim!');
@@ -109,6 +113,11 @@ describe('robô do WhatsApp com IA', () => {
     const [msg] = await withTenant(s.tenantId, tx => tx`SELECT by_ai FROM whatsapp_messages WHERE store_id = ${s.storeId} AND direction = 'enviada'`);
     expect(msg.by_ai).toBe(true);
     expect((await withTenant(s.tenantId, tx => wa.accountStatus(tx, s.storeId))).aiToday).toBe(1);
+    // custo real gravado (só números): 10 tokens de entrada x US$ 0,10 + 10 de saída x US$ 0,50 por milhão
+    const usage = await withTenant(s.tenantId, tx => tx`SELECT kind, units, cost_micro_usd FROM ai_usage WHERE store_id = ${s.storeId}`);
+    expect(usage).toEqual([{ kind: 'resposta', units: 20, cost_micro_usd: 6 }]);
+    const month = await withPlatform(tx => aiUsageThisMonth(tx));
+    expect(month.stores.find(x => x.storeId === s.storeId)).toMatchObject({ respostas: 1, audios: 0, costMicroUsd: 6 });
 
     // segunda mensagem: a IA lê a conversa anterior
     ai.queue.push({ resposta: 'A entrega no Centro sai por R$ 5,00.', acao: 'responder' });

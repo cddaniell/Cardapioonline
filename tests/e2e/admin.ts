@@ -142,6 +142,7 @@ try {
   ok(await seen(adm.getByTestId('lista-clientes-admin').getByText('Maria Cliente').first()), 'clientes de todas as lojas');
   await adm.goto(`${BASE}/admin/financeiro`);
   ok(await seen(adm.getByTestId('financeiro-meses')), 'financeiro por mês');
+  ok(await seen(adm.getByTestId('custo-ia').getByText('Custo da IA do WhatsApp (este mês)')), 'custo da IA do mês no financeiro');
   await shot(adm, 'financeiro');
   await adm.goto(`${BASE}/admin/configuracoes`);
   ok(await seen(adm.getByTestId('integracoes').getByText(/Confirmação de e-mail/)), 'integrações listadas');
