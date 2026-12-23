@@ -19,6 +19,11 @@ env:
   - variable: DB_POOL_MAX
     value: "5"
     availability: [RUNTIME]
+  # IP real do visitante para os limites de tentativas: a hospedagem acrescenta 3 endereços no
+  # X-Forwarded-For (medido em /api/ping em 23/12/2026). Ver docs/PRODUCAO.md, seção 6.
+  - variable: TRUSTED_PROXY_HOPS
+    value: "3"
+    availability: [RUNTIME]
   - variable: NEXT_TELEMETRY_DISABLED
     value: "1"
   - variable: MAIL_DRIVER
