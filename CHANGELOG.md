@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.37.0] — 2026-12-23 — WhatsApp com IA: passo a passo guiado
+
+### Novo
+- Tela **WhatsApp com IA** com passo a passo em 6 etapas: separar o que precisa, criar o app na Meta, colar os 3 códigos, avisar a Meta (webhook), ligar a IA e testar do celular. O progresso é calculado sozinho e fica salvo; a etapa atual abre sozinha.
+- Botão **Testar conexão**: confere na Meta, com o token salvo, se o número funciona e se o aviso já foi confirmado.
+- **Personalidade da IA**: nome do atendente virtual (opcional) e jeito de falar (descontraído, simpático ou mais formal). A IA se apresenta com esse nome e continua dizendo que é a atendente virtual se o cliente perguntar.
+- Migration 0036 (`ai_persona`, `ai_tone` em `whatsapp_accounts`).
+
 ## [0.36.0] — 2026-12-23 — Nova marca: NextMenu
 
 ### Mudou

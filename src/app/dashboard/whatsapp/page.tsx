@@ -12,9 +12,11 @@ import { accountStatus, listConversations } from '@/server/whatsapp/service';
 import { aiConfigured, aiDailyLimit } from '@/server/whatsapp/ai';
 import { transcriptionConfigured } from '@/server/whatsapp/transcribe';
 import { BUTTONS, greetingText } from '@/lib/whatsapp-bot';
-import { AiToggleForm, ConnectForm, CopyField, DisconnectForm, GreetingForm, ReleaseForm, ToggleForm } from './ui';
+import { AiToggleForm, ConnectForm, CopyField, DisconnectForm, GreetingForm, PersonaForm, ReleaseForm, TestConnectionForm, ToggleForm } from './ui';
+import { OutLink, WhatsappGuide, type GuideStep } from './guide';
+import { stepStates } from '@/lib/whatsapp-guide';
 
-export const metadata: Metadata = { title: 'Robô do WhatsApp' };
+export const metadata: Metadata = { title: 'WhatsApp com IA' };
 export const dynamic = 'force-dynamic';
 
 const when = (d: Date) => d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -22,7 +24,7 @@ const phoneLabel = (waId: string) => waId.startsWith('55') && waId.length >= 12 
 
 export default async function WhatsappPage() {
   const { access } = await requireTenant();
-  const title = <PageHeader title="Robô do WhatsApp" description="Responde seus clientes sozinho, a qualquer hora: manda o link do cardápio, mostra como está o pedido e chama você quando o cliente pede atendente." />;
+  const title = <PageHeader title="WhatsApp com IA" description="Atende seus clientes a qualquer hora, conversando como uma pessoa da loja: tira dúvidas, ouve áudios, manda o link do cardápio, mostra o pedido e chama você quando o cliente pede." />;
   if (!can(access, 'clientes.visualizar')) return <>{title}<EmptyState title="Seu papel não permite ver o WhatsApp.">Peça ao responsável pelo estabelecimento.</EmptyState></>;
   if (!hasFeature(access.entitlements, 'whatsapp_api')) return <>{title}<EmptyState title="O robô do WhatsApp não está no seu plano.">Fale com o suporte para liberar.</EmptyState></>;
   const manage = can(access, 'integracoes.gerenciar');
@@ -39,6 +41,115 @@ export default async function WhatsappPage() {
   const defaultHello = `Olá! 👋 Aqui é o atendimento automático de *${store.name}*.`;
   const preview = greetingText({ name: store.name, greeting: acc.greeting, menuUrl: '', status: { kind: 'aberta', title: 'Aberta agora', detail: 'Fecha às 23:00' }, weekly: [], address: null });
 
+  const digits = (acc.displayPhone ?? '').replace(/\D/g, '');
+  const tested = !!acc.lastMessageAt || convs.length > 0;
+  const states = stepStates(
+    [acc.connected, acc.connected, acc.connected, !!acc.webhookVerifiedAt, aiReady && acc.aiEnabled, tested],
+    [false, false, false, false, !aiReady, false],
+  );
+  const iaBlock = (
+    <div className="space-y-2 rounded-xl p-4 ring-1 ring-stone-200 dark:ring-stone-800" data-testid="bloco-ia">
+      <div className="flex flex-wrap items-center gap-2">
+        <Sparkles className="size-4 text-violet-600" aria-hidden />
+        <h3 className="font-semibold">Conversa com IA</h3>
+        {!aiReady ? <Badge>Ainda não disponível</Badge> : acc.aiEnabled ? <Badge tone="success">IA ligada</Badge> : <Badge tone="warning">IA desligada</Badge>}
+      </div>
+      <p className="text-sm text-stone-700 dark:text-stone-300">
+        A IA conversa como uma pessoa da loja: entende o que o cliente escreve do jeito dele, responde dúvidas sobre cardápio, preços, horário e entrega com os dados da sua loja, e manda o link para fazer o pedido.
+        Ela não anota pedido pela conversa nem inventa preço ou promoção. Reclamações vão para você (&quot;Falar com atendente&quot;).
+      </p>
+      {aiReady ? (
+        <>
+          <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-audio">
+            {audioReady ? 'Áudios: com a IA ligada, ela ouve os áudios de até 1 minuto e responde por escrito. No histórico, eles aparecem com 🎤.'
+              : 'Áudios: a plataforma ainda não ativou a escuta de áudios. Quando o cliente mandar áudio, o robô pede para escrever.'}
+          </p>
+          {acc.aiEnabled && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</p>}
+          <AiToggleForm enabled={acc.aiEnabled} />
+        </>
+      ) : <p className="text-sm text-stone-600 dark:text-stone-400">A plataforma ainda não ativou a IA. Enquanto isso, o robô responde com os botões. Você já pode escolher o nome e o jeito de falar abaixo.</p>}
+    </div>
+  );
+  const steps: GuideStep[] = [
+    {
+      id: 'preparar', open: !acc.connected, state: states[0], title: 'Separe o que precisa',
+      summary: 'Facebook da loja, um número para o robô e o celular por perto.',
+      body: (
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>Um <b>Facebook</b> que administre a página ou o negócio da loja (pode ser o seu).</li>
+          <li>Um <b>número de celular para o atendimento</b> que receba SMS ou ligação. <b>Ele não pode estar em uso no app WhatsApp</b> do celular: use um chip só para isso, ou apague o WhatsApp daquele número antes (as conversas antigas não vêm junto).</li>
+          <li>Responder quem manda mensagem é <b>grátis</b> na Meta. O robô nunca manda propaganda.</li>
+          <li>Dica: faça no computador. É mais fácil copiar e colar os códigos.</li>
+        </ul>
+      ),
+    },
+    {
+      id: 'app-meta', open: !acc.connected, state: states[1], title: 'Crie o app na Meta',
+      summary: 'É de graça e é o caminho oficial do WhatsApp para empresas.',
+      body: (
+        <>
+          <ol className="list-decimal space-y-1.5 pl-5">
+            <li>Abra o site da Meta para desenvolvedores e entre com o Facebook da loja.</li>
+            <li>Toque em <b>Criar app</b> → escolha <b>Outro</b> → tipo <b>Empresa</b> (Negócios) → dê o nome da loja.</li>
+            <li>Na lista de produtos, ache <b>WhatsApp</b> e toque em <b>Configurar</b>. Se pedir, escolha ou crie a conta do negócio.</li>
+            <li>Em <b>WhatsApp → Configuração da API</b>, toque em <b>Adicionar número de telefone</b>, coloque o número do atendimento e confirme com o código que chega por SMS.</li>
+          </ol>
+          <OutLink href="https://developers.facebook.com/apps">Abrir a Meta para desenvolvedores</OutLink>
+        </>
+      ),
+    },
+    {
+      id: 'codigos', open: !acc.connected, state: states[2], title: 'Copie os 3 códigos e cole aqui',
+      summary: acc.connected ? `Conectado: ${acc.displayPhone}.` : 'Identificação do número, token permanente e chave secreta do app.',
+      body: acc.connected ? <p>Número <b>{acc.displayPhone}</b> conectado. Para trocar, use &quot;Trocar número ou token&quot; mais abaixo.</p> : (
+        <>
+          <ol className="list-decimal space-y-1.5 pl-5">
+            <li><b>Identificação do número</b>: em WhatsApp → Configuração da API, embaixo do número, em &quot;Identificação do número de telefone&quot;.</li>
+            <li><b>Token permanente</b>: em Configurações do negócio → Usuários → <b>Usuários do sistema</b> → Adicionar (função Admin) → Atribuir ativos (o seu app, controle total) → <b>Gerar token</b>, validade <b>Nunca</b>, marque <b>whatsapp_business_messaging</b> e <b>whatsapp_business_management</b>.</li>
+            <li><b>Chave secreta do app</b>: no app, Configurações do app → Básico → Chave secreta do app → Mostrar.</li>
+          </ol>
+          <OutLink href="https://business.facebook.com/settings/system-users">Abrir Usuários do sistema</OutLink>
+          <ConnectForm />
+        </>
+      ),
+    },
+    {
+      id: 'aviso', state: states[3], title: 'Avise a Meta para onde mandar as mensagens',
+      summary: acc.webhookVerifiedAt ? 'A Meta confirmou o aviso.' : 'Cole dois campos na Meta e assine "messages".',
+      body: acc.connected ? (
+        <>
+          <ol className="list-decimal space-y-1.5 pl-5">
+            <li>No app da Meta: <b>WhatsApp → Configuração</b> → Webhook → <b>Editar</b>.</li>
+            <li>Cole a <b>URL de callback</b> e o <b>Verificar token</b> abaixo e toque em <b>Verificar e salvar</b>.</li>
+            <li>Ainda ali, em <b>Campos do webhook</b>, toque em <b>Gerenciar</b> e assine <b>messages</b>.</li>
+            <li>Volte aqui e toque em <b>Testar conexão</b>.</li>
+          </ol>
+          <div className="space-y-3 rounded-xl bg-stone-50 p-4 dark:bg-stone-800/50">
+            <CopyField label="URL de callback" value={hookUrl} testId="url-webhook" />
+            <CopyField label="Verificar token" value={acc.verifyToken ?? ''} testId="token-verificacao" />
+          </div>
+          <TestConnectionForm />
+        </>
+      ) : <p>Faça a etapa 3 primeiro: os campos aparecem aqui depois que o número for conectado.</p>,
+    },
+    {
+      id: 'ia', state: states[4], title: 'Ligue a IA e escolha o jeito de falar',
+      summary: !aiReady ? 'A plataforma ainda vai liberar a IA. O robô de botões já funciona.' : acc.aiEnabled ? `IA ligada${acc.aiPersona ? `, como ${acc.aiPersona}` : ''}.` : 'Para o cliente conversar como se fosse com uma pessoa.',
+      body: acc.connected ? <>{iaBlock}<PersonaForm persona={acc.aiPersona} tone={acc.aiTone} /></> : <p>Conecte o número primeiro (etapa 3).</p>,
+    },
+    {
+      id: 'testar', state: states[5], title: 'Teste do seu celular',
+      summary: tested ? 'Já chegou mensagem: está funcionando.' : 'Mande um "Oi" e veja a resposta chegar.',
+      body: acc.connected ? (
+        <>
+          <p>De outro celular (não o do atendimento), mande <b>Oi</b> para o número da loja. Depois pergunte algo do jeito que um cliente perguntaria, por exemplo <i>&quot;tem pizza de calabresa?&quot;</i>, ou mande um áudio. A conversa aparece em &quot;Conversas recentes&quot;.</p>
+          {digits && <OutLink href={`https://wa.me/${digits}?text=${encodeURIComponent('Oi')}`}>Abrir conversa com {acc.displayPhone}</OutLink>}
+          <p className="text-stone-600 dark:text-stone-400">Não respondeu? Toque em &quot;Testar conexão&quot; na etapa 4 e confira se assinou <b>messages</b>.</p>
+        </>
+      ) : <p>Conecte o número primeiro (etapa 3).</p>,
+    },
+  ];
+
   return (
     <>
       {title}
@@ -52,14 +163,15 @@ export default async function WhatsappPage() {
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           {manage && (
-            <Card className="space-y-4" data-testid="config-whatsapp">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-semibold">Número da loja</h2>
-                {!acc.connected ? <Badge>Não conectado</Badge> : acc.enabled ? <Badge tone="success">Robô ligado</Badge> : <Badge tone="warning">Robô desligado</Badge>}
-                {acc.connected && (acc.webhookVerifiedAt ? <Badge tone="success">Aviso confirmado pela Meta</Badge> : <Badge tone="warning">Falta salvar o aviso na Meta</Badge>)}
-              </div>
-              {acc.connected ? (
-                <>
+            <Card className="space-y-5" data-testid="config-whatsapp">
+              <WhatsappGuide steps={steps} />
+              {acc.connected && (
+                <div className="space-y-4 border-t border-stone-200 pt-5 dark:border-stone-800">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-lg font-semibold">Número da loja</h2>
+                    {acc.enabled ? <Badge tone="success">Robô ligado</Badge> : <Badge tone="warning">Robô desligado</Badge>}
+                    {acc.webhookVerifiedAt ? <Badge tone="success">Aviso confirmado pela Meta</Badge> : <Badge tone="warning">Falta salvar o aviso na Meta</Badge>}
+                  </div>
                   <p className="text-sm" data-testid="numero-whatsapp">
                     <b>{acc.displayPhone}</b>{acc.verifiedName ? ` · ${acc.verifiedName}` : ''}
                     {acc.lastMessageAt && <span className="text-stone-500"> · última resposta {when(acc.lastMessageAt)}</span>}
@@ -67,47 +179,11 @@ export default async function WhatsappPage() {
                   {acc.outboxPending > 0 && <p className="text-sm">Respostas na fila: {acc.outboxPending}</p>}
                   {acc.outboxAttention > 0 && <p className="text-sm">Respostas com falha ou sem confirmação nas últimas 24 horas: {acc.outboxAttention}. Confira a conversa no WhatsApp.</p>}
                   {acc.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200 dark:bg-red-950/30 dark:text-red-200 dark:ring-red-900">Última falha ao responder: {acc.lastError}</p>}
-                  <div className="space-y-3 rounded-xl bg-stone-50 p-4 dark:bg-stone-800/50">
-                    <p className="text-sm font-medium">Último passo, na Meta: WhatsApp → Configuração → Webhook → Editar. Cole os dois campos abaixo, salve e, em &quot;Campos do webhook&quot;, assine <b>messages</b>.</p>
-                    <CopyField label="URL de callback" value={hookUrl} testId="url-webhook" />
-                    <CopyField label="Verificar token" value={acc.verifyToken ?? ''} testId="token-verificacao" />
-                  </div>
                   <ToggleForm enabled={acc.enabled} />
-                  <div className="space-y-2 rounded-xl p-4 ring-1 ring-stone-200 dark:ring-stone-800" data-testid="bloco-ia">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Sparkles className="size-4 text-violet-600" aria-hidden />
-                      <h3 className="font-semibold">Conversa com IA</h3>
-                      {!aiReady ? <Badge>Ainda não disponível</Badge> : acc.aiEnabled ? <Badge tone="success">IA ligada</Badge> : <Badge tone="warning">IA desligada</Badge>}
-                    </div>
-                    <p className="text-sm text-stone-700 dark:text-stone-300">
-                      O robô entende o que o cliente escreve, responde dúvidas sobre o cardápio, preços, horário e entrega com os dados da sua loja, e manda o link para fazer o pedido.
-                      Ele não anota pedido pela conversa nem inventa preço ou promoção. Reclamações vão para você (&quot;Falar com atendente&quot;).
-                    </p>
-                    {aiReady ? (
-                      <>
-                        <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-audio">
-                          {audioReady ? 'Áudios: com a IA ligada, o robô ouve os áudios de até 1 minuto e responde por escrito. No histórico, eles aparecem com 🎤.'
-                            : 'Áudios: a plataforma ainda não ativou a escuta de áudios. Quando o cliente mandar áudio, o robô pede para escrever.'}
-                        </p>
-                        {acc.aiEnabled && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</p>}
-                        <AiToggleForm enabled={acc.aiEnabled} />
-                      </>
-                    ) : <p className="text-sm text-stone-600 dark:text-stone-400">A plataforma ainda não ativou a IA. Enquanto isso, o robô responde com os botões.</p>}
-                  </div>
                   <GreetingForm greeting={acc.greeting} placeholder={defaultHello} />
                   <details className="text-sm"><summary className="cursor-pointer py-2 underline">Trocar número ou token…</summary><ConnectForm reconnect /></details>
                   <DisconnectForm />
-                </>
-              ) : (
-                <>
-                  <ol className="list-decimal space-y-1.5 pl-5 text-sm">
-                    <li>Entre em <b>developers.facebook.com</b> com o Facebook da loja → Meus apps → Criar app → tipo <b>Negócios</b> → adicione o produto <b>WhatsApp</b>.</li>
-                    <li>Em WhatsApp → Configuração da API, adicione o número da loja e confirme pelo código SMS. <b>Esse número não pode estar no app WhatsApp do celular</b> (use um número só para o robô, ou migre o número).</li>
-                    <li>Em Configurações do negócio → Usuários do sistema, crie um usuário <b>Admin</b>, dê acesso ao app e gere um token com as permissões <b>whatsapp_business_messaging</b> e <b>whatsapp_business_management</b>, sem validade.</li>
-                    <li>Cole abaixo a identificação do número, o token e a chave secreta do app.</li>
-                  </ol>
-                  <ConnectForm />
-                </>
+                </div>
               )}
             </Card>
           )}

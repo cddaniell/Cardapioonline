@@ -27,6 +27,8 @@ export interface AiStore extends BotStore {
   areas: { name: string; feeCents: number; minOrderCents: number; etaMinutes: number }[];
   deliveryMode: 'bairros' | 'mapa';
   categories: AiMenuCategory[];
+  /** Nome do atendente virtual e jeito de falar (escolhidos pela loja). */
+  persona?: { name: string; tone: AiTone };
 }
 
 /** Marca, no histórico, as mensagens que chegaram como áudio (o texto ao lado é a transcrição). */
@@ -39,6 +41,25 @@ export function audioFallbackText(listening: boolean): string {
     : 'Recebi seu áudio 🎧, mas por aqui ainda não consigo ouvir. Pode escrever o que precisa? Se preferir, toque em uma opção:';
 }
 
+/** Jeitos de falar que a loja pode escolher para a IA. */
+export const AI_TONES = [
+  { id: 'descontraido', label: 'Descontraído', hint: 'Bem leve, como um amigo do bairro: "Opa! Tem sim 😄"', rule: 'Fale de um jeito bem descontraído e próximo, como alguém do bairro, com gírias leves e simpáticas (sem palavrão).' },
+  { id: 'equilibrado', label: 'Simpático', hint: 'Educado e caloroso, o padrão de um bom atendente', rule: 'Fale de um jeito simpático e caloroso, educado sem ser formal.' },
+  { id: 'formal', label: 'Mais formal', hint: 'Cordial e respeitoso: "Boa noite! Temos sim."', rule: 'Fale de um jeito cordial e mais formal, sem gírias, tratando o cliente com respeito.' },
+] as const;
+export type AiTone = (typeof AI_TONES)[number]['id'];
+export const isAiTone = (v: string): v is AiTone => AI_TONES.some(t => t.id === v);
+
+/** Linhas de personalidade escolhidas pela loja (nome do atendente e jeito de falar). */
+export function personaLines(persona: string, tone: AiTone): string {
+  const name = persona.replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const rule = (AI_TONES.find(t => t.id === tone) ?? AI_TONES[1]).rule;
+  return [
+    name ? `Seu nome de atendente virtual: ${name}. Pode se apresentar assim no começo da conversa (por exemplo, "Oi, aqui é ${name}, da loja").` : '',
+    `Jeito de falar escolhido pela loja: ${rule}`,
+  ].filter(Boolean).join('\n');
+}
+
 export type AiAction = 'responder' | 'cardapio' | 'atendente';
 export interface AiAnswer { resposta: string; acao: AiAction }
 
@@ -49,6 +70,7 @@ export function storeBrief(store: AiStore, lastOrder: BotOrder | null): string {
   const pay = [store.payments.pix && 'Pix', store.payments.card && 'cartão na entrega/retirada', store.payments.cash && 'dinheiro'].filter(Boolean).join(', ');
   const status = store.status ? `${store.status.title}. ${store.status.detail}.` : 'Horário não cadastrado.';
   const lines: string[] = [
+    store.persona ? personaLines(store.persona.name, store.persona.tone) : '',
     `Loja: ${store.name}`,
     store.description ? `Sobre: ${oneLine(store.description, 300)}` : '',
     `Situação agora: ${status}`,

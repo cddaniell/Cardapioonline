@@ -8,6 +8,7 @@ import { requireFeature } from '@/server/authz/entitlements';
 import { clientIp, requireTenant } from '@/server/auth/next';
 import { currentStore } from '@/server/menu/service';
 import * as wa from '@/server/whatsapp/service';
+import { AI_TONES, type AiTone } from '@/lib/whatsapp-ai';
 
 type Perm = 'integracoes.gerenciar' | 'clientes.visualizar';
 async function ctx(permission: Perm) {
@@ -53,6 +54,31 @@ export async function toggleAiAction(_: ActionState, form: FormData): Promise<Ac
     await withTenant(w.tenantId, async tx => wa.setAiEnabled(tx, (await currentStore(tx)).id, w, enabled));
     done();
     return { ok: true, message: enabled ? 'IA ligada: o robô conversa com o cliente e manda o link do cardápio.' : 'IA desligada: o robô volta a responder só com os botões.' };
+  });
+}
+
+export async function savePersonaAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('integracoes.gerenciar');
+    const d = z.object({
+      persona: z.string().trim().max(40, 'Use até 40 letras no nome.').regex(/^[\p{L}\p{N} .'-]*$/u, 'Use só letras, números e espaços no nome.'),
+      tone: z.enum(AI_TONES.map(t => t.id) as [AiTone, ...AiTone[]], { message: 'Escolha o jeito de falar.' }),
+    }).parse({ persona: form.get('persona') ?? '', tone: form.get('tone') });
+    await withTenant(w.tenantId, async tx => wa.savePersona(tx, (await currentStore(tx)).id, w, d.persona, d.tone));
+    done();
+    return { ok: true, message: d.persona ? `Pronto: a IA vai se apresentar como ${d.persona}.` : 'Jeito de falar salvo.' };
+  });
+}
+
+/** Confere na Meta se o número e o token ainda funcionam. */
+export async function testConnectionAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('integracoes.gerenciar');
+    const r = await wa.testConnection(w, await storeOf(w));
+    done();
+    return { ok: true, message: r.webhookOk
+      ? `Tudo certo: o número ${r.displayPhone} está ligado e a Meta já confirmou o aviso.`
+      : `O número ${r.displayPhone} está ligado, mas a Meta ainda não confirmou o aviso. Faça o passo 4 e salve na Meta.` };
   });
 }
 

@@ -78,3 +78,20 @@ describe('resposta final da IA', () => {
     expect(finalText({ resposta: 'a'.repeat(5000), acao: 'responder' }, menu, null).length).toBe(700);
   });
 });
+
+describe('personalidade da IA e passo a passo', () => {
+  it('nome do atendente e jeito de falar entram no resumo, sem caracteres estranhos', async () => {
+    const { personaLines } = await import('@/lib/whatsapp-ai');
+    const t = personaLines('Ana <script>', 'descontraido');
+    expect(t).toContain('Seu nome de atendente virtual: Ana script.');
+    expect(t).toMatch(/descontraído/);
+    expect(personaLines('', 'formal')).not.toContain('Seu nome');
+    expect(personaLines('', 'formal')).toMatch(/formal/);
+  });
+  it('a primeira etapa não feita é a atual; bloqueadas são puladas', async () => {
+    const { stepStates } = await import('@/lib/whatsapp-guide');
+    expect(stepStates([true, false, false])).toEqual(['feito', 'agora', 'depois']);
+    expect(stepStates([true, false, false], [false, true, false])).toEqual(['feito', 'bloqueado', 'agora']);
+    expect(stepStates([true, true])).toEqual(['feito', 'feito']);
+  });
+});
