@@ -58,6 +58,7 @@ try {
   await form.getByRole('button', { name: 'Salvar link' }).click();
   ok(await seen(form.getByText(/Link trocado/)), 'link trocado');
   ok(await seen(form.getByTestId('link-atual').getByText(`/loja/${novo}`)), 'link atual atualizado');
+  ok(await seen(form.getByTestId('link-curto').getByText(`/${novo}`)), 'mostra o link curto');
   ok(await seen(form.getByText(`/loja/${store.slug}`, { exact: false })), 'link antigo listado');
 
   console.log('Cliente com o link antigo');
@@ -68,6 +69,16 @@ try {
   await c.goto(`${BASE}/loja/${store.slug}/finalizar`);
   await c.waitForURL(`**/loja/${novo}/finalizar`);
   ok(true, 'página de finalizar também redireciona');
+  console.log('Link curto');
+  await c.goto(`${BASE}/${novo}`);
+  await c.waitForURL(`**/loja/${novo}`);
+  ok(await seen(c.getByRole('heading', { name: `Lanchonete link ${run}` })), 'link curto abre o cardápio');
+  await c.goto(`${BASE}/${store.slug}`);
+  await c.waitForURL(`**/loja/${novo}`);
+  ok(true, 'link curto antigo também leva ao link novo');
+  ok((await c.goto(`${BASE}/loja-que-nao-existe-${run}`))?.status() === 404, 'link curto de loja inexistente dá 404');
+  await c.goto(`${BASE}/precos`);
+  ok(await seen(c.getByRole('heading', { level: 1 })) && c.url().endsWith('/precos'), 'páginas do site continuam no lugar');
   console.log('Link do cardápio OK');
 } finally {
   await browser.close();

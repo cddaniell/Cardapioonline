@@ -94,6 +94,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
                   {s.is_published ? <Badge tone="success">Publicado</Badge> : <Badge tone="warning">Não publicado</Badge>}
                 </div>
                 <ShareTools url={url} name={s.name} svg={await qrSvg(url)} />
+                <p className="text-sm text-stone-600 dark:text-stone-400">Link curto: <a href={`${origin}/${s.slug}`} target="_blank" className="font-medium text-brand-700 underline dark:text-brand-100">{origin.replace(/^https?:\/\//, '')}/{s.slug}</a></p>
                 <div className="flex flex-wrap items-start gap-3 border-t border-stone-200 pt-4 dark:border-stone-800">
                   {can(access, 'loja.publicar') && <PublishToggle storeId={s.id} published={s.is_published} />}
                   <a href={`/loja/${s.slug}?previa=1`} target="_blank" className="inline-flex h-9 items-center gap-1 text-sm text-brand-700 underline dark:text-brand-100">
