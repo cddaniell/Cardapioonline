@@ -109,13 +109,15 @@ try {
   const trackUrl = c.url().split('?')[0];
   ok(await seen(c.getByRole('heading', { name: 'Pedido #1 recebido!' })), 'pedido #1 recebido');
   const artwork = c.getByTestId('arte-confirmacao');
+  const artworkFrame = await artwork.evaluate((image: HTMLImageElement) => ({ width: image.offsetWidth, height: image.offsetHeight }));
+  ok(artworkFrame.width === artworkFrame.height && artworkFrame.width >= 176, 'arte quadrada e ampliada no celular');
   const trackingUrl = c.url();
   for (const [segment, file] of [['Pizzaria', 'pizzaria'], ['Hamburgueria', 'hamburgueria'], ['Lanchonete', 'lanchonete'], ['Marmitaria', 'marmitaria'], ['Outro', 'entrega']] as const) {
     if (segment !== 'Pizzaria') {
       await platform(tx => tx`UPDATE stores SET segment = ${segment} WHERE id = ${store.id}`);
       await c.goto(trackingUrl);
     }
-    ok(await artwork.getAttribute('src') === `/img/confirmacao/${file}.webp`, `imagem de confirmação para ${segment}`);
+    ok(await artwork.getAttribute('src') === `/img/confirmacao/${file}.png`, `imagem de confirmação para ${segment}`);
     await artwork.evaluate((image: HTMLImageElement) => image.decode());
     await shot(c, `confirmacao-${file}`);
   }
