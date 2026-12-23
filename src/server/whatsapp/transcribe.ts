@@ -41,7 +41,13 @@ async function projectId(env: Env): Promise<string> {
 }
 
 /** Transforma o áudio em texto (português do Brasil). Devolve null se não entender nada ou se falhar. */
-export async function transcribe(audio: Buffer, env: Env = process.env): Promise<string | null> {
+/** Segundos cobrados: "15s" / "15.500s" do Google; sem isso, estimativa pelo tamanho (voz do WhatsApp ≈ 2 KB por segundo). */
+export function billedSeconds(duration: string | undefined, bytes: number): number {
+  const m = /^(\d+(?:\.\d+)?)s$/.exec(duration ?? '');
+  return Math.max(1, Math.ceil(m ? Number(m[1]) : bytes / 2000));
+}
+
+export async function transcribe(audio: Buffer, env: Env = process.env, onBilled?: (seconds: number) => void): Promise<string | null> {
   if (!transcriptionConfigured(env) || !audio.length || audio.length > AUDIO_MAX_BYTES) return null;
   const [token, project] = await Promise.all([accessToken(env), projectId(env)]);
   const api = (env.SPEECH_API_URL?.trim() || 'https://speech.googleapis.com').replace(/\/$/, '');
@@ -59,7 +65,8 @@ export async function transcribe(audio: Buffer, env: Env = process.env): Promise
     if (res.status === 401) cached = null;
     throw new Error(`O Google não transcreveu o áudio (HTTP ${res.status}).`);
   }
-  const d = await res.json() as { results?: { alternatives?: { transcript?: string }[] }[] };
+  const d = await res.json() as { results?: { alternatives?: { transcript?: string }[] }[]; metadata?: { totalBilledDuration?: string } };
+  onBilled?.(billedSeconds(d.metadata?.totalBilledDuration, audio.length));
   const text = (d.results ?? []).map(r => r.alternatives?.[0]?.transcript ?? '').join(' ').replace(/\s+/g, ' ').trim();
   return text ? text.slice(0, 1000) : null;
 }

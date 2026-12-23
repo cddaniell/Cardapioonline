@@ -7,6 +7,7 @@ import { newOwnerWithStore } from '../support/factory';
 import { FakeWhatsapp, incoming } from '../support/fake-whatsapp';
 import { FakeAnthropic } from '../support/fake-anthropic';
 import { FakeGoogleSpeech } from '../support/fake-google-speech';
+import { audioCostMicroUsd } from '@/lib/ai-cost';
 
 process.env.APP_ENCRYPTION_KEY ??= 'chave-de-desenvolvimento-com-mais-de-32-caracteres';
 const fakeWa = new FakeWhatsapp();
@@ -81,6 +82,12 @@ describe('robô do WhatsApp ouve áudios', () => {
     expect(rows[0]).toMatchObject({ direction: 'recebida', body: '🎤 oi, vocês têm pizza de calabresa?' });
     expect(rows[1]).toMatchObject({ direction: 'enviada', by_ai: true });
     expect(fakeWa.reads.some(r => r.phoneId === s.phoneId && r.typing)).toBe(true);
+    // custo do áudio (segundos cobrados) e da resposta ficam registrados para o administrador
+    const usage = await withTenant(s.tenantId, tx => tx<{ kind: string; units: number; cost_micro_usd: number }[]>`
+      SELECT kind, units, cost_micro_usd FROM ai_usage WHERE store_id = ${s.storeId} ORDER BY id`);
+    expect(usage.map(u => u.kind)).toEqual(['audio', 'resposta']);
+    expect(usage[0].units).toBeGreaterThanOrEqual(1);
+    expect(usage[0].cost_micro_usd).toBe(audioCostMicroUsd(usage[0].units));
   });
 
   it('aviso repetido da Meta não transcreve nem responde de novo', async () => {

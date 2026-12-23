@@ -70,8 +70,12 @@ export interface AiAnswer { resposta: string; acao: AiAction }
 
 const oneLine = (s: string, max: number) => s.replace(/\s+/g, ' ').trim().slice(0, max);
 
-/** Resumo da loja para a IA. Só dados que a loja já mostra na vitrine pública. */
-export function storeBrief(store: AiStore, lastOrder: BotOrder | null): string {
+/**
+ * Resumo da loja para a IA. Só dados que a loja já mostra na vitrine pública.
+ * É igual para todos os clientes da loja: fica guardado em cache na Anthropic e sai por 1/10 do preço
+ * nas mensagens seguintes. O que é de cada cliente vai à parte, em customerBrief.
+ */
+export function storeBrief(store: AiStore): string {
   const pay = [store.payments.pix && 'Pix', store.payments.card && 'cartão na entrega/retirada', store.payments.cash && 'dinheiro'].filter(Boolean).join(', ');
   const status = store.status ? `${store.status.title}. ${store.status.detail}.` : 'Horário não cadastrado.';
   const lines: string[] = [
@@ -102,10 +106,14 @@ export function storeBrief(store: AiStore, lastOrder: BotOrder | null): string {
   }
   lines.push(menu.length ? `Cardápio (resumo):\n${menu.join('\n')}` : 'Cardápio: ainda sem itens cadastrados.');
   lines.push(`Link do cardápio para fazer o pedido: ${store.menuUrl}`);
-  lines.push(lastOrder
-    ? `Último pedido deste cliente: #${lastOrder.number}, situação "${lastOrder.statusLabel}". Link para acompanhar: ${lastOrder.trackUrl}`
-    : 'Este cliente ainda não tem pedido nesta loja.');
   return lines.filter(Boolean).join('\n\n');
+}
+
+/** O que é só deste cliente (fica fora do cache do resumo da loja). */
+export function customerBrief(lastOrder: BotOrder | null): string {
+  return lastOrder
+    ? `Último pedido deste cliente: #${lastOrder.number}, situação "${lastOrder.statusLabel}". Link para acompanhar: ${lastOrder.trackUrl}`
+    : 'Este cliente ainda não tem pedido nesta loja.';
 }
 
 /** Instruções fixas da IA. O resumo da loja vem depois, separado. */
