@@ -1,5 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
+import { isPlanCode } from '@/lib/monthly-pricing';
 import { headers } from 'next/headers';
 import { withPlatform } from '@/server/db';
 import { runAction, type ActionState } from '@/server/action';
@@ -35,14 +36,21 @@ export async function signupAction(_: ActionState, form: FormData): Promise<Acti
     const ua = (await headers()).get('user-agent');
     const { userId, token } = await withPlatform(async tx => {
       await rateLimit(tx, `cadastro:${ip ?? 'desconhecido'}`, 10, 3600);
-      const userId = await registerUser(tx, data);
+      const userId = await registerUser(tx, data, { ip, userAgent: ua });
       return { userId, token: await createSession(tx, userId, ua) };
     });
     await setSessionCookie(token);
     result.mail = await sendVerification(userId, data.email);
     ok = true;
   });
-  if (ok) redirect(result.mail === 'falhou' ? '/onboarding?email=falhou' : '/onboarding');
+  if (ok) {
+    // O plano escolhido na página de preços segue até a tela de assinatura.
+    const plano = String(form.get('plano') ?? '');
+    const q = new URLSearchParams();
+    if (result.mail === 'falhou') q.set('email', 'falhou');
+    if (isPlanCode(plano)) q.set('plano', plano);
+    redirect(q.size ? `/onboarding?${q}` : '/onboarding');
+  }
   return state;
 }
 

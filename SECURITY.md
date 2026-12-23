@@ -12,7 +12,7 @@
 | Rate limiting | Cadastro, login (por e-mail e por IP), recuperação de senha, MFA, criação de loja e pedido online (por IP e por telefone) |
 | Pedido online | Preço, adicionais, taxa e total recalculados no servidor; total divergente não grava; chave de envio contra duplicidade; loja travada na numeração; link de acompanhamento assinado com HMAC (`APP_ENCRYPTION_KEY`), sem expor telefone |
 | Painel de pedidos | Loja vem da sessão; cada ação confere permissão própria (ver, avançar, cancelar); pedido travado na mudança e situação conferida (sem sobrescrever o que outra pessoa fez); pedido de outra loja responde 404 no detalhe e na impressão; consulta de aviso só devolve números |
-| Taxas e faturas | Taxa calculada no servidor na conclusão e congelada por trigger (nem a plataforma altera o valor); RLS: loja só lê faturas e créditos e não altera taxas; fechar mês, pagar e estornar só superadmin com MFA, com auditoria; fatura única por mês (sem duplicar) |
+| Mensalidades e faturas | Sem taxa por pedido: pedido novo nasce sem comissão (padrão no banco) e o Pix não divide valor; plano do mês calculado no servidor pela contagem de pedidos online concluídos (teste, balcão, mesa e cancelados fora); fatura proporcional aos dias depois do teste; RLS: loja só lê as próprias faturas; fechar mês e registrar pagamento só superadmin com MFA, com auditoria; fatura única por loja e mês; meses fechados em ordem; histórico das taxas antigas preservado |
 | CSRF | Server Actions do Next.js validam a origem da requisição; cookies SameSite=Lax |
 | XSS | React escapa a saída; os únicos `dangerouslySetInnerHTML` são o SVG do QR Code gerado no servidor e o script fixo de tema |
 | SQL Injection | Todas as consultas parametrizadas (`postgres.js` com template tags) |
@@ -59,6 +59,9 @@
 | Funções do banco | Funções de gatilho com `search_path = pg_catalog` (migration 0033). `app_tenant_id()` e `app_is_platform()` ficam sem SET para continuarem embutidas nas regras de RLS; só chamam funções nativas |
 
 | Cardápio instalável e Google | Manifesto por loja só para loja publicada (404 em prévia), escopo `/loja/<slug>/`. Dados schema.org só com o que a página já mostra; `<` escapado no JSON para não fechar a tag script; fora de prévia e demonstração |
+| Assinatura e teste grátis | Assinar só o proprietário (`assinatura.gerenciar`), com limite de 10 tentativas por hora; CPF/CNPJ validado pelos dígitos; teste de 14 dias uma vez por loja e uma vez por CPF/CNPJ (segunda tentativa recusada, sem cobrança de surpresa); trava por loja contra duplo envio; cancelar exige digitar CANCELAR e tira o cardápio do ar; assinar de novo cria outra linha (sem novo teste) e o fechamento soma todos os períodos do mês; cortesia só superadmin, com auditoria |
+| Termos de uso e privacidade | Conta só é criada com a caixa de aceite marcada (validada no servidor); cada aceite grava usuário, versão, data, IP e navegador em `term_acceptances`, que só aceita inserção (RLS sem regra de alteração ou exclusão, nem para o dono da tabela) e só a plataforma lê; mudou a versão (`TERMS_VERSION`), o painel exige novo aceite antes de qualquer tela ou ação da loja; funcionário cadastrado pela loja aceita no primeiro acesso; superadmin em modo suporte não é barrado; prova visível na ficha da loja |
+| Dados da empresa | Razão social, CNPJ, endereço, foro e canal de privacidade editáveis só pelo superadmin com MFA, com CNPJ/CPF validado e auditoria; exibidos no rodapé, nos termos e na política (Decreto 7.962/2013) |
 ## Pendente (com fase)
 
 - CSP com nonce (fase 2, junto com o cardápio completo).

@@ -7,7 +7,8 @@ import * as admin from '@/server/orders/admin';
 import { placeOrder } from '@/server/orders/checkout';
 import { createTestOrder, TEST_PHONE } from '@/server/orders/test-order';
 import { loadStorefront } from '@/server/storefront/service';
-import { feeAlerts } from '@/server/billing/fees';
+import { orderAlerts } from '@/server/billing/invoices';
+import { countPlanOrders } from '@/server/billing/subscription';
 import { setStoreDemo } from '@/server/admin/service';
 import { activationFunnel, stalledStores, storeSetup } from '@/server/activation/service';
 import { listPrivacyRequests, refusePrivacyRequest, resolvePrivacyRequest, submitPrivacyRequest, REMOVED_NAME, REMOVED_PHONE } from '@/server/privacy/requests';
@@ -53,7 +54,7 @@ const finish = async (s: Shop, id: string, delivery = false) => {
 };
 
 describe('pedido de teste', () => {
-  it('chega no painel com som, pode ser concluído e não gera taxa nem entra nas vendas', async () => {
+  it('chega no painel com som, pode ser concluído, não conta no plano nem entra nas vendas', async () => {
     const s = await shop('teste-ok');
     const before = await withTenant(s.tenantId, tx => admin.pulse(tx, s.storeId, new Date()));
     const t = await withTenant(s.tenantId, tx => createTestOrder(tx, s.storeId, s.who));
@@ -67,9 +68,8 @@ describe('pedido de teste', () => {
     await finish(s, t.orderId);
     const [o] = await withTenant(s.tenantId, tx => tx`SELECT status, customer_phone, channel FROM orders WHERE id = ${t.orderId}`);
     expect(o).toMatchObject({ status: 'concluido', customer_phone: TEST_PHONE, channel: 'online' });
-    // nenhuma taxa congelada, nada nas vendas do dia
-    const fees = await withPlatform(tx => tx`SELECT count(*)::int AS n FROM order_platform_fees WHERE order_id = ${t.orderId}`);
-    expect(fees[0].n).toBe(0);
+    // não conta no plano do mês, nada nas vendas do dia
+    expect(await withPlatform(tx => countPlanOrders(tx, s.tenantId, new Date(Date.now() - 86_400_000), new Date(Date.now() + 86_400_000)))).toBe(0);
     const day = await withTenant(s.tenantId, tx => admin.daySummary(tx, s.storeId, TZ, new Date()));
     expect(day).toMatchObject({ orders: 0, totalCents: 0, top: [] });
     // o passo "pedido de teste" fica marcado
@@ -79,11 +79,12 @@ describe('pedido de teste', () => {
     const real = await place(s, '11977776666', false);
     expect(real.number).toBe(2);
     await finish(s, real.orderId);
-    const fees2 = await withPlatform(tx => tx`SELECT count(*)::int AS n FROM order_platform_fees WHERE order_id = ${real.orderId}`);
-    expect(fees2[0].n).toBe(1);
+    // o pedido real concluído conta no plano; nenhuma taxa por pedido é gravada
+    expect(await withPlatform(tx => countPlanOrders(tx, s.tenantId, new Date(Date.now() - 86_400_000), new Date(Date.now() + 86_400_000)))).toBe(1);
+    expect(await withPlatform(tx => tx`SELECT 1 FROM order_platform_fees WHERE order_id = ${real.orderId}`)).toHaveLength(0);
   });
 
-  it('não entra nos alertas de taxa nem conta como pedido real no funil', async () => {
+  it('não entra nos alertas de pedidos nem conta como pedido real no funil', async () => {
     const s = await shop('teste-alerta');
     const t = await withTenant(s.tenantId, tx => createTestOrder(tx, s.storeId, s.who));
     await withPlatform(async tx => {
@@ -91,7 +92,7 @@ describe('pedido de teste', () => {
       await tx`UPDATE stores SET created_at = '2000-01-01T00:00:00Z' WHERE id = ${s.storeId}`;
       await tx`UPDATE orders SET created_at = now() - interval '2 days' WHERE id = ${t.orderId}`;
     });
-    const alerts = await withPlatform(feeAlerts);
+    const alerts = await withPlatform(orderAlerts);
     expect(alerts.find(a => a.slug === s.slug)).toBeUndefined();
     const stalled = await withPlatform(stalledStores);
     expect(stalled.find(r => r.slug === s.slug)?.step).toBe('sem_pedido');

@@ -12,12 +12,16 @@ import { Badge, Card, EmptyState, Stat } from '@/components/ui/card';
 import { withPlatform } from '@/server/db';
 import { clientIp, requirePlatformAdmin } from '@/server/auth/next';
 import { auditDataView, listAllOrders, listCustomers, storeMenu, tenantDetail } from '@/server/admin/data';
-import { listProfiles } from '@/server/billing/service';
+import { listTenantInvoices } from '@/server/billing/invoices';
+import { loadSubscription, monthUsage } from '@/server/billing/subscription';
+import { InvoiceTable } from '@/components/billing/statement';
+import { MarkPaidForm } from '../../faturas/forms';
 import { formatCents } from '@/lib/money';
 import { formatPhone, whatsappLink } from '@/lib/text';
-import { INVOICE_STATUS, type InvoiceStatus } from '@/lib/billing';
+import { formatDocument } from '@/lib/cpf';
+import { subscriptionLabel } from '@/lib/monthly-pricing';
 import { StoreDemoForm, TenantStatusForm } from '../status-form';
-import { TenantBillingForm } from '../billing-form';
+import { CourtesyForm } from '../billing-form';
 import { SupportForm } from '../support-form';
 import { OrdersList } from '@/components/admin/orders-list';
 
@@ -36,7 +40,7 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
   const tab: Tab = ((await searchParams).aba ?? 'resumo') in TABS ? ((await searchParams).aba ?? 'resumo') as Tab : 'resumo';
   const d = await withPlatform(tx => tenantDetail(tx, id.data));
   if (!d) notFound();
-  const { tenant: t, members, stores, invoices } = d;
+  const { tenant: t, members, stores } = d;
   const isSuper = admin.platformRole === 'superadmin';
   const ip = await clientIp();
 
@@ -47,10 +51,12 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
     if (tab === 'historico') return { log: await tx<{ action: string; created_at: Date; actor: string | null; metadata: Record<string, unknown> }[]>`
       SELECT a.action, a.created_at, u.full_name AS actor, a.metadata FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
       WHERE a.tenant_id = ${t.id} ORDER BY a.created_at DESC LIMIT 200` };
-    if (tab === 'resumo' && isSuper) {
-      const monthly = await currentMonthly(tx, t.id);
+    if (tab === 'faturas') return { invoices: await listTenantInvoices(tx, t.id) };
+    if (tab === 'resumo') {
+      const sub = await loadSubscription(tx, t.id);
+      const monthly = isSuper ? await currentMonthly(tx, t.id) : null;
       return {
-        profiles: (await listProfiles(tx)).filter(p => p.isActive).map(p => ({ id: p.id, name: p.name })),
+        usage: await monthUsage(tx, t.id, sub),
         monthly, monthlyPayments: monthly ? await listMonthlyPayments(tx, monthly.id) : [],
       };
     }
@@ -68,7 +74,7 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t.name}</h1>
         <Badge tone={t.status === 'ativo' ? 'success' : 'danger'}>{t.status}</Badge>
-        {t.sub_status === 'cortesia' && <Badge tone="brand">isento de taxa</Badge>}
+        <Badge tone={t.sub_status === 'cortesia' ? 'brand' : 'neutral'}>{subscriptionLabel(t as unknown as Parameters<typeof subscriptionLabel>[0])}</Badge>
       </div>
 
       <nav aria-label="Seções" className="-mx-4 mb-6 flex gap-1 overflow-x-auto px-4">
@@ -87,8 +93,15 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
             <Stat label="Equipe" value={members.length} />
           </div>
           {isSuper && <Card><h2 className="mb-3 text-lg font-semibold">Configurar pela loja</h2><SupportForm tenantId={t.id} /></Card>}
+          <Card className="space-y-2 text-sm" data-testid="ficha-plano">
+            <h2 className="text-lg font-semibold">Plano</h2>
+            <p><strong>{subscriptionLabel(t as unknown as Parameters<typeof subscriptionLabel>[0])}</strong></p>
+            {extra.usage && <p>Pedidos online concluídos neste mês: <strong>{extra.usage.orders}</strong>{extra.usage.current?.maxOrders ? ` de ${extra.usage.current.maxOrders}` : ''} · a fatura do mês sairia no plano {extra.usage.plan.short} ({formatCents(extra.usage.plan.cents)})</p>}
+            {t.subscribed_at && <p>Assinou em {day(t.subscribed_at)}{t.billing_name ? ` · faturas em nome de ${t.billing_name}` : ''}{t.billing_document ? ` (${formatDocument(t.billing_document)})` : ''}</p>}
+            {isSuper && <CourtesyForm tenantId={t.id} courtesy={t.sub_status === 'cortesia'} />}
+          </Card>
           {isSuper && <Card className="space-y-3">
-            <h2 className="text-lg font-semibold">Mensalidade Asaas</h2>
+            <h2 className="text-lg font-semibold">Cobrança automática (Asaas)</h2>
             <p className="text-sm">Ambiente {asaasEnv() === 'sandbox' ? 'de testes' : 'de produção'}.</p>
             {extra.monthly && <p className="text-sm">{monthlyPlan(extra.monthly.plan_code)?.name} · {formatCents(extra.monthly.price_cents)} / mês · {extra.monthly.status}</p>}
             {extra.monthly && <MonthlyPayments payments={extra.monthlyPayments} />}
@@ -125,14 +138,12 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
           <Card className="text-sm">
             <h2 className="mb-2 text-lg font-semibold">Equipe</h2>
             <ul className="divide-y divide-stone-100 dark:divide-stone-800">
-              {members.map((m, i) => <li key={i} className="py-2"><strong>{m.full_name}</strong> · {m.email} · {m.role}{m.status !== 'ativo' ? ` (${m.status})` : ''}<span className="block text-xs text-stone-500">Último acesso: {when(m.last_login)}</span></li>)}
+              {members.map((m, i) => <li key={i} className="py-2"><strong>{m.full_name}</strong> · {m.email} · {m.role}{m.status !== 'ativo' ? ` (${m.status})` : ''}<span className="block text-xs text-stone-500">Último acesso: {when(m.last_login)}</span><span className="block text-xs text-stone-500" data-testid="aceite-termos">{m.terms_at ? `Aceitou os termos (versão ${m.terms_version}) em ${when(m.terms_at)}${m.terms_ip ? ` · IP ${m.terms_ip}` : ''}` : 'Ainda não aceitou os termos com registro de IP'}</span></li>)}
             </ul>
           </Card>
-          {isSuper && extra.profiles && (
+          {isSuper && (
             <Card className="space-y-4 text-sm">
-              <h2 className="text-lg font-semibold">Taxa e situação</h2>
-              <TenantBillingForm tenantId={t.id} profileId={t.profile_id} status={t.sub_status} profiles={extra.profiles} />
-              <p className="text-stone-600 dark:text-stone-400">Perfil atual: {t.profile_name ?? 'padrão da plataforma'}</p>
+              <h2 className="text-lg font-semibold">Situação do estabelecimento</h2>
               <TenantStatusForm tenantId={t.id} status={t.status} />
             </Card>
           )}
@@ -166,13 +177,8 @@ export default async function TenantFile({ params, searchParams }: { params: Pro
         </ul>
       ) : <EmptyState title="Nenhum cliente ainda." />)}
 
-      {tab === 'faturas' && (invoices.length === 0 ? <EmptyState title="Nenhuma fatura fechada ainda." /> : (
-        <Card className="text-sm">
-          <ul className="divide-y divide-stone-100 dark:divide-stone-800">
-            {invoices.map(i => <li key={i.month} className="flex justify-between py-2"><span>{i.month} · vence {i.due_date.split('-').reverse().join('/')}</span><span><strong>{formatCents(Number(i.total_cents))}</strong> · {INVOICE_STATUS[i.status as InvoiceStatus]}</span></li>)}
-          </ul>
-          <Link href={`/admin/faturas/${t.id}`} className="mt-3 inline-block font-medium text-brand-700 underline dark:text-brand-300">Abrir extrato de taxas</Link>
-        </Card>
+      {tab === 'faturas' && (!extra.invoices?.length ? <EmptyState title="Nenhuma fatura fechada ainda." /> : (
+        <Card><InvoiceTable invoices={extra.invoices} action={isSuper ? i => i.status === 'a_pagar' ? <MarkPaidForm invoiceId={i.id} /> : null : undefined} /></Card>
       ))}
 
       {tab === 'historico' && (

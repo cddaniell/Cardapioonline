@@ -12,7 +12,7 @@ import type { Actor } from './admin';
  * - Feito pelo painel (sessão da loja), nunca pela vitrine.
  * - Cliente fixo "Cliente de teste" com telefone 00000000000 (o banco só aceita esse telefone com `is_test`).
  * - Usa o primeiro produto disponível que não exige escolha de adicional (tamanho mais barato, se tiver).
- * - Não gera taxa da plataforma, não entra nas vendas do dia, nos mais vendidos nem nas métricas.
+ * - Não conta no limite do plano, não entra nas vendas do dia, nos mais vendidos nem nas métricas.
  * - No máximo 5 por hora por loja.
  */
 export const TEST_PHONE = '00000000000';

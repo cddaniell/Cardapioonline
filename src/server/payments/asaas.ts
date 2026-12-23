@@ -3,8 +3,8 @@ import { AppError } from '../errors';
 
 /**
  * Cliente mínimo da API v3 do Asaas (https://docs.asaas.com). Cada chamada usa a chave da conta
- * da LOJA (a cobrança nasce na conta dela); a taxa da plataforma sai por split para a carteira
- * da plataforma. Nada aqui grava no banco.
+ * da LOJA (a cobrança nasce na conta dela). Não há taxa por pedido: o split só é enviado quando
+ * uma cobrança antiga tem taxa prevista. Nada aqui grava no banco.
  *
  * Endereço: ASAAS_ENV=producao → api.asaas.com; qualquer outro valor → sandbox.
  * ASAAS_BASE_URL só serve para testes automáticos (servidor falso local).

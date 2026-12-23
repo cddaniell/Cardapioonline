@@ -26,3 +26,36 @@ export const getBrand = cache(async (): Promise<Brand> => {
     return FALLBACK;
   }
 });
+
+/**
+ * Dados da empresa dona da plataforma (platform_settings.empresa), exigidos no site pelo
+ * Decreto 7.962/2013 e usados nos termos de uso e na política de privacidade.
+ */
+export interface Company {
+  razaoSocial: string | null; cnpj: string | null; endereco: string | null;
+  /** Cidade e UF da sede, para o foro dos termos (ex.: "São Paulo/SP"). */
+  foro: string | null;
+  /** Canal de privacidade (encarregado ou canal de comunicação do agente de pequeno porte). */
+  emailPrivacidade: string | null;
+  encarregado: string | null;
+}
+
+const NO_COMPANY: Company = { razaoSocial: null, cnpj: null, endereco: null, foro: null, emailPrivacidade: null, encarregado: null };
+let companyCache: { value: Company; until: number } | null = null;
+export function forgetCompany() { companyCache = null; }
+
+export const getCompany = cache(async (): Promise<Company> => {
+  if (!process.env.DATABASE_URL) return NO_COMPANY;
+  if (companyCache && companyCache.until > Date.now()) return companyCache.value;
+  try {
+    const [row] = await withPlatform(tx => tx`SELECT value FROM platform_settings WHERE key = 'empresa'`);
+    const value = { ...NO_COMPANY, ...(row?.value ?? {}) };
+    companyCache = { value, until: Date.now() + BRAND_TTL_MS };
+    return value;
+  } catch {
+    return NO_COMPANY;
+  }
+});
+
+/** Faltam dados obrigatórios para os termos e o rodapé. */
+export const companyIncomplete = (c: Company) => !c.razaoSocial || !c.cnpj || !c.endereco || !c.foro;

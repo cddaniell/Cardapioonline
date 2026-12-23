@@ -6,7 +6,7 @@ import { platformMetrics } from '@/server/admin/service';
 import { openErrorCount } from '@/server/monitoring';
 import { emailConfirmationRequired, emailDeliveryActive } from '@/server/mailer';
 import Link from 'next/link';
-import { billingMetrics, feeAlerts } from '@/server/billing/fees';
+import { billingMetrics, orderAlerts } from '@/server/billing/invoices';
 import { formatCents } from '@/lib/money';
 import { activationFunnel } from '@/server/activation/service';
 import { privacyOverview } from '@/server/privacy/requests';
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: 'Admin' };
 
 export default async function AdminHome() {
   await requirePlatformAdmin(['superadmin', 'suporte']);
-  const [sales, top, m, errors, b, alerts, f, pv] = await Promise.all([withPlatform(tx => salesOverview(tx)), withPlatform(tx => topStores(tx, 5)), withPlatform(platformMetrics), openErrorCount(24), withPlatform(tx => billingMetrics(tx)), withPlatform(async tx => (await feeAlerts(tx)).length), withPlatform(activationFunnel), withPlatform(privacyOverview)]);
+  const [sales, top, m, errors, b, alerts, f, pv] = await Promise.all([withPlatform(tx => salesOverview(tx)), withPlatform(tx => topStores(tx, 5)), withPlatform(platformMetrics), openErrorCount(24), withPlatform(tx => billingMetrics(tx)), withPlatform(async tx => (await orderAlerts(tx)).length), withPlatform(activationFunnel), withPlatform(privacyOverview)]);
   const mailOn = emailDeliveryActive();
   return (
     <>
@@ -47,10 +47,10 @@ export default async function AdminHome() {
         <Stat label="Ativos" value={m.tenants.ativos} />
         <Stat label="Suspensos" value={m.tenants.suspensos} />
         <Stat label="Usuários" value={m.users} />
-        <Stat label="Pagando taxa" value={m.billing.pagantes} />
+        <Stat label="Pagando mensalidade" value={m.billing.pagantes} />
+        <Stat label="Em teste grátis" value={m.billing.em_teste} hint={`${m.billing.aguardando} aguardando assinatura`} />
         <Stat label="Isentos (cortesia)" value={m.billing.cortesia} />
-        <Stat label="Com taxas em atraso" value={m.billing.inadimplentes} />
-        <Stat label="Com taxa personalizada" value={m.billing.taxa_personalizada} />
+        <Stat label="Com mensalidade em atraso" value={m.billing.inadimplentes} />
       </div>
       <Card className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
         <div>
@@ -72,14 +72,14 @@ export default async function AdminHome() {
       </div>
       <p className="mt-3 text-sm"><Link href="/admin/ativacao" className="text-brand-700 underline dark:text-brand-300">Ver lojas paradas</Link>
         {pv.pending > 0 && <span className="ml-3 text-amber-800 dark:text-amber-300">{pv.pending} pedido(s) de privacidade pendente(s){pv.late > 0 && `, ${pv.late} com prazo vencido`}</span>}</p>
-      <h2 className="mb-3 mt-8 text-lg font-semibold">Taxas</h2>
+      <h2 className="mb-3 mt-8 text-lg font-semibold">Mensalidades</h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Taxas do mês corrente" value={formatCents(b.monthFeesCents)} hint={`${b.monthOrders} pedidos com taxa`} />
+        <Stat label="Receita mensal prevista" value={formatCents(b.mrrCents)} hint={`${b.active} loja(s) pagando`} />
         <Stat label="Faturas em aberto" value={formatCents(b.openCents)} />
         <Stat label="Faturas vencidas" value={formatCents(b.overdueCents)} hint={`${b.overdueCount} fatura(s)`} />
-        <Stat label="Alertas de taxa" value={alerts} />
+        <Stat label="Alertas de pedidos" value={alerts} />
       </div>
-      <p className="mt-3 text-sm"><Link href="/admin/faturas" className="text-brand-700 underline dark:text-brand-300">Abrir faturas e alertas</Link></p>
+      <p className="mt-3 text-sm"><Link href="/admin/faturas" className="text-brand-700 underline dark:text-brand-300">Abrir mensalidades e alertas</Link></p>
     </>
   );
 }

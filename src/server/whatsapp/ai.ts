@@ -22,8 +22,16 @@ export const aiModel = (env: Env = process.env) => env.WHATSAPP_AI_MODEL?.trim()
 /** Modelos com troca automática de modelo em caso de recusa (o Haiku não tem). */
 export const hasServerFallback = (model: string) => /^claude-(opus-5|sonnet-5-5|fable-5)/.test(model);
 export function aiDailyLimit(env: Env = process.env): number {
+  return aiEnvCap(env) ?? AI_DAILY_LIMIT_DEFAULT;
+}
+/**
+ * Teto opcional definido no servidor (WHATSAPP_AI_DAILY_LIMIT). O limite de cada loja vem do plano
+ * (Essencial 100, Pro 300, Premium 800 respostas por dia); o teto só reduz, nunca aumenta.
+ */
+export function aiEnvCap(env: Env = process.env): number | null {
+  if (env.WHATSAPP_AI_DAILY_LIMIT === undefined || env.WHATSAPP_AI_DAILY_LIMIT.trim() === '') return null;
   const n = Number(env.WHATSAPP_AI_DAILY_LIMIT);
-  return Number.isInteger(n) && n >= 0 ? n : AI_DAILY_LIMIT_DEFAULT;
+  return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
 const Answer = z.object({

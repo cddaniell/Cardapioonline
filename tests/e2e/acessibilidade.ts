@@ -35,6 +35,11 @@ async function signupWithStore(browser: Browser, label: string) {
   await page.getByLabel('Segmento').selectOption('Lanchonete');
   await page.getByLabel('WhatsApp de atendimento').fill('11977776666');
   await page.getByRole('button', { name: 'Criar estabelecimento' }).click();
+  // etapa 3: escolher o plano e começar os 14 dias grátis
+  await page.waitForURL('**/assinar**');
+  await page.getByLabel('CPF ou CNPJ').fill(cpfE2e());
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Começar 14 dias grátis' }).click();
   await page.waitForURL('**/dashboard?boas-vindas=1');
   const [s] = await platform(tx => tx`SELECT id, slug, tenant_id FROM stores WHERE name = ${`Lanchonete ${label} ${run}`}`);
   await platform(tx => tx`UPDATE users SET email_verified_at = now() WHERE email = ${`${label}-${run}@exemplo.test`}`);
@@ -65,7 +70,8 @@ try {
   // Cliente (sem login)
   const c = await (await browser.newContext(phone)).newPage();
   watch(c);
-  for (const [path, name] of [['/', 'início do site'], ['/login', 'entrar'], ['/cadastro', 'cadastro'], [`/loja/${store.slug}`, 'cardápio da loja']] as const) {
+  for (const [path, name] of [['/', 'início do site'], ['/login', 'entrar'], ['/cadastro', 'cadastro'], ['/cadastro?plano=profissional', 'cadastro com plano'], ['/precos', 'preços'],
+    ['/termos', 'termos de uso'], ['/privacidade', 'política de privacidade'], [`/loja/${store.slug}`, 'cardápio da loja']] as const) {
     await c.goto(`${BASE}${path}`);
     await audit(c, name, problems);
   }
@@ -102,7 +108,8 @@ try {
 
   // Painel
   for (const [path, name] of [['/dashboard', 'visão geral'], ['/dashboard/pedidos', 'pedidos'], ['/dashboard/pdv', 'PDV'], ['/dashboard/caixa', 'caixa'],
-    ['/dashboard/cozinha', 'cozinha'], ['/dashboard/cardapio', 'cardápio (painel)'], ['/dashboard/configuracoes', 'configurações'], ['/dashboard/relatorios', 'relatórios']] as const) {
+    ['/dashboard/cozinha', 'cozinha'], ['/dashboard/cardapio', 'cardápio (painel)'], ['/dashboard/configuracoes', 'configurações'], ['/dashboard/relatorios', 'relatórios'],
+    ['/dashboard/cobranca', 'plano e cobrança']] as const) {
     await a.goto(`${BASE}${path}`);
     await audit(a, name, problems);
   }
@@ -115,4 +122,12 @@ try {
 } finally {
   await browser.close();
   await sql.end();
+}
+
+/** CPF válido e diferente a cada execução (o teste grátis vale uma vez por CPF ou CNPJ). */
+function cpfE2e() {
+  const b = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  const dv = (n: number[]) => { const r = (n.reduce((s, x, i) => s + x * (n.length + 1 - i), 0) * 10) % 11; return r === 10 ? 0 : r; };
+  const d1 = dv(b);
+  return [...b, d1, dv([...b, d1])].join('');
 }

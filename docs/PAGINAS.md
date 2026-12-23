@@ -24,12 +24,14 @@
 | `/pedido/[token]` | Cardápio público | Quem tem o link assinado; não indexado | Etapa 3. Pedido concluído pede avaliação (1 a 5 estrelas e comentário opcional, uma por pedido, até 30 dias) |
 | `/admin/mfa` | Superadmin | papel de plataforma | Fase 1 |
 | `/admin`, `/admin/estabelecimentos`, `/admin/auditoria` | Superadmin | papel de plataforma + MFA | Fase 1 |
-| `/admin/comissoes` | Superadmin | + MFA (edição só superadmin) | Fase 1 |
 | `/admin/erros` | Superadmin | + MFA | Etapa 0 |
 | `/dashboard/cardapio` (produtos, `?ver=arquivados`), `/dashboard/cardapio/produto/novo`, `/dashboard/cardapio/produto/[id]` | Estabelecimento | `cardapio.visualizar` para ver; `cardapio.editar` para editar; `precos.alterar` para preços | Etapa 1 |
 | `/dashboard/cardapio/adicionais`, `/novo`, `/[id]` | Estabelecimento | idem | Etapa 1 |
 | `/midia/<id-da-foto>-g.webp` | Público | id aleatório; só fotos; não revela a loja | Etapa 1 (endereço novo na Etapa 2) |
-| `/admin/faturas` (`?ver=pagas|todas`), `/admin/faturas/[tenantId]` (`?mes=`) | Superadmin e suporte | + MFA (fechar, pagar e estornar: só superadmin) | Etapa 5 |
+| `/admin/faturas` (Mensalidades, `?ver=pagas|todas`) | Superadmin e suporte | + MFA (fechar e registrar pagamento: só superadmin) | Planos |
+| `/assinar` | Estabelecimento | logado; assinar só o proprietário | Planos |
+| `/aceitar-termos` | Logado | novo aceite dos termos (versão nova ou primeiro acesso de funcionário) | Termos |
+| `/dashboard/cobranca` (Plano e cobrança) | Estabelecimento | `assinatura.gerenciar` | Planos |
 | `/dashboard/privacidade` | Estabelecimento | `loja.configurar` | Etapa 7 |
 | `/imprimir/cartaz` (`?tamanho=a5`) | Estabelecimento | `loja.visualizar`; fora do layout do painel | Etapa 7 |
 | `/loja/[slug]/privacidade` | Cardápio público | Público (loja publicada, não demonstração); não indexado | Etapa 7 |

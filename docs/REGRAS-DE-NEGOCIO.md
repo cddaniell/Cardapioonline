@@ -7,27 +7,25 @@
 - Publicar exige assinatura não restrita e, **quando o envio de e-mail está ativo**, e-mail confirmado. Com o envio desligado, a confirmação não é exigida (ninguém fica esperando um e-mail que não chega). Cadastro, criação da loja e configurações nunca dependem da confirmação. Loja não publicada só aparece em prévia para a equipe.
 - Estabelecimento **suspenso**: cardápio fora do ar e painel sem permissões; motivo obrigatório e auditado.
 
-## Cobrança da plataforma: percentual sobre os pedidos
-- **Não há planos nem mensalidade.** Todos os estabelecimentos têm todos os recursos (pacote interno `completo`).
-- A plataforma cobra um percentual dos pedidos, definido por um **perfil de taxa**. O perfil **padrão** vale para quem não tem perfil próprio e é o exibido no site.
-- **Modos de percentual**
-  - **Fixo**: um percentual para todo pedido. Ex.: 5%.
-  - **Por faixas de faturamento mensal (progressivo)**: cada parte do faturamento do mês paga a taxa da faixa em que cai. Ex.: 6% até R$ 10.000 e 4% acima. Um pedido que atravessa a fronteira é dividido entre as faixas. O acumulado zera no dia 1º (fuso de São Paulo).
-- **Opções de qualquer modo**: base de cálculo (**produtos**, sem entrega, ou **total** com entrega); **mínimo** e **máximo** por pedido; **teto mensal**.
-- Ordem do cálculo: base → percentual → arredondamento meio-centavo-para-cima (uma vez) → mínimo → máximo → teto do mês. Pedido de valor zero não paga.
-- Só **pedidos concluídos** feitos pelo **cardápio online** (canal `online`) geram taxa. Pedidos de balcão (`pdv`) e de mesas (`mesa`) **não pagam taxa**.
-- **Sem teto mensal** no perfil padrão (decisão atual; o teto continua disponível por perfil).
-- Pedido parado sem conclusão: a loja é avisada e o caso aparece no admin. **Não há cobrança automática** de pedido parado.
-- Só **pedidos concluídos** geram taxa. Cancelados não pagam. Pedido concluído não pode ser cancelado no painel; se a taxa precisar ser devolvida (pedido de teste, engano), o superadministrador **estorna** com motivo e o valor vira crédito na fatura seguinte.
-- A taxa é **congelada no pedido** (perfil, percentual e valor) no momento da conclusão: mudar o perfil depois não altera pedidos antigos.
-- **Isenções**: `cortesia` não paga; `teste` não paga até `trial_ends_at`.
-- **Mês da taxa**: o mês da conclusão no fuso da loja. Faixas e teto somam só pedidos com taxa (não os isentos).
-- **Fatura**: uma por estabelecimento e mês, fechada pelo superadministrador a partir do dia 2 do mês seguinte (fuso de São Paulo), em ordem de meses. Fechar de novo não duplica. Vencimento: 7 dias após o fechamento. Valor = taxas − créditos; crédito maior que as taxas sobra para a próxima fatura (fatura "Sem valor a pagar").
-- **Pagamento**: por enquanto registrado manualmente no admin (sem cobrança real). Fatura vencida aparece como "Vencida" no admin e na loja, mas **não** muda a situação da assinatura automaticamente.
-- **Alertas de fuga de taxa** (só avisam): pedidos online abertos há mais de 24 h; 30% ou mais de cancelamentos com pelo menos 5 pedidos em 30 dias.
-- **Cobrança**: fatura mensal com extrato pedido a pedido (Etapa 5, entregue). Pedidos pagos por Pix online poderão ter a taxa retida por split no provedor (Etapa 6; Asaas ou Mercado Pago, a definir); pedido com taxa retida não entra de novo na fatura.
-- **Atraso**: `inadimplente` → **7 dias de carência** após o vencimento; depois, restrito: recursos bloqueados no servidor e publicação impedida; só "Taxas e cobrança" segue acessível.
-- Toda criação/alteração de perfil e atribuição a um estabelecimento fica na auditoria.
+## Cobrança da plataforma: planos mensais
+- **Sem taxa por pedido.** A plataforma cobra só a mensalidade. Pedidos novos nascem com `commission_enabled = false` e o Pix online não divide o valor. As taxas dos pedidos antigos continuam no banco como histórico.
+- **Planos** (todos com todos os recursos): Essencial R$ 79,99 (até 150 pedidos online concluídos no mês), Pro R$ 149,99 (151 a 350), Premium R$ 229,99 (acima de 350). IA do WhatsApp por dia: 100, 300 e 800 respostas (800 no teste e na cortesia).
+- **Assinatura**: obrigatória para usar o painel e publicar. O proprietário escolhe o plano, informa nome ou razão social e CPF/CNPJ e confirma em `/assinar`. A tela mostra antes o valor, o fim do teste e o mês da primeira fatura.
+- **Teste grátis**: 14 dias a partir da confirmação, uma vez por loja e uma vez por CPF/CNPJ. Quem cancela e assina de novo começa sem teste.
+- **Contagem**: só pedidos do canal `online` concluídos e não de teste. Balcão, mesa e cancelados não contam. Nada é bloqueado ao passar do limite: aviso aos 80% e aos 100%.
+- **Plano do mês**: a fatura sai no plano da quantidade de pedidos do mês, para cima ou para baixo.
+- **Fatura**: uma por estabelecimento e mês, fechada pelo superadministrador a partir do dia 2 do mês seguinte (fuso de São Paulo), em ordem de meses. Proporcional aos dias depois do teste e até o cancelamento. Fechar de novo não duplica. Vencimento: 7 dias depois do fechamento.
+- **Pagamento**: registrado manualmente no admin enquanto a cobrança automática no Asaas não estiver configurada.
+- **Cancelamento**: no painel, digitando CANCELAR; o cardápio sai do ar. Durante o teste, nada é cobrado.
+- **Cortesia**: o superadministrador isenta a loja (não precisa assinar).
+- **Atraso**: `inadimplente` → **7 dias de carência** após o vencimento; depois, restrito: recursos bloqueados no servidor e publicação impedida; só "Plano e cobrança" segue acessível.
+- **Alertas** (só avisam): pedidos online abertos há mais de 24 h; 30% ou mais de cancelamentos com pelo menos 5 pedidos em 30 dias.
+- Assinar, cancelar, cortesia, fechar mês e registrar pagamento ficam na auditoria.
+
+## Termos de uso e privacidade
+- A conta só é criada com a caixa de aceite marcada (18 anos ou mais, termos e política). Cada aceite grava versão, data, IP e navegador em `term_acceptances` (só inserção).
+- Mudou `TERMS_VERSION` (`src/lib/legal.ts`): todos aceitam de novo antes de usar o painel. Funcionário cadastrado pela loja aceita no primeiro acesso.
+- Razão social, CNPJ, endereço, cidade do foro e e-mail de privacidade ficam em Admin → Configurações → Dados da empresa e aparecem no rodapé, nos termos e na política.
 
 ## Cardápio (Etapa 1)
 - Categoria normal ou **pizza**. Na pizza, cada produto é um sabor, com tamanhos de mesmo nome (ex.: Média, Grande); o cliente escolhe até N sabores (1 a 4) no mesmo tamanho.

@@ -17,14 +17,13 @@ export interface Entitlements {
 
 /**
  * Regra de assinatura (docs/REGRAS-DE-NEGOCIO.md §Assinaturas):
- * - teste: vale até trial_ends_at; depois, restrito.
+ * - teste: 14 dias grátis a partir da assinatura. Quando acaba, a loja segue normal e passa a pagar a mensalidade.
  * - inadimplente: carência de GRACE_DAYS após current_period_end; depois, restrito.
- * - cancelada ou ausente: pacote completo.
- * Não há planos de mensalidade: todos têm o pacote 'completo'. O mecanismo de recursos
- * continua para bloquear tudo em caso de inadimplência e para liberar recursos beta.
+ * - ativa, cortesia, cancelada ou ausente: sem restrição de recursos (sem assinatura, o painel pede para assinar).
+ * Todos os planos têm todos os recursos: o mecanismo de recursos continua para bloquear tudo em caso
+ * de mensalidade em atraso e para liberar recursos beta.
  */
-export function isRestricted(status: string, trialEndsAt: Date | null, periodEnd: Date | null, now = new Date()): boolean {
-  if (status === 'teste') return !!trialEndsAt && trialEndsAt < now;
+export function isRestricted(status: string, _trialEndsAt: Date | null, periodEnd: Date | null, now = new Date()): boolean {
   if (status === 'inadimplente') {
     if (!periodEnd) return true;
     return periodEnd.getTime() + GRACE_DAYS * 86_400_000 < now.getTime();
@@ -54,7 +53,7 @@ export function hasFeature(e: Entitlements, feature: Feature): boolean {
 
 /** Validação no servidor: usar antes de qualquer operação de um recurso pago. */
 export function requireFeature(e: Entitlements, feature: Feature): void {
-  if (e.restricted) throw new AppError('recurso_indisponivel', 'Há taxas da plataforma em atraso. Regularize em Taxas e cobrança para continuar.');
+  if (e.restricted) throw new AppError('recurso_indisponivel', 'A mensalidade está em atraso. Regularize em Plano e cobrança para continuar.');
   if (!hasFeature(e, feature)) throw new AppError('recurso_indisponivel', 'Este recurso não está liberado para o seu estabelecimento.');
 }
 

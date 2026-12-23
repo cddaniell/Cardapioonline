@@ -7,7 +7,7 @@ import { rateLimit } from '@/server/ratelimit';
 import { audit } from '@/server/audit';
 import { hashToken } from '@/server/auth/tokens';
 import { newOwnerWithStore } from '../support/factory';
-import { saveProfile, setDefaultProfile, setProfileActive, setTenantBilling, tenantBilling } from '@/server/billing/service';
+import { TERMS_VERSION } from '@/lib/legal';
 
 describe('autenticação', () => {
   it('cadastro, login, sessão e logout', async () => {
@@ -16,12 +16,16 @@ describe('autenticação', () => {
     expect(await withPlatform(tx => checkCredentials(tx, 'bia@exemplo.test', 'errada-123'))).toBeNull();
     expect(await withPlatform(tx => checkCredentials(tx, 'ninguem@exemplo.test', 'senha-forte-123'))).toBeNull();
     expect(await withPlatform(tx => checkCredentials(tx, 'bia@exemplo.test', 'senha-forte-123'))).toBe(userId);
+    // a conta nasce com o aceite dos termos gravado como prova (versão, data, IP, navegador)
+    const proof = await withPlatform(tx => tx`SELECT version, context FROM term_acceptances WHERE user_id = ${userId}`);
+    expect(proof.map(r => ({ ...r }))).toEqual([{ version: TERMS_VERSION, context: 'cadastro' }]);
 
     const token = await withPlatform(tx => createSession(tx, userId, 'teste'));
     const [stored] = await withPlatform(tx => tx`SELECT token_hash FROM sessions WHERE user_id = ${userId}`);
     expect(Buffer.from(stored.token_hash).equals(hashToken(token))).toBe(true);   // só o hash é guardado
     const s = await withPlatform(tx => findSession(tx, token));
     expect(s?.userId).toBe(userId);
+    expect(s?.termsVersion).toBe(TERMS_VERSION);
     await withPlatform(tx => revokeSession(tx, s!.sessionId));
     expect(await withPlatform(tx => findSession(tx, token))).toBeNull();
   });
@@ -44,7 +48,7 @@ describe('autenticação', () => {
   });
 });
 
-describe('recursos e cobrança por percentual', () => {
+describe('recursos e assinatura', () => {
   it('todo estabelecimento novo tem todos os recursos, sem limite', async () => {
     const A = await newOwnerWithStore('recursos');
     const e = await withPlatform(tx => loadEntitlements(tx, A.tenantId));
@@ -56,50 +60,7 @@ describe('recursos e cobrança por percentual', () => {
     expect(n).toBe(1);
   });
 
-  it('novo estabelecimento usa o perfil de taxa padrão', async () => {
-    const A = await newOwnerWithStore('taxa-padrao');
-    const b = await withTenant(A.tenantId, tx => tenantBilling(tx, A.tenantId));
-    expect(b.custom).toBe(false);
-    expect(b.profile?.name).toBe('Padrão');
-    expect(b.profile?.mode).toBe('fixo');
-  });
-
-  it('perfil por faixas, atribuição a um estabelecimento e auditoria', async () => {
-    const A = await newOwnerWithStore('taxa-faixas');
-    const id = await withPlatform(tx => saveProfile(tx, A.userId, {
-      name: `Rede ${A.slug}`, description: '', mode: 'faixas', base: 'total', rateBps: null,
-      tiers: [{ startsAtCents: 0, rateBps: 600 }, { startsAtCents: 1_000_000, rateBps: 400 }], minFeeCents: 50, maxFeeCents: null, monthlyCapCents: 50_000,
-    }));
-    await withPlatform(tx => setTenantBilling(tx, A.userId, A.tenantId, id, 'ativa'));
-    const b = await withTenant(A.tenantId, tx => tenantBilling(tx, A.tenantId));
-    expect(b.custom).toBe(true);
-    expect(b.profile?.tiers).toEqual([{ startsAtCents: 0, rateBps: 600 }, { startsAtCents: 1_000_000, rateBps: 400 }]);
-    expect(b.profile?.monthlyCapCents).toBe(50_000);
-    const logs = await withTenant(A.tenantId, tx => tx`SELECT action FROM audit_logs WHERE action = 'comissao.estabelecimento_alterado'`);
-    expect(logs).toHaveLength(1);
-  });
-
-  it('regras de validação dos perfis', async () => {
-    const A = await newOwnerWithStore('taxa-invalida');
-    const bad = { name: 'x-' + A.slug, description: '', base: 'subtotal' as const, minFeeCents: null, maxFeeCents: null, monthlyCapCents: null };
-    await expect(withPlatform(tx => saveProfile(tx, A.userId, { ...bad, mode: 'fixo', rateBps: null, tiers: [] }))).rejects.toThrow(/percentual/);
-    await expect(withPlatform(tx => saveProfile(tx, A.userId, { ...bad, mode: 'faixas', rateBps: null, tiers: [{ startsAtCents: 500, rateBps: 100 }] }))).rejects.toThrow(/R\$ 0,00/);
-    await expect(withPlatform(tx => saveProfile(tx, A.userId, { ...bad, mode: 'fixo', rateBps: 100, tiers: [], minFeeCents: 500, maxFeeCents: 100 }))).rejects.toThrow(/mínimo/);
-    await expect(withPlatform(tx => saveProfile(tx, A.userId, { ...bad, name: 'Padrão', mode: 'fixo', rateBps: 100, tiers: [] }))).rejects.toThrow(/mesmo nome|com esse nome/);
-  });
-
-  it('só existe um perfil padrão, e ele não pode ser desativado', async () => {
-    const A = await newOwnerWithStore('taxa-padrao2');
-    const id = await withPlatform(tx => saveProfile(tx, A.userId, { name: `Novo ${A.slug}`, description: '', mode: 'fixo', base: 'subtotal', rateBps: 300, tiers: [], minFeeCents: null, maxFeeCents: null, monthlyCapCents: null }));
-    const [old] = await withPlatform(tx => tx`SELECT id FROM commission_profiles WHERE is_default`);
-    await withPlatform(tx => setDefaultProfile(tx, A.userId, id));
-    const defaults = await withPlatform(tx => tx`SELECT id FROM commission_profiles WHERE is_default`);
-    expect(defaults.map(d => d.id)).toEqual([id]);
-    await expect(withPlatform(tx => setProfileActive(tx, A.userId, id, false))).rejects.toThrow(/padrão não pode/);
-    await withPlatform(tx => setDefaultProfile(tx, A.userId, old.id));
-  });
-
-  it('cenário 12: taxas em atraso além da carência bloqueiam os recursos', async () => {
+  it('cenário 12: mensalidade em atraso além da carência bloqueia os recursos', async () => {
     const A = await newOwnerWithStore('vencida');
     await withPlatform(tx => tx`
       UPDATE subscriptions SET status = 'inadimplente', current_period_end = now() - interval '10 days'

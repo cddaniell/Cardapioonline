@@ -14,8 +14,9 @@ import { localDate } from '@/lib/hours';
  * Pix online (Etapa 6).
  *
  * - A loja conecta a PRÓPRIA conta Asaas. A chave fica criptografada; o painel nunca a mostra de volta.
- * - A cobrança nasce na conta da loja, com split da taxa prevista para a carteira da plataforma
- *   (ASAAS_PLATFORM_WALLET_ID). Sem essa variável, o Pix online fica desligado para todas as lojas.
+ * - A cobrança nasce na conta da loja e o valor inteiro fica com ela (não há taxa por pedido).
+ *   ASAAS_PLATFORM_WALLET_ID continua sendo a chave geral do Pix online: sem ela, fica desligado
+ *   para todas as lojas. O split só existe para cobranças antigas, com taxa prevista gravada.
  * - O pedido fica "aguardando pagamento" (não toca no painel) até o Asaas confirmar. A confirmação
  *   SEMPRE é conferida consultando a cobrança na API com a chave da loja, nunca só pelo corpo do aviso.
  * - Avisos (webhook) com token próprio por loja, guardado só como hash; cada aviso é processado uma vez.

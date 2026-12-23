@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.41.0] — 2026-12-23 — Planos mensais, fim da taxa por pedido, termos de uso e privacidade
+
+### Planos
+- **Fim da taxa de 5% por pedido.** A plataforma cobra só a mensalidade do plano. Pedidos novos nascem sem comissão e o Pix online não divide mais o valor: tudo fica com a loja. O histórico das taxas antigas continua no banco.
+- **Três planos com todos os recursos:** Essencial R$ 79,99 (até 150 pedidos online por mês, IA com 100 respostas por dia), Pro R$ 149,99 (151 a 350, 300 por dia) e Premium R$ 229,99 (acima de 350, 800 por dia).
+- **14 dias grátis depois de assinar.** O site fala só "14 dias grátis" e leva ao cadastro. Depois de criar a conta e a loja, a tela **Assinar** mostra o plano, o valor, até quando vai o teste e o mês da primeira fatura, antes de confirmar. Sem assinar, o painel não abre.
+- Teste grátis uma vez por loja e uma vez por CPF/CNPJ. Cancelar e assinar de novo não dá outro teste.
+- Contam para o plano só os pedidos online concluídos. Balcão, mesa, cancelados e testes não contam. Nada é bloqueado ao passar do limite: aviso aos 80% e aos 100%, e a fatura do mês sai no plano da quantidade de pedidos.
+- **Plano e cobrança** no painel: plano, dias de teste, uso do mês com barra, próxima cobrança, faturas e cancelamento (digitando CANCELAR).
+- Admin: **Mensalidades** (fechar o mês com valor proporcional aos dias depois do teste, registrar pagamento, alertas de pedidos), coluna **Plano** nas lojas e **cortesia** por loja. Telas de comissões removidas.
+- Limite diário da IA do WhatsApp segue o plano (800 no teste e na cortesia). `WHATSAPP_AI_DAILY_LIMIT` só abaixa.
+- Migration 0039 (plano, data da assinatura e dados de cobrança na assinatura; plano e dias na fatura).
+
+### Termos de uso e política de privacidade
+- **Termos de uso completos**, baseados no Código Civil, CDC, LGPD, Marco Civil, Decreto 7.962/2013 e CPC (foro pela Lei 14.879/2024): papel da plataforma (ferramenta, não vendedora), responsabilidades da loja, usos proibidos, **falhas e vulnerabilidades** (avise e não use; vantagem por erro do sistema não gera direito), limites de responsabilidade, ressarcimento, planos, cancelamento, suspensão, provas eletrônicas e foro.
+- **Política de privacidade completa**: papéis (controlador e operador), dados e bases legais, fornecedores, transferência internacional, prazos de guarda, direitos, segurança, incidentes (Res. ANPD 15/2024), cookies, menores e IA.
+- **Conta só com aceite**: a caixa do cadastro é obrigatória e declara 18 anos ou mais. Cada aceite fica gravado com versão, data, IP e navegador, numa tabela que não deixa alterar nem apagar (migration 0040).
+- **Novo aceite** quando os termos mudam e no primeiro acesso de funcionário (tela "Aceitar termos").
+- **Dados da empresa** no admin (Configurações): razão social, CNPJ, endereço, cidade do foro e e-mail de privacidade, mostrados no rodapé, nos termos e na política.
+
 ## [0.40.0] — 2026-12-23 — IA do WhatsApp: mais barata e com o custo à vista
 
 ### IA mais barata

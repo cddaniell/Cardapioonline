@@ -10,12 +10,12 @@ export async function platformMetrics(tx: Tx) {
            count(*) FILTER (WHERE status = 'suspenso' AND deleted_at IS NULL)::int AS suspensos,
            count(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS novos_30d
     FROM tenants`;
-  const [s] = await tx<{ em_teste: number; pagantes: number; inadimplentes: number; cortesia: number; taxa_personalizada: number }[]>`
-    SELECT count(*) FILTER (WHERE status = 'teste')::int AS em_teste,
-           count(*) FILTER (WHERE status = 'ativa')::int AS pagantes,
+  const [s] = await tx<{ em_teste: number; pagantes: number; aguardando: number; inadimplentes: number; cortesia: number }[]>`
+    SELECT count(*) FILTER (WHERE subscribed_at IS NOT NULL AND status IN ('teste', 'ativa') AND trial_ends_at > now())::int AS em_teste,
+           count(*) FILTER (WHERE subscribed_at IS NOT NULL AND status IN ('teste', 'ativa') AND (trial_ends_at IS NULL OR trial_ends_at <= now()))::int AS pagantes,
+           count(*) FILTER (WHERE subscribed_at IS NULL AND status IN ('teste', 'ativa'))::int AS aguardando,
            count(*) FILTER (WHERE status = 'inadimplente')::int AS inadimplentes,
-           count(*) FILTER (WHERE status = 'cortesia')::int AS cortesia,
-           count(*) FILTER (WHERE commission_profile_id IS NOT NULL AND status <> 'cancelada')::int AS taxa_personalizada
+           count(*) FILTER (WHERE status = 'cortesia')::int AS cortesia
     FROM subscriptions`;
   const [u] = await tx`SELECT count(*)::int AS usuarios FROM users`;
   return { tenants: t, billing: s, users: u.usuarios };
@@ -23,8 +23,8 @@ export async function platformMetrics(tx: Tx) {
 
 export function listTenants(tx: Tx, search?: string) {
   const q = search?.trim() ? `%${search.trim()}%` : null;
-  return tx<{ id: string; name: string; status: string; created_at: Date; owner_email: string; profile_id: string | null; profile_name: string | null; sub_status: string | null; vendas_mes: string; pedidos_mes: number; stores: { id: string; slug: string; demo: boolean }[] }[]>`
-    SELECT t.id, t.name, t.status, t.created_at, u.email AS owner_email, s.commission_profile_id AS profile_id, cp.name AS profile_name, s.status AS sub_status,
+  return tx<{ id: string; name: string; status: string; created_at: Date; owner_email: string; plan_code: string | null; subscribed_at: Date | null; trial_ends_at: Date | null; sub_status: string | null; vendas_mes: string; pedidos_mes: number; stores: { id: string; slug: string; demo: boolean }[] }[]>`
+    SELECT t.id, t.name, t.status, t.created_at, u.email AS owner_email, s.plan_code, s.subscribed_at, s.trial_ends_at, s.status AS sub_status,
            (SELECT coalesce(sum(o.total_cents), 0)::bigint FROM orders o WHERE o.tenant_id = t.id AND o.is_test = false AND o.status NOT IN ('cancelado', 'aguardando_pagamento')
               AND o.created_at >= date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo') AS vendas_mes,
            (SELECT count(*)::int FROM orders o WHERE o.tenant_id = t.id AND o.is_test = false AND o.status NOT IN ('cancelado', 'aguardando_pagamento')
@@ -33,11 +33,10 @@ export function listTenants(tx: Tx, search?: string) {
     FROM tenants t
     JOIN users u ON u.id = t.created_by
     LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.status <> 'cancelada'
-    LEFT JOIN commission_profiles cp ON cp.id = s.commission_profile_id
     LEFT JOIN stores st ON st.tenant_id = t.id
     WHERE t.deleted_at IS NULL
       AND (${q}::text IS NULL OR t.name ILIKE ${q} OR u.email ILIKE ${q} OR st.slug ILIKE ${q} OR t.id::text = ${search?.trim() ?? ''})
-    GROUP BY t.id, u.email, s.commission_profile_id, cp.name, s.status
+    GROUP BY t.id, u.email, s.plan_code, s.subscribed_at, s.trial_ends_at, s.status
     ORDER BY t.created_at DESC
     LIMIT 200`;
 }

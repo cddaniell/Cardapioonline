@@ -13,7 +13,7 @@ import type { CounterSaleInput } from '@/lib/pos-validation';
  *
  * Regras:
  * - Preços recalculados com o cardápio do banco (mesma regra da vitrine). Produto indisponível não vende.
- * - Balcão e mesa NÃO geram taxa da plataforma (só o canal online gera).
+ * - Balcão e mesa NÃO contam no limite de pedidos do plano (só o canal online conta).
  * - Venda do balcão: sai concluída (pagou no caixa) ou vai para a fila de Pedidos ("mandar para a cozinha").
  * - Comanda: um pedido do canal 'mesa', aberto enquanto recebe itens; uma comanda aberta por mesa.
  *   Ao fechar, recebe a forma de pagamento e vira 'concluido'. Mesas só funcionam com o módulo ligado.

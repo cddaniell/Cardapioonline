@@ -4,18 +4,18 @@ import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { Card, PageHeader } from '@/components/ui/card';
 import { withPlatform } from '@/server/db';
 import { requirePlatformAdmin } from '@/server/auth/next';
-import { getBrand } from '@/server/settings';
+import { companyIncomplete, getBrand, getCompany } from '@/server/settings';
+import { formatDocument } from '@/lib/cpf';
 import { integrations } from '@/server/admin/config';
-import { defaultProfile } from '@/server/billing/service';
 import { demoStoreSlug } from '@/server/plans';
-import { BrandForm } from './form';
+import { BrandForm, CompanyForm } from './form';
 
 export const metadata: Metadata = { title: 'Configurações da plataforma' };
 export const dynamic = 'force-dynamic';
 
 export default async function PlatformSettings() {
   const admin = await requirePlatformAdmin(['superadmin', 'suporte']);
-  const [brand, profile, demo] = await Promise.all([getBrand(), withPlatform(defaultProfile), demoStoreSlug()]);
+  const [brand, demo, company] = await Promise.all([getBrand(), demoStoreSlug(), getCompany()]);
   const isSuper = admin.platformRole === 'superadmin';
   return (
     <>
@@ -26,10 +26,17 @@ export default async function PlatformSettings() {
           {isSuper ? <BrandForm nome={brand.nome} emailSuporte={brand.emailSuporte ?? ''} whatsappSuporte={brand.whatsappSuporte ?? ''} />
             : <p className="text-sm">{brand.nome} · {brand.emailSuporte ?? 'sem e-mail'} · {brand.whatsappSuporte ?? 'sem WhatsApp'}</p>}
         </Card>
+        <Card data-testid="dados-empresa">
+          <h2 className="text-lg font-semibold">Dados da empresa</h2>
+          <p className="mb-3 mt-1 text-sm text-stone-600 dark:text-stone-400">Aparecem no rodapé do site, nos termos de uso e na política de privacidade. A lei do comércio eletrônico (Decreto 7.962/2013) exige razão social, CNPJ e endereço visíveis no site.</p>
+          {companyIncomplete(company) && <p role="alert" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">Preencha razão social, CNPJ, endereço e cidade do foro para os termos ficarem completos.</p>}
+          {isSuper ? <CompanyForm razaoSocial={company.razaoSocial ?? ''} cnpj={company.cnpj ? formatDocument(company.cnpj) : ''} endereco={company.endereco ?? ''} foro={company.foro ?? ''} emailPrivacidade={company.emailPrivacidade ?? ''} encarregado={company.encarregado ?? ''} />
+            : <p className="text-sm">{company.razaoSocial ?? 'Razão social não informada'}{company.cnpj ? ` · ${formatDocument(company.cnpj)}` : ''}</p>}
+        </Card>
         <Card className="space-y-3 text-sm">
           <h2 className="text-lg font-semibold">Regras das lojas</h2>
-          <p><strong>Taxa padrão:</strong> {profile ? profile.name : 'não definida'} — <Link href="/admin/comissoes" className="underline">alterar taxas e perfis</Link></p>
-          <p><strong>Taxa por loja:</strong> na ficha de cada estabelecimento (perfil próprio ou isenção).</p>
+          <p><strong>Planos:</strong> Essencial (até 150 pedidos online por mês), Pro (até 350) e Premium (sem limite), com 14 dias grátis a partir da assinatura. Sem taxa por pedido. — <Link href="/admin/faturas" className="underline">ver mensalidades</Link></p>
+          <p><strong>Cortesia (isento):</strong> na ficha de cada estabelecimento.</p>
           <p><strong>Loja de demonstração:</strong> {demo ? <a href={`/loja/${demo}`} target="_blank" className="underline">/loja/{demo}</a> : 'nenhuma'} — <Link href="/admin/estabelecimentos" className="underline">escolher em Estabelecimentos</Link></p>
           <p><strong>Suspender ou reativar loja:</strong> na ficha do estabelecimento.</p>
         </Card>

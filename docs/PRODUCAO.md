@@ -113,7 +113,7 @@ Se no futuro quiser alertas por e-mail ou celular (ex.: Sentry), dá para ligar 
 O Pix online fica **desligado** até você fazer isto. Nenhuma chave vai no chat: tudo vai direto nas variáveis do Render.
 
 1. Crie a conta **da plataforma** no Asaas. Para testar, use o ambiente de testes: https://sandbox.asaas.com.
-2. Pegue o **ID da carteira** (walletId) da conta da plataforma: no Asaas, em Minha conta → Integrações (ou pela API `GET /v3/wallets`). É para ela que vai a taxa de 5% de cada Pix.
+2. Pegue o **ID da carteira** (walletId) da conta da plataforma: no Asaas, em Minha conta → Integrações (ou pela API `GET /v3/wallets`). Ela funciona como a chave geral do Pix online: sem ela, o Pix online fica desligado. Não há taxa por pedido: o valor inteiro fica com a loja.
 3. No Render → serviço → **Environment**, adicione:
    - `ASAAS_PLATFORM_WALLET_ID` = o ID da carteira.
    - `ASAAS_ENV` = `sandbox` para testar. Quando for valer dinheiro de verdade, troque para `producao` (e use o walletId da conta de produção).

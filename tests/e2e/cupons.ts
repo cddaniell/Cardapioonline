@@ -26,6 +26,11 @@ try {
   await admin.getByLabel('Segmento').selectOption('Lanchonete');
   await admin.getByLabel('WhatsApp de atendimento').fill('11977776666');
   await admin.getByRole('button', { name: 'Criar estabelecimento' }).click();
+  // etapa 3: escolher o plano e começar os 14 dias grátis
+  await admin.waitForURL('**/assinar**');
+  await admin.getByLabel('CPF ou CNPJ').fill(cpfE2e());
+  await admin.getByRole('checkbox').check();
+  await admin.getByRole('button', { name: 'Começar 14 dias grátis' }).click();
   await admin.waitForURL('**/dashboard?boas-vindas=1');
 
   const [store] = await sql.begin(async tx => {
@@ -67,4 +72,12 @@ try {
 } finally {
   await browser.close();
   await sql.end();
+}
+
+/** CPF válido e diferente a cada execução (o teste grátis vale uma vez por CPF ou CNPJ). */
+function cpfE2e() {
+  const b = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  const dv = (n: number[]) => { const r = (n.reduce((s, x, i) => s + x * (n.length + 1 - i), 0) * 10) % 11; return r === 10 ? 0 : r; };
+  const d1 = dv(b);
+  return [...b, d1, dv([...b, d1])].join('');
 }
