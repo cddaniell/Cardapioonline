@@ -10,6 +10,7 @@ import * as orders from '@/server/orders/admin';
 import { createTestOrder } from '@/server/orders/test-order';
 import { refundPayment, settleCancelledOrder } from '@/server/payments/pix';
 import { ORDER_STATUS, type OrderStatus } from '@/lib/order-status';
+import { setStoreCustomerBlock } from '@/server/customers/account';
 
 const statusSchema = z.enum(Object.keys(ORDER_STATUS) as [OrderStatus, ...OrderStatus[]]);
 
@@ -70,5 +71,16 @@ export async function refundPixAction(_: ActionState, form: FormData): Promise<A
     await refundPayment(d.id, 'Pedido cancelado pela loja');
     done();
     return { ok: true, message: 'Pix devolvido ao cliente.' };
+  });
+}
+
+/** Bloqueia (ou libera) a conta de cliente deste pedido nesta loja: ela não consegue mais pedir aqui. */
+export async function customerBlockAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const actor = await ctx('pedidos.cancelar');
+    const d = z.object({ id: z.uuid(), bloquear: z.enum(['1', '0']), motivo: z.string().max(300).optional() }).parse(Object.fromEntries(form));
+    await withTenant(actor.tenantId, async tx => setStoreCustomerBlock(tx, { ...actor, storeId: (await currentStore(tx)).id }, d.id, d.bloquear === '1', d.motivo));
+    done();
+    return { ok: true, message: d.bloquear === '1' ? 'Cliente bloqueado nesta loja.' : 'Cliente liberado.' };
   });
 }

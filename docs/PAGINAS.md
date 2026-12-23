@@ -30,6 +30,9 @@
 | `/midia/<id-da-foto>-g.webp` | Público | id aleatório; só fotos; não revela a loja | Etapa 1 (endereço novo na Etapa 2) |
 | `/admin/faturas` (Mensalidades, `?ver=pagas|todas`) | Superadmin e suporte | + MFA (fechar e registrar pagamento: só superadmin) | Planos |
 | `/assinar` | Estabelecimento | logado; assinar só o proprietário | Planos |
+| `/termos-cliente` | Site | Público | Conta do cliente |
+| `/conta/criar`, `/conta/entrar`, `/conta/recuperar-senha`, `/conta/redefinir-senha/[token]` | Cliente | Público; não indexado; `?voltar=` só aceita caminhos internos | Conta do cliente |
+| `/conta` (Minha conta), `/conta/aceitar-termos` | Cliente | sessão de cliente | Conta do cliente |
 | `/aceitar-termos` | Logado | novo aceite dos termos (versão nova ou primeiro acesso de funcionário) | Termos |
 | `/dashboard/cobranca` (Plano e cobrança) | Estabelecimento | `assinatura.gerenciar` | Planos |
 | `/dashboard/privacidade` | Estabelecimento | `loja.configurar` | Etapa 7 |
@@ -39,6 +42,7 @@
 | `/admin/estabelecimentos/[id]` (`?aba=resumo|cardapio|pedidos|clientes|faturas|historico`) | Superadmin e suporte | + MFA; entrar no painel, taxa, suspensão e demonstração: só superadmin | Admin |
 | `/admin/pedidos`, `/admin/clientes` | Superadmin e suporte | + MFA; abrir registra `admin.viu_*` na auditoria | Admin |
 | `/[nome-da-loja]` | Público | link curto: redireciona para `/loja/[nome-da-loja]` (só loja publicada ou link antigo de loja ativa); nomes das páginas do site são reservados | Link curto |
+| `/loja/[slug]/finalizar` | Cardápio público | sessão de cliente com termos aceitos (senão manda entrar ou aceitar) | Conta do cliente |
 | `/loja/link-antigo` (e `/finalizar`, `/privacidade`) | Público | redireciona para o link atual da loja | Link do cardápio |
 | `/robots.txt`, `/sitemap.xml` | Público | sitemap só com cardápios publicados (sem demonstração/suspensas) | Auditoria |
 | `/api/ping` | Público | sinal de vida sem banco | Hospedagem |

@@ -35,7 +35,7 @@ export default async function TermsPage() {
         <li><strong>Plataforma:</strong> o site, o painel, o cardápio online, o robô do WhatsApp, os aplicativos instaláveis e todos os recursos do {nome}.</li>
         <li><strong>Loja ou Assinante:</strong> a pessoa jurídica (ou o empresário individual) que cria a conta e usa a plataforma no seu negócio.</li>
         <li><strong>Usuário:</strong> qualquer pessoa que entra no painel com login e senha: o titular da conta e os funcionários que a loja cadastrar.</li>
-        <li><strong>Consumidor:</strong> o cliente da loja, que vê o cardápio e faz pedidos. O consumidor não cria conta no {nome}.</li>
+        <li><strong>Consumidor:</strong> o cliente da loja, que vê o cardápio e faz pedidos. Para pedir pelo cardápio online, o consumidor cria uma conta de cliente e aceita os <Link href="/termos-cliente" className="underline">termos de uso do cliente</Link>, que dizem que a loja é quem vende e responde pelos produtos e pela entrega.</li>
         <li><strong>Conteúdo da loja:</strong> tudo o que a loja coloca na plataforma: nome, marca, produtos, preços, fotos, descrições, horários, taxas de entrega, cupons, mensagens e configurações.</li>
         <li><strong>Plano:</strong> a faixa de mensalidade (Essencial, Pro ou Premium) definida pela quantidade de pedidos online concluídos no mês.</li>
       </ul>

@@ -67,6 +67,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <nav aria-label="Legal">
             <p className="font-semibold text-stone-900 dark:text-white">Legal</p>
             <Link href="/termos" className={footLink}>Termos de uso</Link>
+            <Link href="/termos-cliente" className={footLink}>Termos do cliente</Link>
             <Link href="/privacidade" className={footLink}>Política de privacidade</Link>
           </nav>
           <div>

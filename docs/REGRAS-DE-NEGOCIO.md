@@ -22,6 +22,13 @@
 - **Alertas** (só avisam): pedidos online abertos há mais de 24 h; 30% ou mais de cancelamentos com pelo menos 5 pedidos em 30 dias.
 - Assinar, cancelar, cortesia, fechar mês e registrar pagamento ficam na auditoria.
 
+## Conta do cliente e termos do cliente
+- Pedido pelo cardápio online só com conta de cliente (uma conta para todas as lojas) e aceite dos termos do cliente e da política (18+). Pedido de balcão, mesa e PDV continua sem conta.
+- Mudou `CUSTOMER_TERMS_VERSION` (`src/lib/legal.ts`): o cliente aceita de novo antes do próximo pedido.
+- Até 3 pedidos em andamento por conta em cada loja; 5 pedidos a cada 10 minutos por conta.
+- A loja pode bloquear a conta de um pedido dela (motivo obrigatório); vale só naquela loja e pode ser liberado.
+- Excluir a conta apaga nome, e-mail, telefone e senha; os pedidos continuam com as lojas e a prova do aceite fica.
+
 ## Termos de uso e privacidade
 - A conta só é criada com a caixa de aceite marcada (18 anos ou mais, termos e política). Cada aceite grava versão, data, IP e navegador em `term_acceptances` (só inserção).
 - Mudou `TERMS_VERSION` (`src/lib/legal.ts`): todos aceitam de novo antes de usar o painel. Funcionário cadastrado pela loja aceita no primeiro acesso.
@@ -50,7 +57,7 @@
 - Cores da loja: o texto se ajusta (branco ou escuro) e a cor usada como texto é escurecida até contraste 4,5:1.
 
 ## Pedidos online (Etapa 3)
-- O cliente não cria conta: informa nome e WhatsApp. Os dados para a próxima compra ficam só no aparelho dele.
+- Pelo cardápio online, o cliente pede com a conta de cliente (veja "Conta do cliente"). Nome e WhatsApp vêm da conta e podem ser trocados no pedido.
 - Loja fechada ou pausada não recebe pedido (o cliente pode montar o carrinho e enviar quando abrir). Loja sem horário cadastrado recebe.
 - Produto: tamanho obrigatório quando houver; adicionais respeitam mínimo e máximo de cada grupo; até 50 unidades por item e 50 itens por pedido.
 - Pizza: até N sabores (da categoria) no mesmo tamanho; preço pelo mais caro ou pela média, conforme a loja.

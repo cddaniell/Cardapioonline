@@ -72,7 +72,8 @@ try {
   await c.waitForURL(`**/loja/${novo}`);
   ok(await seen(c.getByRole('heading', { name: `Lanchonete link ${run}` })), 'link antigo abre o cardápio no link novo');
   await c.goto(`${BASE}/loja/${store.slug}/finalizar`);
-  await c.waitForURL(`**/loja/${novo}/finalizar`);
+  // Depois do redirecionamento, quem não tem conta de cliente vai entrar e volta para o finalizar da loja nova.
+  await c.waitForURL(u => u.pathname === `/loja/${novo}/finalizar` || u.searchParams.get('voltar') === `/loja/${novo}/finalizar`);
   ok(true, 'página de finalizar também redireciona');
   console.log('Link curto');
   await c.goto(`${BASE}/${novo}`);

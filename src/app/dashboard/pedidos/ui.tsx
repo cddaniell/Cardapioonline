@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
 import { ACTION_LABEL, type OrderStatus } from '@/lib/order-status';
-import { cancelOrderAction, changeStatusAction, refundPixAction, testOrderAction } from './actions';
+import { cancelOrderAction, changeStatusAction, customerBlockAction, refundPixAction, testOrderAction } from './actions';
 
 /** Botão grande que leva o pedido ao próximo passo. Se outra pessoa já mexeu, recusa e atualiza a tela. */
 export function StatusButton({ id, seen, to, size = 'lg', className }: { id: string; seen: OrderStatus; to: OrderStatus; size?: 'md' | 'lg'; className?: string }) {
@@ -75,5 +75,32 @@ export function RefundPixForm({ id }: { id: string }) {
       <SubmitButton variant="danger" pendingText="Devolvendo…">Devolver Pix ao cliente</SubmitButton>
       <FormMessage state={state} />
     </form>
+  );
+}
+
+/** Bloquear a conta do cliente nesta loja (trote, calote, golpe). Ela não consegue mais pedir aqui. */
+export function CustomerBlockForm({ id, blocked, reason }: { id: string; blocked: boolean; reason: string | null }) {
+  const [state, action] = useActionState(customerBlockAction, undefined);
+  if (blocked) return (
+    <form action={action} className="space-y-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200" data-testid="cliente-bloqueado">
+      <p>Cliente bloqueado nesta loja. Motivo: {reason}</p>
+      <input type="hidden" name="id" value={id} /><input type="hidden" name="bloquear" value="0" />
+      <SubmitButton size="sm" variant="secondary" pendingText="Liberando…">Liberar cliente</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+  return (
+    <details className="rounded-xl ring-1 ring-stone-200 dark:ring-stone-800" data-testid="bloquear-cliente">
+      <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium">Bloquear este cliente…</summary>
+      <form action={action} className="space-y-3 px-4 pb-4">
+        <p className="text-sm text-stone-600 dark:text-stone-400">Use em caso de trote, calote ou golpe. A conta não consegue mais pedir nesta loja.</p>
+        <input type="hidden" name="id" value={id} /><input type="hidden" name="bloquear" value="1" />
+        <label htmlFor="motivo-bloqueio" className="block text-sm font-medium">Motivo (fica registrado)</label>
+        <input id="motivo-bloqueio" name="motivo" required minLength={3} maxLength={300} placeholder="Ex.: pedido falso, endereço inexistente"
+          className="h-12 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700" />
+        <SubmitButton variant="danger" pendingText="Bloqueando…">Bloquear cliente</SubmitButton>
+        <FormMessage state={state} />
+      </form>
+    </details>
   );
 }

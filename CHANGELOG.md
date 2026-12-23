@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.42.0] — 2026-12-23 — Conta do cliente, termos do cliente e proteção contra fraude
+
+### Conta do cliente
+- **Pedir pelo cardápio online exige conta de cliente** (e-mail, WhatsApp e senha). Uma conta vale para todas as lojas. Sem conta, o "Finalizar" leva a **Entrar / Criar conta** e volta para o carrinho depois.
+- **Aceite obrigatório dos termos do cliente e da política de privacidade**, com declaração de 18 anos ou mais. O servidor recusa sem o aceite. Cada aceite fica gravado com versão, data, IP e navegador, numa tabela que só aceita inserção (prova).
+- Termos mudaram (`CUSTOMER_TERMS_VERSION`): o cliente aceita de novo antes do próximo pedido.
+- **Minha conta**: dados, lista dos pedidos em todas as lojas com o link de acompanhamento, sair e **excluir a conta** (apaga nome, e-mail, telefone e senha; pedidos e prova do aceite ficam).
+- Esqueci a senha por link de uso único (30 minutos), que também encerra as sessões abertas.
+- Nome e WhatsApp do pedido vêm preenchidos pela conta.
+
+### Termos do cliente (`/termos-cliente`)
+- Página completa: a loja vende e responde por produtos, preços, alergênicos e entrega; a plataforma é a tecnologia; o pedido é proposta de compra; **proibido** trote, pedido falso, comprovante falso, golpe de Pix, calote, contestação de má-fé, abuso de cupom, explorar falhas e robôs (com os crimes do Código Penal); "encontrou um erro? avise e não use"; prevenção de fraude e bloqueio; registros eletrônicos como prova; limites de responsabilidade sem tirar direitos do CDC; foro do domicílio do consumidor.
+- Termos da loja e política de privacidade atualizados para a conta do cliente. Links no rodapé do site e do cardápio.
+
+### Proteção contra fraude
+- No servidor, a cada pedido: conta ativa, termos aceitos, **até 3 pedidos em andamento por conta em cada loja**, limite de 5 pedidos a cada 10 minutos por conta (além dos limites por IP e telefone que já existiam).
+- **A loja bloqueia o cliente** na tela do pedido (trote, calote, golpe), com motivo registrado e auditado; vale só naquela loja e pode ser desfeito.
+- Limites de tentativas no cadastro (8 por hora por IP), na entrada (por e-mail e por IP) e no "esqueci a senha"; resposta igual exista ou não a conta.
+- Migration 0041 (contas, sessões, links de senha, aceites e bloqueios do cliente; conta no pedido).
+
 ## [0.41.0] — 2026-12-23 — Planos mensais, fim da taxa por pedido, termos de uso e privacidade
 
 ### Planos
