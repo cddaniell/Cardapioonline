@@ -1,6 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { withPlatform } from '@/server/db';
 import { runAction, type ActionState } from '@/server/action';
@@ -9,6 +10,7 @@ import { rateLimit } from '@/server/ratelimit';
 import { clientIp } from '@/server/auth/next';
 import { appUrl, emailDeliveryActive, sendMail } from '@/server/mailer';
 import { recordError } from '@/server/monitoring';
+import { customerReset, customerWelcome } from '@/server/mail/templates';
 import {
   checkCustomerCredentials, createCustomerSession, deleteCustomerAccount, issueCustomerReset, recordCustomerAcceptance,
   registerCustomer, resetCustomerPassword, revokeCustomerSession,
@@ -31,6 +33,11 @@ export async function customerSignupAction(_: ActionState, form: FormData): Prom
       return createCustomerSession(tx, id, ua);
     });
     await setCustomerCookie(token);
+    // Boas-vindas por e-mail depois da resposta (não atrasa o pedido). Também avisa se a conta foi criada por outra pessoa.
+    if (emailDeliveryActive()) {
+      const { email, name } = data;
+      after(() => customerWelcome(name, `${appUrl()}/conta`).then(m => sendMail({ to: email, ...m })).catch(e => recordError(e, { source: 'mailer', route: 'cliente_boas_vindas' })));
+    }
     target = back(form);
   });
   if (target) redirect(target);
@@ -94,7 +101,7 @@ export async function customerResetRequestAction(_: ActionState, form: FormData)
       await rateLimit(tx, `cliente:reset:email:${email}`, 3, 3600);
       return issueCustomerReset(tx, email);
     });
-    if (token) await sendMail({ to: email, subject: 'Criar nova senha', text: `Para criar uma nova senha da sua conta de cliente, abra:\n${appUrl()}/conta/redefinir-senha/${token}\n\nO link vale por 30 minutos. Se você não pediu, ignore este e-mail.` })
+    if (token) await customerReset(`${appUrl()}/conta/redefinir-senha/${token}`).then(m => sendMail({ to: email, ...m }))
       .catch(e => recordError(e, { source: 'mailer', route: 'cliente_redefinir_senha' }));
     // Mesma resposta com e sem conta: não revela quais e-mails estão cadastrados.
     return { message: 'Se houver uma conta com este e-mail, enviamos um link para criar uma nova senha.' };
