@@ -26,8 +26,23 @@ env:
     availability: [RUNTIME]
   - variable: NEXT_TELEMETRY_DISABLED
     value: "1"
+  # E-mails (confirmar conta, esqueci a senha) saem do Gmail da empresa com uma senha de app.
+  # A senha fica só no Secret Manager (segredo GMAIL_APP_PASSWORD). Ver docs/PRODUCAO.md, seção 1.
   - variable: MAIL_DRIVER
-    value: console
+    value: gmail
+    availability: [RUNTIME]
+  - variable: GMAIL_USER
+    value: nextgencentrali@gmail.com
+    availability: [RUNTIME]
+  - variable: MAIL_FROM_NAME
+    value: NextMenu
+    availability: [RUNTIME]
+  - variable: GMAIL_APP_PASSWORD
+    secret: GMAIL_APP_PASSWORD
+    availability: [RUNTIME]
+  # Com o envio ligado, a loja confirma o e-mail antes de publicar o cardápio.
+  - variable: EMAIL_CONFIRMATION_REQUIRED
+    value: "1"
     availability: [RUNTIME]
   # Endereço público do site: links de acompanhar pedido, QR Code do cartaz, e-mails.
   # Ao ligar um domínio próprio, troque aqui.

@@ -8,7 +8,7 @@ Há duas opções. A **Opção A (Gmail)** é grátis e não precisa de domínio
 
 ### Opção A: Gmail (grátis, cerca de 500 e-mails por dia)
 
-Os e-mails saem do Gmail da empresa (ex.: `Nextinvincible86@gmail.com`).
+Os e-mails saem do Gmail da empresa (`nextgencentrali@gmail.com`, já configurado no `apphosting.yaml`).
 
 1. Na conta Google da empresa, ligue a **verificação em duas etapas**: https://myaccount.google.com/signinoptions/twosv
 2. Crie uma **senha de app** com o nome `Cardapio`: https://myaccount.google.com/apppasswords

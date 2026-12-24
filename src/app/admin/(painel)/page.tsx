@@ -55,7 +55,7 @@ export default async function AdminHome() {
       <Card className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
         <div>
           <p className="font-medium">Envio de e-mails: {mailOn ? <span className="text-green-700 dark:text-green-400">ativo</span> : <span className="text-amber-700 dark:text-amber-400">desligado</span>}</p>
-          <p className="text-stone-600 dark:text-stone-400">{emailConfirmationRequired() ? 'Confirmação de e-mail exigida para publicar a loja.' : 'Confirmação de e-mail desligada: as lojas publicam sem confirmar.'}{!mailOn && ' Para enviar e-mails, configure o Resend (ver docs/PRODUCAO.md).'}</p>
+          <p className="text-stone-600 dark:text-stone-400">{emailConfirmationRequired() ? 'Confirmação de e-mail exigida para publicar a loja.' : 'Confirmação de e-mail desligada: as lojas publicam sem confirmar.'}{!mailOn && ' Para enviar e-mails, configure o Gmail ou o Resend (ver docs/PRODUCAO.md).'}</p>
         </div>
         <div>
           <p className="font-medium">Erros nas últimas 24 h: {errors}</p>
