@@ -8,6 +8,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { getBrand, getCompany } from '@/server/settings';
 import { formatDocument } from '@/lib/cpf';
 import { BRAND } from '@/lib/brand';
+import { KeepCampaign } from '@/components/keep-campaign';
 
 const NAV = [
   { href: '/funcionalidades', label: 'Funcionalidades' },
@@ -22,6 +23,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const [brand, company] = await Promise.all([getBrand(), getCompany()]);
   return (
     <div className="flex min-h-dvh flex-col bg-white dark:bg-stone-950">
+      <KeepCampaign />
       <header className="sticky top-0 z-30 border-b border-stone-200/70 bg-white/80 backdrop-blur-lg dark:border-stone-800/70 dark:bg-stone-950/80">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4">
           <Logo name={brand.nome} />

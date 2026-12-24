@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.43.0] — 2026-12-24 — Central de IA (AI Command Center)
+
+### Novo
+- **Admin → Central de IA** (só superadministrador): 17 agentes de marketing e vendas da NextMenu, com fila gravada no banco, custo por agente e botão **Parar tudo**.
+- **Claude e OpenAI trabalham juntos** pelas APIs oficiais: proposta, crítica, versão final e auditoria, com no máximo duas rodadas. Uma conferência por código barra preço, promessa e link errados.
+- Começa em **modo de teste** (simulado, sem custo) e nível 1. Limites de gasto por dia e por mês. Nada é publicado, enviado ou cobrado pelos agentes.
+- **Calendário** com plano de lançamento de 30 dias, **Comercial** (funil de interessados com autorização de contato), **Memória** com versões e **Resultados**.
+- Origem das contas novas pelos parâmetros UTM do link, sem cookie.
+- `POST /api/tarefas/central-ia` para agendador externo (`CENTRAL_IA_JOB_TOKEN`).
+- Migration 0042. Guia em `docs/CENTRAL-IA.md`. Agentes e skills em `.claude/`.
+
+### Ainda não existe
+- Conexão com Instagram, WhatsApp da NextMenu e Meta Ads, e criação de imagem ou vídeo. O painel mostra como indisponível.
+
 ## [0.42.0] — 2026-12-23 — Conta do cliente, termos do cliente e proteção contra fraude
 
 ### Conta do cliente

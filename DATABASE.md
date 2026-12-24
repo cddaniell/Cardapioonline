@@ -254,3 +254,7 @@ erDiagram
 ```
 
 Todas essas tabelas terão `tenant_id` (e `store_id` quando aplicável) com RLS e FK composta, seguindo o padrão de `business_hours`. `webhook_events` terá restrição única `(provider, external_id)` para garantir idempotência. `inventory_movements` terá única `(tenant_id, source_type, source_id, inventory_item_id)` para impedir baixa duplicada.
+
+## Central de IA (0042)
+
+Dados da plataforma, sem `tenant_id`, com RLS `platform_only`: `ai_agents` (ativo ou pausado), `ai_tasks` (fila e entregas), `ai_messages` (conversa entre modelos, uma por etapa e rodada), `ai_agent_costs`, `ai_knowledge` e `ai_knowledge_versions` (memória com busca em português), `sales_leads` e `sales_lead_events` (interessados em assinar), `content_posts` (calendário) e `signup_sources` (origem da conta). Ver `docs/CENTRAL-IA.md`.

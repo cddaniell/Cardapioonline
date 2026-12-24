@@ -11,6 +11,7 @@ import { sendMail, appUrl, emailConfirmationRequired, emailDeliveryActive } from
 import { recordError } from '@/server/monitoring';
 import { checkCredentials, consumeToken, createSession, issueToken, registerUser, resetPassword, revokeSession } from '@/server/auth/service';
 import { clearSessionCookie, clientIp, currentUser, setSessionCookie } from '@/server/auth/next';
+import { recordSignupSource } from '@/server/central-ia/results';
 import { loginSchema, passwordSchema, signupSchema } from '@/lib/validation';
 import { z } from 'zod';
 
@@ -37,6 +38,7 @@ export async function signupAction(_: ActionState, form: FormData): Promise<Acti
     const { userId, token } = await withPlatform(async tx => {
       await rateLimit(tx, `cadastro:${ip ?? 'desconhecido'}`, 10, 3600);
       const userId = await registerUser(tx, data, { ip, userAgent: ua });
+      await recordSignupSource(tx, userId, Object.fromEntries(form));
       return { userId, token: await createSession(tx, userId, ua) };
     });
     await setSessionCookie(token);

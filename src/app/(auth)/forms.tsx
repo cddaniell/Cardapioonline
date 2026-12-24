@@ -22,12 +22,13 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
   );
 }
 
-export function SignupForm({ plan }: { plan?: string }) {
+export function SignupForm({ plan, origin = {} }: { plan?: string; origin?: Record<string, string> }) {
   const [state, action] = useActionState(signupAction, undefined);
   return (
     <form action={action} className="space-y-4" noValidate>
       <FormMessage state={state} />
       {plan && <input type="hidden" name="plano" value={plan} />}
+      {Object.entries(origin).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <Field label="Nome completo" name="fullName" autoComplete="name" required state={state} />
       <Field label="E-mail" name="email" type="email" autoComplete="email" required state={state} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

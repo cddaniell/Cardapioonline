@@ -38,7 +38,7 @@ export function SelectField({ label, name, state, options, defaultValue, ...prop
   );
 }
 
-export function SubmitButton({ children, pendingText, ...props }: ButtonProps & { children: React.ReactNode; pendingText?: string; className?: string }) {
+export function SubmitButton({ children, pendingText, ...props }: ButtonProps & { children: React.ReactNode; pendingText?: string; className?: string; name?: string; value?: string }) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending} aria-busy={pending} {...props}>
