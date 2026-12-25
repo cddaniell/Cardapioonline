@@ -40,6 +40,11 @@ env:
   - variable: GMAIL_APP_PASSWORD
     secret: GMAIL_APP_PASSWORD
     availability: [RUNTIME]
+  # IA do robô do WhatsApp (Claude, da Anthropic). A chave fica só no Secret Manager
+  # (segredo ANTHROPIC_API_KEY). Ver docs/WHATSAPP.md, "Ativar na plataforma".
+  - variable: ANTHROPIC_API_KEY
+    secret: ANTHROPIC_API_KEY
+    availability: [RUNTIME]
   # Com o envio ligado, a loja confirma o e-mail antes de publicar o cardápio.
   - variable: EMAIL_CONFIRMATION_REQUIRED
     value: "1"

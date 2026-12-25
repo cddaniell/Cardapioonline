@@ -27,12 +27,13 @@ O robô usa a **API oficial do WhatsApp (Meta)**. Cada loja usa o próprio núme
 ## Conversa com IA (opcional)
 Com a IA ligada, o cliente pode escrever do jeito dele ("tem pizza de calabresa?", "quanto fica a entrega no Centro?", "vocês abrem domingo?"). O robô responde com os dados da loja e manda o link do cardápio para fazer o pedido.
 
-- **Liga em dois níveis:** a plataforma ativa a IA (segredo `ANTHROPIC_API_KEY` no servidor) e cada loja liga ou desliga em **Robô do WhatsApp → Conversa com IA**. Começa desligada.
+- **Liga em dois níveis:** a plataforma ativa a IA (segredo `ANTHROPIC_API_KEY` no servidor) e cada loja liga ou desliga em **Robô do WhatsApp → Conversa com IA**. **Já vem ligada** quando a loja conecta o número.
+- **Só com plano:** a IA responde durante o teste grátis, com plano ativo ou cortesia. Com a mensalidade em atraso, ela pausa (o robô de botões continua) e volta sozinha quando a loja regulariza.
 - **O que a IA sabe:** só o que a vitrine já mostra: cardápio com preços, esgotados, horários, situação agora, endereço, bairros/zonas com taxa e prazo, formas de pagamento e o último pedido daquele número.
 - **O que ela não faz:** não anota pedido pela conversa (o pedido é sempre pelo link, onde os preços são conferidos), não inventa preço nem promoção e não manda link de outro site (links estranhos são apagados antes de enviar).
 - **Reclamação ou problema:** a IA passa para a equipe ("Falar com atendente") e o robô fica quieto com aquele cliente.
 - **Botões continuam:** quem toca nos botões recebe a resposta fixa, sem IA. Se a IA falhar ou demorar, o robô de botões responde no lugar.
-- **Limites:** até 300 respostas com IA por loja por dia (`WHATSAPP_AI_DAILY_LIMIT`) e 30 por cliente por dia. Passando disso, o robô de botões responde até o dia seguinte.
+- **Limites:** respostas com IA por loja por dia conforme o plano: Essencial 100, Pro 300, Premium 800 (teste grátis e cortesia: 800). `WHATSAPP_AI_DAILY_LIMIT` só reduz. E 30 por cliente por dia. Passando disso, o robô de botões responde até o dia seguinte.
 - **Privacidade:** vai para a IA o texto da conversa (últimas 12 mensagens) e os dados públicos da loja. O telefone e o nome do cliente **não** vão.
 - **Modelo:** `claude-haiku-5-5` por padrão, o mais barato (menos de R$ 0,01 por resposta). Para respostas mais caprichadas (e cerca de 30 vezes mais caras), troque `WHATSAPP_AI_MODEL` para `claude-sonnet-5-5` ou `claude-opus-5-5`.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.46.0] — 2026-12-25 — IA do WhatsApp com o plano
+
+- A IA do robô do WhatsApp responde para lojas com plano (teste grátis, ativo ou cortesia), com o limite diário do plano (Essencial 100, Pro 300, Premium 800).
+- Mensalidade em atraso: a IA pausa e o robô de botões continua; o painel avisa e volta sozinho ao regularizar.
+- A IA já vem ligada quando a loja conecta o número do WhatsApp.
+- O painel mostra o limite do plano (antes mostrava o limite geral do servidor).
+- Produção: `ANTHROPIC_API_KEY` ligado ao segredo no `apphosting.yaml`.
+
 ## [0.43.0] — 2026-12-24 — E-mails com a marca
 
 - E-mails enviados pelo Gmail da empresa (`nextgencentrali@gmail.com`, remetente **NextMenu**).
