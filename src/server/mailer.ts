@@ -15,8 +15,10 @@
  * esperando um e-mail que não vai chegar.
  */
 import nodemailer from 'nodemailer';
+import { EMAIL_LOGO_CID, EMAIL_LOGO_PNG_BASE64 } from './mail/logo';
 
-export interface Mail { to: string; subject: string; text: string }
+/** `html` é opcional: quem não abre HTML lê o `text`. */
+export interface Mail { to: string; subject: string; text: string; html?: string }
 
 export class MailNotConfiguredError extends Error {
   constructor() { super('Envio de e-mail não configurado.'); this.name = 'MailNotConfiguredError'; }
@@ -96,7 +98,7 @@ export async function sendMail(mail: Mail): Promise<void> {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: process.env.MAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.text }),
+      body: JSON.stringify({ from: process.env.MAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.text, ...(mail.html ? { html: mail.html } : {}) }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`Falha no envio de e-mail (HTTP ${res.status}).`);
@@ -105,7 +107,16 @@ export async function sendMail(mail: Mail): Promise<void> {
   if (driver === 'gmail') {
     if (!gmailConfigured()) throw new MailNotConfiguredError();
     try {
-      await gmail().sendMail({ from: gmailFrom(), to: mail.to, subject: mail.subject, text: mail.text });
+      await gmail().sendMail({
+        from: gmailFrom(), to: mail.to, subject: mail.subject, text: mail.text,
+        ...(mail.html ? {
+          html: mail.html,
+          // Logo anexado dentro do e-mail: aparece sem o leitor precisar baixar imagens de fora.
+          attachments: mail.html.includes(`cid:${EMAIL_LOGO_CID}`)
+            ? [{ filename: 'nextmenu.png', content: EMAIL_LOGO_PNG_BASE64, encoding: 'base64', cid: EMAIL_LOGO_CID, contentType: 'image/png' }]
+            : [],
+        } : {}),
+      });
     } catch (e) {
       // Sem detalhes do servidor na mensagem (podem citar o endereço); o código basta para diagnosticar.
       const code = (e as { code?: string; responseCode?: number }).code ?? (e as { responseCode?: number }).responseCode ?? 'desconhecido';

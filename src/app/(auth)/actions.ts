@@ -8,6 +8,7 @@ import { AppError } from '@/server/errors';
 import { rateLimit } from '@/server/ratelimit';
 import { audit } from '@/server/audit';
 import { sendMail, appUrl, emailConfirmationRequired, emailDeliveryActive } from '@/server/mailer';
+import { ownerReset, verifyEmail as verifyEmailMail } from '@/server/mail/templates';
 import { recordError } from '@/server/monitoring';
 import { checkCredentials, consumeToken, createSession, issueToken, registerUser, resetPassword, revokeSession } from '@/server/auth/service';
 import { clearSessionCookie, clientIp, currentUser, setSessionCookie } from '@/server/auth/next';
@@ -19,7 +20,7 @@ async function sendVerification(userId: string, email: string): Promise<'enviado
   if (!emailConfirmationRequired()) return 'desligado';
   try {
     const token = await withPlatform(tx => issueToken(tx, userId, 'verificar_email', 60 * 24));
-    await sendMail({ to: email, subject: 'Confirme seu e-mail', text: `Olá! Para confirmar seu e-mail, abra o link abaixo:\n${appUrl()}/verificar-email/${token}\n\nO link vale por 24 horas. Se você não criou uma conta, ignore esta mensagem.` });
+    await sendMail({ to: email, ...(await verifyEmailMail(`${appUrl()}/verificar-email/${token}`)) });
     return 'enviado';
   } catch (e) {
     await recordError(e, { source: 'mailer', route: 'verificacao_email' });
@@ -101,7 +102,7 @@ export async function requestResetAction(_: ActionState, form: FormData): Promis
       return u ? { id: u.id as string, token: await issueToken(tx, u.id, 'redefinir_senha', 30) } : null;
     });
     // Falha de envio fica no monitoramento, mas a resposta é a mesma: mostrar o erro revelaria que a conta existe.
-    if (target) await sendMail({ to: email, subject: 'Redefinição de senha', text: `Para criar uma nova senha, abra:\n${appUrl()}/redefinir-senha/${target.token}\n\nO link vale por 30 minutos. Se você não pediu, ignore este e-mail.` })
+    if (target) await ownerReset(`${appUrl()}/redefinir-senha/${target.token}`).then(m => sendMail({ to: email, ...m }))
       .catch(e => recordError(e, { source: 'mailer', route: 'redefinir_senha' }));
     // Mesma resposta com e sem conta: não revela quais e-mails estão cadastrados.
     return { message: 'Se houver uma conta com este e-mail, enviamos um link para redefinir a senha.' };

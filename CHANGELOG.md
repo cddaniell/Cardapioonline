@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.0] — 2026-12-24 — E-mails com a marca
+
+- E-mails enviados pelo Gmail da empresa (`nextgencentrali@gmail.com`, remetente **NextMenu**).
+- Novo visual: logo da NextMenu dentro do e-mail (anexado, aparece sem baixar imagens), cartão branco, faixa e botão laranja, aviso de segurança e rodapé com suporte, empresa, termos e privacidade. Sempre com versão em texto puro.
+- Confirmação de e-mail, nova senha do painel e nova senha do cliente com o visual novo.
+- **Boas-vindas do cliente:** ao criar a conta, o cliente recebe um e-mail confirmando, com aviso se não foi ele.
+
 ## [0.42.0] — 2026-12-23 — Conta do cliente, termos do cliente e proteção contra fraude
 
 ### Conta do cliente
