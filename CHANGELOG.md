@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.44.0] — 2026-12-25 — Contador no cardápio
+
+- Produto simples: depois do **+**, o cartão mostra **− quantidade +**. O − tira uma; em zero o contador some e volta só o +.
+- Toques repetidos somam na mesma linha do carrinho (não criam linhas separadas). Máximo de 99 por toque.
+
 ## [0.43.0] — 2026-12-24 — E-mails com a marca
 
 - E-mails enviados pelo Gmail da empresa (`nextgencentrali@gmail.com`, remetente **NextMenu**).

@@ -37,6 +37,22 @@ export function useCart(slug: string) {
     add: (sel: CartSelection) => save([...read(slug), { ...sel, key: crypto.randomUUID() }]),
     setQty: (key: string, quantity: number) => save(read(slug).map(l => l.key === key ? { ...l, quantity } : l).filter(l => l.quantity > 0)),
     remove: (key: string) => save(read(slug).filter(l => l.key !== key)),
+    /**
+     * Contador do produto simples no cardápio (+ e −). Soma na linha "limpa" (sem tamanho, escolha nem
+     * observação) em vez de criar uma linha a cada toque; ao tirar, mexe primeiro nessa linha e depois
+     * na mais recente. Linha que chega a zero sai do carrinho.
+     */
+    bump: (productId: string, delta: 1 | -1) => {
+      const cur = read(slug);
+      const plain = (l: CartLine) => l.productId === productId && !l.sizeId && !l.options.length && !l.notes && !l.flavorIds?.length;
+      let i = cur.findIndex(plain);
+      if (delta < 0 && i < 0) i = cur.map(l => l.productId).lastIndexOf(productId);
+      if (i < 0) {
+        if (delta > 0) save([...cur, { productId, sizeId: null, options: [], quantity: 1, notes: '', key: crypto.randomUUID() }]);
+        return;
+      }
+      save(cur.map((l, j) => j === i ? { ...l, quantity: Math.min(99, l.quantity + delta) } : l).filter(l => l.quantity > 0));
+    },
     clear: () => save([]),
   };
 }

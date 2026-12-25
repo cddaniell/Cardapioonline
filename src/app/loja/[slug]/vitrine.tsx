@@ -3,7 +3,7 @@ import { PIZZA_RULES } from '@/lib/cart';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  AtSign, Bike, Check, ChevronRight, Clock, CreditCard, Info, Lightbulb, MapPin, MessageCircle, Plus, Search, ShieldCheck,
+  AtSign, Bike, Check, ChevronRight, Clock, CreditCard, Info, Lightbulb, MapPin, MessageCircle, Minus, Plus, Search, ShieldCheck,
   RotateCcw, ShoppingBag, Sparkles, Star, Store, UtensilsCrossed, X,
 } from 'lucide-react';
 import type { PublicCategory, PublicProduct, PublicStore } from '@/server/storefront/service';
@@ -113,8 +113,12 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
   }
   function quickAdd(p: PublicProduct) {
     if (!canOrder) return show(p);
-    cart.add({ productId: p.id, sizeId: null, options: [], quantity: 1, notes: '' });
-    hideTip(); toast(`${p.name} foi para o carrinho.`);
+    const first = !inCart.get(p.id);
+    cart.bump(p.id, 1);
+    hideTip(); if (first) toast(`${p.name} foi para o carrinho.`);
+  }
+  function quickRemove(p: PublicProduct) {
+    cart.bump(p.id, -1);
   }
 
   const dot = status?.kind === 'aberta' ? 'bg-emerald-500' : status?.kind === 'pausada' ? 'bg-amber-400' : 'bg-stone-400';
@@ -280,7 +284,7 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
                         <li key={p.id} className={`relative rounded-2xl bg-white shadow-sm transition ${qty ? 'ring-2 ring-[var(--loja-destaque)]' : 'ring-1 ring-stone-200'} ${p.available ? '' : 'opacity-60'}`}>
                           <button onClick={() => show(p)}
                             className="flex w-full gap-3 p-3 text-left">
-                            <span className={`min-w-0 flex-1 ${simple && canOrder && !p.imageUrl && !withPhotos ? 'pr-12' : ''}`}>
+                            <span className={`min-w-0 flex-1 ${simple && canOrder && !p.imageUrl && !withPhotos ? (qty ? 'pr-32' : 'pr-12') : ''}`}>
                               <span className="block font-semibold leading-snug">{p.name}</span>
                               {p.description && <span className="mt-1 line-clamp-2 block text-[15px] leading-snug text-stone-600">{p.description}</span>}
                               <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -300,14 +304,29 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
                             {p.imageUrl ? <img src={p.imageUrl} alt="" loading="lazy" className="size-28 shrink-0 rounded-xl object-cover" />
                               : withPhotos ? <Placeholder className="size-28 shrink-0 rounded-xl" /> : null}
                           </button>
-                          {qty > 0 && <span className="pointer-events-none absolute left-3 top-0 -translate-y-1/2 rounded-full px-2 py-0.5 text-xs font-bold shadow" style={{ background: colors.primary, color: colors.onPrimary }}>{qty} no carrinho</span>}
-                          {simple && canOrder && (
+                          {qty > 0 && !(simple && canOrder) && <span className="pointer-events-none absolute left-3 top-0 -translate-y-1/2 rounded-full px-2 py-0.5 text-xs font-bold shadow" style={{ background: colors.primary, color: colors.onPrimary }}>{qty} no carrinho</span>}
+                          {simple && canOrder && (qty > 0 ? (
+                            // Contador: − quantidade +. Em zero, volta a ficar só o +.
+                            <div role="group" aria-label={`Quantidade de ${p.name}`} data-testid="contador"
+                              className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-white p-0.5 shadow-lg ring-1 ring-stone-200">
+                              <button onClick={() => quickRemove(p)} aria-label={qty === 1 ? `Tirar ${p.name} do carrinho` : `Tirar uma ${p.name}`}
+                                className="grid size-11 place-items-center rounded-full text-[var(--loja-destaque)] ring-2 ring-[var(--loja-destaque)] transition active:scale-90">
+                                <Minus className="size-6" aria-hidden />
+                              </button>
+                              <span aria-live="polite" aria-label={`${qty} no carrinho`} className="min-w-8 text-center text-lg font-bold tabular-nums">{qty}</span>
+                              <button onClick={() => quickAdd(p)} aria-label={`Pôr mais uma ${p.name}`} disabled={qty >= 99}
+                                style={{ background: colors.primary, color: colors.onPrimary }}
+                                className="grid size-11 place-items-center rounded-full transition active:scale-90 disabled:opacity-50">
+                                <Plus className="size-6" aria-hidden />
+                              </button>
+                            </div>
+                          ) : (
                             <button onClick={() => quickAdd(p)} aria-label={`Pôr ${p.name} no carrinho`}
                               style={{ background: colors.primary, color: colors.onPrimary }}
                               className="absolute bottom-2 right-2 grid size-11 place-items-center rounded-full shadow-lg ring-2 ring-white transition active:scale-90">
                               <Plus className="size-6" aria-hidden />
                             </button>
-                          )}
+                          ))}
                         </li>
                       );
                     })}
