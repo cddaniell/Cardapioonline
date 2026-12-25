@@ -58,3 +58,7 @@ env:
   - variable: PLATFORM_CLAIM_TOKEN
     secret: PLATFORM_CLAIM_TOKEN
     availability: [RUNTIME]
+  # IA do robô do WhatsApp (Claude Haiku, o modelo mais barato). Ver docs/WHATSAPP.md.
+  - variable: ANTHROPIC_API_KEY
+    secret: ANTHROPIC_API_KEY
+    availability: [RUNTIME]
