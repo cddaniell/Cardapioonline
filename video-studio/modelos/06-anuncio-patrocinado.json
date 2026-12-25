@@ -10,7 +10,7 @@
       "duracao": 2.6,
       "energia": 2,
       "legenda": "nao",
-      "fala": "Ainda anota pedido no papel?",
+      "fala": "Você ainda anota pedido no papel?",
       "linhas": ["Ainda anota", "pedido no *papel*?"]
     },
     {

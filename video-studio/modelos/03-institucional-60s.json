@@ -62,6 +62,23 @@
       ]
     },
     {
+      "tipo": "lista",
+      "energia": 3,
+      "titulo": "Do salão ao *delivery*",
+      "fala": "Mesa, balcão e entrega entram na mesma fila. Avaliações e cupons ajudam a manter contato com quem já comprou. E cada funcionário vê só o que precisa.",
+      "itens": [
+        {"texto": "Mesa, balcão e entrega juntos", "em": 0.2},
+        {"texto": "Avaliações e cupons", "palavra": "Avaliações"},
+        {"texto": "Acesso por funcionário", "palavra": "funcionário"}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "energia": 5,
+      "fala": "Você cuida da comida. A gente organiza o resto.",
+      "linhas": ["Você cuida da *comida*.", "A gente organiza", "o resto."]
+    },
+    {
       "tipo": "reuniao",
       "energia": 5,
       "titulo": "Tudo num *lugar só*",
