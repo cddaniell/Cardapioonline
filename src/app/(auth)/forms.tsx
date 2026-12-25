@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { Field, FormMessage, SubmitButton } from '@/components/ui/form';
-import { loginAction, requestResetAction, resetPasswordAction, signupAction } from './actions';
+import { googleOwnerSignupAction, loginAction, requestResetAction, resetPasswordAction, signupAction } from './actions';
 
 export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
   const [state, action] = useActionState(loginAction, undefined);
@@ -68,6 +68,26 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <Field label="Nova senha" name="password" type="password" autoComplete="new-password" required state={state} hint="Mínimo de 10 caracteres, com letras e números." />
       <Field label="Confirme a nova senha" name="passwordConfirm" type="password" autoComplete="new-password" required state={state} />
       <SubmitButton className="w-full">Salvar nova senha</SubmitButton>
+    </form>
+  );
+}
+
+export function GoogleOwnerSignupForm({ name }: { name: string }) {
+  const [state, action] = useActionState(googleOwnerSignupAction, undefined);
+  return (
+    <form action={action} className="space-y-4" noValidate data-testid="form-google-loja">
+      <FormMessage state={state} />
+      <Field label="Nome completo" name="fullName" autoComplete="name" required defaultValue={name} state={state} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Telefone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(11) 99999-0000" required state={state} />
+        <Field label="WhatsApp" name="whatsapp" type="tel" inputMode="tel" placeholder="(11) 99999-0000" required state={state} />
+      </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="acceptTerms" required className="mt-0.5 size-4 shrink-0 accent-brand-600" />
+        <span>Tenho 18 anos ou mais, li e aceito os <Link href="/termos" target="_blank" className="underline">termos de uso</Link> e a <Link href="/privacidade" target="_blank" className="underline">política de privacidade</Link>. A conta só é criada com este aceite.</span>
+      </label>
+      {state?.fields?.acceptTerms && <p className="text-sm text-red-600">{state.fields.acceptTerms}</p>}
+      <SubmitButton className="w-full" pendingText="Criando conta…">Criar conta</SubmitButton>
     </form>
   );
 }

@@ -12,7 +12,10 @@ import { ownerReset, verifyEmail as verifyEmailMail } from '@/server/mail/templa
 import { recordError } from '@/server/monitoring';
 import { checkCredentials, consumeToken, createSession, issueToken, registerUser, resetPassword, revokeSession } from '@/server/auth/service';
 import { clearSessionCookie, clientIp, currentUser, setSessionCookie } from '@/server/auth/next';
-import { loginSchema, passwordSchema, signupSchema } from '@/lib/validation';
+import { googleOwnerSchema, loginSchema, passwordSchema, signupSchema } from '@/lib/validation';
+import { cookies } from 'next/headers';
+import { openPending, pendingCookie } from '@/server/auth/google';
+import { createGoogleOwner } from '@/server/auth/google-accounts';
 import { z } from 'zod';
 
 /** Envia o link de confirmação. Não lança: devolve o resultado para a tela explicar o que houve. */
@@ -146,4 +149,27 @@ export async function resendVerificationAction(): Promise<ActionState> {
   return r === 'enviado'
     ? { message: `Enviamos um novo link para ${user.email}. Veja também a caixa de spam.` }
     : { error: 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.' };
+}
+
+/** Completa o cadastro do dono que entrou com Google (e-mail já confirmado pelo Google). */
+export async function googleOwnerSignupAction(_: ActionState, form: FormData): Promise<ActionState> {
+  let ok = false;
+  const state = await runAction(form, async () => {
+    const jar = await cookies();
+    const g = openPending(jar.get(pendingCookie)?.value, 'loja');
+    if (!g) throw new AppError('invalido', 'O tempo para completar o cadastro acabou. Toque em "Continuar com Google" de novo.');
+    const data = googleOwnerSchema.parse(Object.fromEntries(form));
+    const ip = await clientIp();
+    const ua = (await headers()).get('user-agent');
+    const token = await withPlatform(async tx => {
+      await rateLimit(tx, `cadastro:${ip ?? 'desconhecido'}`, 10, 3600);
+      const id = await createGoogleOwner(tx, g, data, { ip, userAgent: ua });
+      return createSession(tx, id, ua);
+    });
+    jar.delete(pendingCookie);
+    await setSessionCookie(token);
+    ok = true;
+  });
+  if (ok) redirect('/onboarding');
+  return state;
 }

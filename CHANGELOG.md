@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.45.0] — 2026-12-25 — Login com Google
+
+- **Continuar com Google** no login e no cadastro da loja e no entrar e criar conta do cliente.
+- Conta nova pelo Google: tela "Falta pouco" com WhatsApp e aceite dos termos (gravado como prova).
+- Conta existente com o mesmo e-mail: loja liga sozinha só com e-mail já confirmado; cliente liga e perde a senha antiga e as sessões (contra quem criou a conta com o e-mail de outra pessoa).
+- Administrador da plataforma continua só com senha e código do celular. Detalhes em `docs/GOOGLE-LOGIN.md`.
+- Migration 0042: `customer_accounts.google_subject`.
+
 ## [0.43.0] — 2026-12-24 — E-mails com a marca
 
 - E-mails enviados pelo Gmail da empresa (`nextgencentrali@gmail.com`, remetente **NextMenu**).
