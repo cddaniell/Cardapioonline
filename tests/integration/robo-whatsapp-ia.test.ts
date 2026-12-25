@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { withPlatform, withTenant } from '@/server/db';
 import * as wa from '@/server/whatsapp/service';
 import { newOwnerWithStore } from '../support/factory';
+import { setCourtesy } from '@/server/billing/subscription';
 import { FakeWhatsapp, incoming } from '../support/fake-whatsapp';
 import { FakeAnthropic } from '../support/fake-anthropic';
 import { aiUsageThisMonth } from '@/server/admin/ai-usage';
@@ -33,7 +34,9 @@ async function shop(label: string, aiOn = true) {
   fakeWa.addNumber(phoneId, token);
   const who = { tenantId: s.tenantId, userId: s.userId, ip: null };
   await wa.connectAccount(who, s.storeId, { phoneNumberId: phoneId, token, appSecret: SECRET });
-  if (aiOn) await withTenant(s.tenantId, tx => wa.setAiEnabled(tx, s.storeId, who, true));
+  // A IA só responde para loja com plano (aqui, cortesia). Ao conectar, ela já vem ligada.
+  await withPlatform(tx => setCourtesy(tx, { userId: s.userId }, s.tenantId, true));
+  if (!aiOn) await withTenant(s.tenantId, tx => wa.setAiEnabled(tx, s.storeId, who, false));
   const [row] = await withPlatform(tx => tx`SELECT hook_id, slug FROM whatsapp_accounts a JOIN stores s ON s.id = a.store_id WHERE a.store_id = ${s.storeId}`);
   return { ...s, who, phoneId, hookId: row.hook_id as string, menuUrl: `https://cardapio.test/loja/${row.slug}` };
 }
@@ -66,7 +69,9 @@ describe('robô do WhatsApp com IA', () => {
     }
   });
 
-  it('a loja só liga a IA quando a plataforma tem a chave, e começa desligada', async () => {
+  it('a IA já vem ligada ao conectar o número; a loja só religa quando a plataforma tem a chave', async () => {
+    const ligada = await shop('ia-ja-ligada');
+    expect((await withTenant(ligada.tenantId, tx => wa.accountStatus(tx, ligada.storeId))).aiEnabled).toBe(true);
     const s = await shop('ia-liga', false);
     expect((await withTenant(s.tenantId, tx => wa.accountStatus(tx, s.storeId))).aiEnabled).toBe(false);
     delete process.env.ANTHROPIC_API_KEY;

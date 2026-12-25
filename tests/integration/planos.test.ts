@@ -124,6 +124,15 @@ describe('limite diário da IA por plano', () => {
     await withPlatform(tx => setCourtesy(tx, { userId: c.userId }, c.tenantId, true));
     expect(await withPlatform(tx => aiPlanDailyLimit(tx, c.tenantId, null, after))).toBe(800);
   });
+
+  it('sem plano ou com a mensalidade atrasada, a IA para (limite 0)', async () => {
+    const semPlano = await newOwnerWithStore('ia-sem-plano');
+    expect(await withPlatform(tx => aiPlanDailyLimit(tx, semPlano.tenantId, null))).toBe(0);
+    const s = await newOwnerWithStore('ia-atraso');
+    await sub(s, { now: new Date('2026-06-01T12:00:00Z') });
+    await withPlatform(tx => tx`UPDATE subscriptions SET status = 'inadimplente' WHERE tenant_id = ${s.tenantId}`);
+    expect(await withPlatform(tx => aiPlanDailyLimit(tx, s.tenantId, null, new Date('2026-06-20T12:00:00Z')))).toBe(0);
+  });
 });
 
 describe('fechamento do mês', () => {
