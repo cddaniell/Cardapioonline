@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.47.0] — 2026-12-25 — Capa no topo inteiro
+
+- A capa da loja cobre o topo todo do cardápio: inteira em cima e, por trás da logo e do nome, a mesma imagem escurecida e desfocada.
+
 ## [0.46.0] — 2026-12-25 — IA do WhatsApp com o plano
 
 - A IA do robô do WhatsApp responde para lojas com plano (teste grátis, ativo ou cortesia), com o limite diário do plano (Essencial 100, Pro 300, Premium 800).
@@ -7,6 +11,7 @@
 - A IA já vem ligada quando a loja conecta o número do WhatsApp.
 - O painel mostra o limite do plano (antes mostrava o limite geral do servidor).
 - Produção: `ANTHROPIC_API_KEY` ligado ao segredo no `apphosting.yaml`.
+
 ## [0.45.0] — 2026-12-25 — Login com Google
 
 - **Continuar com Google** no login e no cadastro da loja e no entrar e criar conta do cliente.
@@ -14,6 +19,7 @@
 - Conta existente com o mesmo e-mail: loja liga sozinha só com e-mail já confirmado; cliente liga e perde a senha antiga e as sessões (contra quem criou a conta com o e-mail de outra pessoa).
 - Administrador da plataforma continua só com senha e código do celular. Detalhes em `docs/GOOGLE-LOGIN.md`.
 - Migration 0042: `customer_accounts.google_subject`.
+
 ## [0.44.0] — 2026-12-25 — Contador no cardápio
 
 - Produto simples: depois do **+**, o cartão mostra **− quantidade +**. O − tira uma; em zero o contador some e volta só o +.
@@ -120,6 +126,7 @@
 - Planos com os nomes NextMenu Essencial, Pro e Premium (mesmos preços). Produtos NextMenu Digital, Pay e Gestão em Funcionalidades.
 - Migration 0035 troca o nome salvo da marca (só se ainda for o antigo) e mantém e-mail e WhatsApp de suporte.
 - Guia da marca em `docs/MARCA.md`.
+
 ## [0.35.1] — 2026-12-22 — Link curto do cardápio
 
 ### Novo
@@ -137,6 +144,7 @@
 
 ### Corrigido
 - O site abre no tema escuro por padrão e isso vazava para o cardápio do cliente: na ficha do produto, o tamanho escolhido ficava branco sobre branco (invisível) e o botão de baixo aparecia vazio. Cardápio, finalizar e acompanhar pedido agora ficam sempre no tema claro, com as cores da loja, também ao navegar sem recarregar. O painel e o site continuam com o tema escolhido.
+
 ## [0.34.0] — 2026-12-22 — Peça de novo
 
 ### Novo
@@ -151,6 +159,7 @@
 
 ### Melhorado
 - Links do rodapé do site e da tela de login com área de toque maior no celular.
+
 ## [0.32.2] — 2026-12-22 — Banco: caminho fixo nas funções de gatilho
 
 ### Segurança
