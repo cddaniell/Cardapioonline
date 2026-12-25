@@ -104,10 +104,13 @@ export async function resetCustomerPassword(tx: Tx, token: string, password: str
  * A prova do aceite dos termos é mantida.
  */
 export async function deleteCustomerAccount(tx: Tx, accountId: string, password: string, ip?: string | null) {
-  const [a] = await tx<{ password_hash: string | null }[]>`SELECT password_hash FROM customer_accounts WHERE id = ${accountId} AND deleted_at IS NULL FOR UPDATE`;
-  if (!a || !(await verifyPassword(password, a.password_hash ?? DUMMY_HASH))) throw new AppError('invalido', 'A senha não confere.');
+  const [a] = await tx<{ password_hash: string | null; google_subject: string | null }[]>`SELECT password_hash, google_subject FROM customer_accounts WHERE id = ${accountId} AND deleted_at IS NULL FOR UPDATE`;
+  if (!a) throw new AppError('invalido', 'A senha não confere.');
+  // Conta só com Google (sem senha): a sessão aberta e o "EXCLUIR" bastam.
+  const googleOnly = !a.password_hash && !!a.google_subject;
+  if (!googleOnly && !(await verifyPassword(password, a.password_hash ?? DUMMY_HASH))) throw new AppError('invalido', 'A senha não confere.');
   await tx`UPDATE customer_accounts SET name = 'Conta excluída', email = ${`excluida-${accountId}@contas.invalid`}, phone = NULL,
-    password_hash = NULL, deleted_at = now() WHERE id = ${accountId}`;
+    password_hash = NULL, google_subject = NULL, deleted_at = now() WHERE id = ${accountId}`;
   await tx`UPDATE customer_sessions SET revoked_at = now() WHERE account_id = ${accountId} AND revoked_at IS NULL`;
   await audit(tx, { action: 'cliente.conta_excluida', targetType: 'customer_account', targetId: accountId, ip });
 }

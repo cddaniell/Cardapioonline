@@ -16,7 +16,10 @@ import {
   registerCustomer, resetCustomerPassword, revokeCustomerSession,
 } from '@/server/customers/account';
 import { clearCustomerCookie, currentCustomer, setCustomerCookie } from '@/server/customers/next';
-import { customerSignupSchema, loginSchema, passwordSchema } from '@/lib/validation';
+import { customerSignupSchema, googleCustomerSchema, loginSchema, passwordSchema } from '@/lib/validation';
+import { cookies } from 'next/headers';
+import { openPending, pendingCookie } from '@/server/auth/google';
+import { createGoogleCustomer } from '@/server/auth/google-accounts';
 import { safeReturnPath } from '@/lib/legal';
 
 const back = (form: FormData) => safeReturnPath(form.get('voltar'));
@@ -136,5 +139,32 @@ export async function customerDeleteAction(_: ActionState, form: FormData): Prom
     ok = true;
   });
   if (ok) redirect('/conta/entrar?conta=excluida');
+  return state;
+}
+
+/** Completa a conta do cliente que entrou com Google: falta o WhatsApp e o aceite dos termos. */
+export async function googleCustomerSignupAction(_: ActionState, form: FormData): Promise<ActionState> {
+  let target: string | null = null;
+  const state = await runAction(form, async () => {
+    const jar = await cookies();
+    const g = openPending(jar.get(pendingCookie)?.value, 'cliente');
+    if (!g) throw new AppError('invalido', 'O tempo para completar a conta acabou. Toque em "Continuar com Google" de novo.');
+    const data = googleCustomerSchema.parse(Object.fromEntries(form));
+    const ip = await clientIp();
+    const ua = (await headers()).get('user-agent');
+    const token = await withPlatform(async tx => {
+      await rateLimit(tx, `cliente:cadastro:${ip ?? 'desconhecido'}`, 8, 3600);
+      const id = await createGoogleCustomer(tx, g, data, { ip, userAgent: ua });
+      return createCustomerSession(tx, id, ua);
+    });
+    jar.delete(pendingCookie);
+    await setCustomerCookie(token);
+    if (emailDeliveryActive()) {
+      const { name } = data; const email = g.email;
+      after(() => customerWelcome(name, `${appUrl()}/conta`).then(m => sendMail({ to: email, ...m })).catch(e => recordError(e, { source: 'mailer', route: 'cliente_boas_vindas' })));
+    }
+    target = safeReturnPath(g.back);
+  });
+  if (target) redirect(target);
   return state;
 }

@@ -40,6 +40,19 @@ env:
   - variable: GMAIL_APP_PASSWORD
     secret: GMAIL_APP_PASSWORD
     availability: [RUNTIME]
+  # Login com Google (loja e cliente). O ID do cliente OAuth é público; a chave secreta fica só
+  # no Secret Manager (segredo GOOGLE_CLIENT_SECRET). Ver docs/GOOGLE-LOGIN.md.
+  - variable: GOOGLE_CLIENT_ID
+    value: 178513489883-3mn8bh2m886up0bj9cb85tpr97rcg6n8.apps.googleusercontent.com
+    availability: [RUNTIME]
+  - variable: GOOGLE_CLIENT_SECRET
+    secret: GOOGLE_CLIENT_SECRET
+    availability: [RUNTIME]
+  # IA do robô do WhatsApp (Claude, da Anthropic). A chave fica só no Secret Manager
+  # (segredo ANTHROPIC_API_KEY). Ver docs/WHATSAPP.md, "Ativar na plataforma".
+  - variable: ANTHROPIC_API_KEY
+    secret: ANTHROPIC_API_KEY
+    availability: [RUNTIME]
   # Com o envio ligado, a loja confirma o e-mail antes de publicar o cardápio.
   - variable: EMAIL_CONFIRMATION_REQUIRED
     value: "1"

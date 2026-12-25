@@ -16,7 +16,10 @@ export default async function CustomerAccountPage() {
   const c = await currentCustomer();
   if (!c) redirect('/conta/entrar');
   if (needsCustomerTerms(c.termsVersion)) redirect('/conta/aceitar-termos?voltar=%2Fconta');
-  const orders = await withPlatform(tx => customerOrders(tx, c.accountId));
+  const [orders, [login]] = await withPlatform(tx => Promise.all([
+    customerOrders(tx, c.accountId),
+    tx<{ has_password: boolean; google: boolean }[]>`SELECT password_hash IS NOT NULL AS has_password, google_subject IS NOT NULL AS google FROM customer_accounts WHERE id = ${c.accountId}`,
+  ]));
   return (
     <div className="space-y-6">
       <div>
@@ -37,7 +40,8 @@ export default async function CustomerAccountPage() {
         )}
       </section>
       <form action={customerLogoutAction}><input type="hidden" name="voltar" value="/conta" /><button className="text-sm font-medium underline">Sair desta conta</button></form>
-      <CustomerDeleteForm />
+      {login?.google && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="conta-google">Você entra com o Google.{login.has_password ? ' Também dá para entrar com e-mail e senha.' : <> Para entrar também com senha, use <Link href="/conta/recuperar-senha" className="underline">Esqueci a senha</Link>.</>}</p>}
+      <CustomerDeleteForm askPassword={!login || login.has_password || !login.google} />
       <p className="text-xs text-stone-600 dark:text-stone-400">Leia os <a href="/termos-cliente" className="underline">termos do cliente</a> e a <a href="/privacidade" className="underline">política de privacidade</a>.</p>
     </div>
   );

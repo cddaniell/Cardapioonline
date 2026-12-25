@@ -9,7 +9,8 @@ import { withTenant } from '@/server/db';
 import { currentStore } from '@/server/menu/service';
 import { appUrl } from '@/server/mailer';
 import { accountStatus, listConversations } from '@/server/whatsapp/service';
-import { aiConfigured, aiDailyLimit } from '@/server/whatsapp/ai';
+import { aiConfigured, aiEnvCap } from '@/server/whatsapp/ai';
+import { aiPlanDailyLimit } from '@/server/billing/subscription';
 import { transcriptionConfigured } from '@/server/whatsapp/transcribe';
 import { BUTTONS, greetingText } from '@/lib/whatsapp-bot';
 import { AiToggleForm, ConnectForm, CopyField, DisconnectForm, GreetingForm, PersonaForm, ReleaseForm, TestConnectionForm, ToggleForm } from './ui';
@@ -28,13 +29,12 @@ export default async function WhatsappPage() {
   if (!can(access, 'clientes.visualizar')) return <>{title}<EmptyState title="Seu papel não permite ver o WhatsApp.">Peça ao responsável pelo estabelecimento.</EmptyState></>;
   if (!hasFeature(access.entitlements, 'whatsapp_api')) return <>{title}<EmptyState title="O robô do WhatsApp não está no seu plano.">Fale com o suporte para liberar.</EmptyState></>;
   const manage = can(access, 'integracoes.gerenciar');
-  const { store, acc, convs } = await withTenant(access.tenantId, async tx => {
+  const { store, acc, convs, aiLimit } = await withTenant(access.tenantId, async tx => {
     const store = await currentStore(tx);
-    return { store, acc: await accountStatus(tx, store.id), convs: await listConversations(tx, store.id) };
+    return { store, acc: await accountStatus(tx, store.id), convs: await listConversations(tx, store.id), aiLimit: await aiPlanDailyLimit(tx, access.tenantId, aiEnvCap()) };
   });
   const aiReady = aiConfigured();
   const audioReady = aiReady && transcriptionConfigured();
-  const aiLimit = aiDailyLimit();
   const now = new Date();
   const waiting = convs.filter(c => c.humanUntil && c.humanUntil > now);
   const hookUrl = acc.hookId ? `${appUrl()}/api/whatsapp/${acc.hookId}` : '';
@@ -64,7 +64,8 @@ export default async function WhatsappPage() {
             {audioReady ? 'Áudios: com a IA ligada, ela ouve os áudios de até 1 minuto e responde por escrito. No histórico, eles aparecem com 🎤.'
               : 'Áudios: a plataforma ainda não ativou a escuta de áudios. Quando o cliente mandar áudio, o robô pede para escrever.'}
           </p>
-          {acc.aiEnabled && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</p>}
+          {aiLimit === 0 && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" data-testid="ia-sem-plano">A IA está pausada porque a mensalidade está em aberto. Regularize em <Link href="/dashboard/cobranca" className="underline">Cobrança</Link> e ela volta na hora. Enquanto isso, o robô responde com os botões.</p>}
+          {acc.aiEnabled && aiLimit > 0 && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</p>}
           <AiToggleForm enabled={acc.aiEnabled} />
         </>
       ) : <p className="text-sm text-stone-600 dark:text-stone-400">A plataforma ainda não ativou a IA. Enquanto isso, o robô responde com os botões. Você já pode escolher o nome e o jeito de falar abaixo.</p>}
