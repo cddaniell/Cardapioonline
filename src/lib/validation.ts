@@ -21,6 +21,14 @@ export const signupSchema = z.object({
   acceptTerms: z.literal('on', { error: 'É preciso aceitar os termos de uso e a política de privacidade.' }),
 }).refine(d => d.password === d.passwordConfirm, { path: ['passwordConfirm'], message: 'As senhas não conferem.' });
 
+/** Cadastro pelo Google: e-mail e senha vêm do Google; falta o resto e o aceite. */
+export const googleOwnerSchema = z.object({
+  fullName: z.string().trim().min(2, 'Informe seu nome completo.').max(120),
+  phone: phoneSchema,
+  whatsapp: phoneSchema,
+  acceptTerms: z.literal('on', { error: 'É preciso aceitar os termos de uso e a política de privacidade.' }),
+});
+
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('E-mail inválido.'),
   password: z.string().min(1, 'Informe a senha.').max(200),
@@ -35,6 +43,12 @@ export const customerSignupSchema = z.object({
   passwordConfirm: z.string(),
   aceite: z.literal('1', { error: 'Para criar a conta, marque que tem 18 anos ou mais e aceita os termos do cliente e a política de privacidade.' }),
 }).refine(d => d.password === d.passwordConfirm, { path: ['passwordConfirm'], message: 'As senhas não conferem.' });
+
+export const googleCustomerSchema = z.object({
+  name: z.string().trim().min(2, 'Informe seu nome.').max(80),
+  phone: phoneSchema,
+  aceite: z.literal('1', { error: 'Para criar a conta, marque que tem 18 anos ou mais e aceita os termos do cliente e a política de privacidade.' }),
+});
 
 export const SEGMENTS = ['Lanchonete', 'Pizzaria', 'Hamburgueria', 'Restaurante', 'Açaíteria', 'Sorveteria', 'Padaria', 'Cafeteria', 'Distribuidora de bebidas', 'Food truck', 'Marmitaria', 'Outro'] as const;
 
