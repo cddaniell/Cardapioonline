@@ -1,0 +1,33 @@
+{
+  "id": "11-comparacao-de-planos",
+  "modelo": "11-comparacao-de-planos",
+  "objetivo": "Explicar os três planos. Confira os preços no site antes de produzir",
+  "formato": "reels",
+  "capa": {"titulo": "Qual *plano* é o seu?"},
+  "cenas": [
+    {"tipo": "texto", "energia": 1, "fala": "Qual plano da NextMenu serve pra sua loja?", "linhas": ["Qual plano serve", "pra *sua loja*?"]},
+    {
+      "tipo": "planos",
+      "energia": 3,
+      "titulo": "Só muda o *movimento*",
+      "fala": "Todos têm todos os recursos. O que muda é quantos pedidos online a loja recebe por mês. E não tem taxa por pedido.",
+      "planos": [
+        {"nome": "Essencial", "preco": "R$ 79,99", "detalhe": "até 150 pedidos online por mês"},
+        {"nome": "Pro", "preco": "R$ 149,99", "detalhe": "de 151 a 350 pedidos online"},
+        {"nome": "Premium", "preco": "R$ 229,99", "detalhe": "acima de 350 pedidos online"}
+      ],
+      "rodape": "Preços do site em 24/12/2026. Todos os recursos em todos os planos."
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

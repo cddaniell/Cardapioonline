@@ -1,0 +1,91 @@
+{
+  "id": "03-institucional-60s",
+  "modelo": "03-institucional-60s",
+  "objetivo": "Apresentar a NextMenu por inteiro, com calma",
+  "formato": "youtube",
+  "estilo": "institucional",
+  "trilha": {"usar": true, "bpm": 100, "volume": 0.4},
+  "capa": {"titulo": "Seu restaurante num *lugar só*"},
+  "cenas": [
+    {
+      "tipo": "texto",
+      "energia": 1,
+      "fala": "Quem tem restaurante sabe: a comida é só metade do trabalho.",
+      "linhas": ["A comida é só", "*metade* do trabalho."]
+    },
+    {
+      "tipo": "problemas",
+      "energia": 2,
+      "fala": "A outra metade é responder mensagem, achar comanda e fechar o caixa no fim da noite.",
+      "cartoes": [
+        {"desenho": "espera", "texto": "E o meu pedido?"},
+        {"desenho": "comanda", "texto": "Mesa 7", "palavra": "comanda"},
+        {"desenho": "caixa", "texto": "Fechamento do caixa", "palavra": "caixa"}
+      ]
+    },
+    {
+      "tipo": "celular",
+      "energia": 5,
+      "titulo": "Cardápio *digital*",
+      "fala": "A NextMenu começa pelo cardápio digital. O cliente escolhe, monta do jeito dele e envia. O pedido chega no painel e no WhatsApp da loja.",
+      "telas": [
+        {"src": "telas/cardapio-inteiro.png", "em": 0, "rolar": [0, 700]},
+        {"src": "telas/produto.png", "em": 3.4, "entrada": "baixo", "toque": [195, 748]},
+        {"src": "telas/pedido-recebido.png", "em": 5.2}
+      ],
+      "cartoes": [
+        {
+          "rotulo": "Pedido novo no painel",
+          "palavra": "painel",
+          "src": "telas/cel-pedidos-novo-inteiro.png",
+          "recorte": {"x": 8, "y": 1125, "w": 374, "h": 218}
+        }
+      ]
+    },
+    {
+      "tipo": "notebook",
+      "energia": 3,
+      "titulo": "A operação *à vista*",
+      "fala": "No computador ou no celular, a equipe acompanha cada pedido, da cozinha até a entrega.",
+      "src": "telas/pc-cozinha.png",
+      "foco": {"x": 268, "y": 60, "w": 1000, "h": 620},
+      "em": 0.6
+    },
+    {
+      "tipo": "paineis",
+      "energia": 4,
+      "fala": "O estoque baixa a cada venda. O caixa mostra quanto deve ter na gaveta. E o financeiro separa o que entrou e o que saiu.",
+      "itens": [
+        {"titulo": "*Estoque* por venda", "src": "telas/cel-estoque.png", "recorte": {"x": 14, "y": 655, "w": 362, "h": 510}},
+        {"titulo": "*Caixa* conferido", "palavra": "caixa", "src": "telas/cel-caixa.png", "recorte": {"x": 8, "y": 188, "w": 374, "h": 508}},
+        {"titulo": "*Financeiro* claro", "palavra": "financeiro", "src": "telas/cel-financeiro.png", "recorte": {"x": 4, "y": 186, "w": 382, "h": 462}}
+      ]
+    },
+    {
+      "tipo": "reuniao",
+      "energia": 5,
+      "titulo": "Tudo num *lugar só*",
+      "fala": "Tudo num lugar só, com mensalidade fixa e sem taxa por pedido.",
+      "palavra": "mensalidade",
+      "itens": [
+        {"src": "telas/cardapio-produtos.png", "recorte": {"x": 0, "y": 60, "w": 390, "h": 480}},
+        {"src": "telas/cel-pedidos-novo-inteiro.png", "recorte": {"x": 8, "y": 1125, "w": 374, "h": 218}},
+        {"src": "telas/cel-caixa.png", "recorte": {"x": 8, "y": 188, "w": 374, "h": 508}},
+        {"src": "telas/cel-relatorios.png", "recorte": {"x": 8, "y": 838, "w": 374, "h": 300}},
+        {"src": "telas/cel-cozinha.png", "recorte": {"x": 4, "y": 618, "w": 382, "h": 215}},
+        {"src": "telas/cel-estoque.png", "recorte": {"x": 14, "y": 655, "w": 362, "h": 510}}
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. O próximo nível do seu negócio. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 6,
+      "energia": 6
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Estúdio NextMenu</title>
+<style>
+@font-face{font-family:Sora;src:url(/publico/fontes/sora-latin-wght-normal.woff2);font-weight:100 800}
+@font-face{font-family:Inter;src:url(/publico/fontes/inter-latin-wght-normal.woff2);font-weight:100 900}
+:root{color-scheme:dark;--laranja:#FF641C;--fundo:#101010;--grafite:#1b1b1c;--linha:#343436;--texto:#fff;--fraco:#b5b0ac}
+*{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--texto);font:400 16px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.2;margin:0;text-wrap:balance}h2{font-size:1.35rem}h3{font-size:1rem}
+header{display:flex;align-items:center;gap:20px;padding:16px clamp(16px,4vw,40px);border-bottom:1px solid var(--linha);flex-wrap:wrap}header img{height:44px}header nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;padding:28px clamp(16px,4vw,40px) 80px;max-width:1440px;margin:auto}@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}}
+section{display:flex;flex-direction:column;gap:18px;min-width:0}label{display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:var(--fraco);min-width:0}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--linha);background:var(--grafite);color:var(--texto);font:inherit}textarea{resize:vertical;min-height:72px;field-sizing:content}
+button,.bt{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--linha);background:var(--grafite);color:var(--texto);font:600 .95rem Inter,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:hover,.bt:hover{border-color:var(--laranja)}button:disabled{opacity:.5;cursor:default}
+.pri{background:var(--laranja);border-color:var(--laranja);color:#101010}:focus-visible{outline:3px solid var(--laranja);outline-offset:2px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}.linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+details{border-top:1px solid var(--linha);padding:12px 0}details:last-of-type{border-bottom:1px solid var(--linha)}summary{cursor:pointer;font-weight:600;min-height:32px;overflow-wrap:anywhere}summary small{color:var(--fraco);font-weight:400;margin-left:8px}details>div{display:grid;gap:14px;padding-top:12px}
+.item{padding:18px 0;border-top:1px solid var(--linha);display:grid;gap:12px}.item video{width:100%;max-height:560px;background:#000;border-radius:12px}.tag{font-size:.82rem;padding:3px 10px;border-radius:99px;border:1px solid var(--linha)}.tag.ok{border-color:#10b981;color:#6ee7b7}.tag.mal{border-color:#ef4444;color:#fca5a5}
+progress{width:100%;height:10px;accent-color:var(--laranja)}#recado{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:#101010;padding:12px 20px;border-radius:12px;font-weight:600;max-width:min(92vw,640px);box-shadow:0 10px 40px #000}#recado:empty{display:none}
+p{margin:0}.fraco{color:var(--fraco);font-size:.9rem}a{color:#ff8a52}
+</style>
+</head>
+<body>
+<header><img src="/publico/marca/nextmenu-logo.svg" alt="NextMenu. O próximo nível do seu negócio."><h1 style="font-size:1.15rem">Estúdio de vídeo</h1><nav><button id="studio">Abrir Remotion Studio</button></nav></header>
+<main>
+<section aria-labelledby="t1">
+  <h2 id="t1">Novo vídeo</h2>
+  <label>O que você quer divulgar?<textarea id="descricao" placeholder="Ex.: mostrar que o estoque baixa sozinho quando sai um pedido"></textarea></label>
+  <div class="linha"><button id="sugerir">Sugerir modelo</button><button id="copiar">Copiar pedido pro Claude</button></div>
+  <p class="fraco">O Claude escreve um roteiro novo a partir da descrição. Aqui você edita o texto do modelo escolhido.</p>
+  <div class="grade">
+    <label>Modelo ou roteiro salvo<select id="modelo"></select></label>
+    <label>Nome do arquivo<input id="id" pattern="[a-z0-9\-]+" autocomplete="off"></label>
+    <label>Formato<select id="formato"></select></label>
+    <label>Duração<select id="duracao"><option value="0">Acompanha a narração</option><option value="15">15 segundos</option><option value="20">20 segundos</option><option value="30">30 segundos</option><option value="45">45 segundos</option><option value="60">60 segundos</option></select></label>
+    <label>Voz<select id="voz"><option value="alex">Alex (masculina)</option><option value="dora">Dora (feminina)</option><option value="santa">Santa (masculina)</option></select></label>
+    <label>Estilo da narração<select id="estilo"><option value="comercial">Comercial</option><option value="publicitario">Publicitário</option><option value="institucional">Institucional</option><option value="natural">Natural</option></select></label>
+    <label>Cor de destaque<input id="cor" type="color"></label>
+  </div>
+  <div class="linha"><button id="ouvir">Ouvir a voz</button><label style="flex:1 1 240px">Enviar imagem, vídeo ou narração gravada<input id="envio" type="file" multiple accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime,audio/wav"></label></div>
+  <h3>Roteiro</h3><div id="cenas"></div>
+  <div class="linha"><button id="salvar">Salvar roteiro</button><button id="rascunho">Gerar prévia</button><button id="produzir" class="pri">Produzir vídeo final</button></div>
+</section>
+<section aria-labelledby="t2"><h2 id="t2">Produções</h2><p class="fraco">Nada sai daqui para as redes. Aprovar só registra o seu ok.</p><div id="lista"></div></section>
+</main>
+<div id="recado" role="status"></div>
+<script>
+const $=i=>document.getElementById(i),el=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e};
+let D,B,ultima='';
+const avisa=(t,s=5)=>{$('recado').textContent=t;clearTimeout(avisa.t);avisa.t=setTimeout(()=>$('recado').textContent='',s*1000)};
+async function api(m,u,b){const r=await fetch(u,{method:m,body:b instanceof Blob?b:b&&JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Error(d.erro);return d}
+const tenta=(f)=>async e=>{const b=e?.currentTarget;if(b instanceof HTMLButtonElement)b.disabled=true;try{await f(e)}catch(x){avisa(x.message,8)}finally{if(b instanceof HTMLButtonElement)b.disabled=false}};
+const NOMES={mensagens:'Mensagens chegando',problemas:'Problemas',celular:'Celular',paineis:'Telas do sistema',notebook:'Notebook',reuniao:'Tudo reunido',texto:'Texto',antesDepois:'Antes e depois',planos:'Planos',lista:'Lista',oferta:'Oferta',depoimento:'Depoimento',grafico:'Gráfico',marca:'Marca e chamada'};
+const CAMPO={fala:'Narração',titulo:'Título na tela',cta:'Chamada',contato:'Contato',valor:'Valor',antes:'Antes',depois:'Depois',selo:'Selo',perdida:'Mensagem perdida',rodape:'Rodapé',preco:'Preço',nome:'Nome',detalhe:'Detalhe',texto:'Texto',rotulo:'Etiqueta',citacao:'Depoimento',autor:'Autor',loja:'Loja',src:'Imagem ou vídeo',arquivo:'Narração gravada (WAV)',autorizado:'Tenho autorização por escrito',observacao:'Observação',duracao:'Duração (segundos)',palavra:'Entra na palavra'};
+const TECNICO=new Set(['tipo','legenda','entrada','desenho','estilo','voz','em','toque','toqueEm','rolar','recorte','foco','energia','atraso','velocidade','intensidade','numerada','destaque','barras','fala','duracao','arquivo']);
+function campo(o,k,rot){const v=o[k];
+  if(k==='src'){const s=el('select');if(v==='')return null;s.append(...[...new Set([v,...D.midias])].map(m=>el('option',{value:m,textContent:m.replace(/^telas\//,'tela: ').replace(/^envios\//,'enviado: ').replace(/\.png$/,''),selected:m===v})));s.onchange=()=>{o[k]=s.value;if(s.value!==v){delete o.recorte;delete o.toque}};return el('label',{},rot,s)}
+  if(typeof v==='boolean'){const i=el('input',{type:'checkbox',checked:v,style:'width:22px;min-height:22px'});i.onchange=()=>o[k]=i.checked;return el('label',{style:'flex-direction:row;align-items:center'},i,rot)}
+  const longo=String(v??'').length>46||k==='fala',i=el(longo?'textarea':'input',{value:v??''});if(k==='duracao')Object.assign(i,{type:'number',step:'0.1',min:'0.5',placeholder:'automática'});
+  i.oninput=()=>{const x=i.value;if(!x&&(k==='fala'||k==='duracao'||k==='titulo'||k==='arquivo'))delete o[k];else o[k]=k==='duracao'?Number(x):x};return el('label',{},rot,i)}
+function campos(o,dono){const out=[];for(const k of Object.keys(o)){if(!Array.isArray(o)&&TECNICO.has(k))continue;const v=o[k];if(v&&typeof v==='object')out.push(...campos(v,k));else if(typeof v!=='number'){const c=campo(o,k,Array.isArray(o)?`${CAMPO[dono]??({mensagens:'Mensagem',linhas:'Linha'})[dono]??'Item'} ${+k+1}`:CAMPO[k]??k);if(c)out.push(c)}}return out}
+function mostrar(){for(const k of['id','formato','voz','estilo'])$(k).value=B[k]??{formato:'reels',voz:'alex',estilo:'comercial'}[k];$('cor').value=B.cor??'#FF641C';
+  $('cenas').replaceChildren(...B.cenas.map((c,i)=>el('details',{open:i===0},el('summary',{},`${i+1}. ${NOMES[c.tipo]??c.tipo}`,el('small',{textContent:(c.fala??'só trilha').slice(0,70)})),el('div',{},campo(c,'fala','Narração'),campo(c,'duracao',CAMPO.duracao),campo(c,'arquivo',CAMPO.arquivo),...campos(c)))))}
+const abrir=()=>{const[t,i]=$('modelo').value.split(':');B=structuredClone((t==='m'?D.modelos:D.briefings)[i]);if(t==='m')B.id=B.modelo.replace(/^\d+-/,'')+'-'+new Date().toLocaleDateString('sv').slice(5);mostrar()};
+async function carregar(sel){D=await api('GET','/api/inicio');const g=(l,p,a)=>{const o=el('optgroup',{label:l});o.append(...a.map((x,i)=>el('option',{value:`${p}:${i}`,textContent:p==='m'?x.modelo.replace(/^(\d+)-/,'$1. ').replace(/-/g,' '):x.id})));return o};
+  $('modelo').replaceChildren(g('Modelos','m',D.modelos),g('Meus roteiros','b',D.briefings));$('formato').replaceChildren(...D.formatos.map(f=>el('option',{value:f.id,textContent:`${f.nome} (${f.tam})`})));if(sel){const i=D.briefings.findIndex(b=>b.id===sel);if(i>=0)$('modelo').value=`b:${i}`}}
+function juntar(){for(const k of['id','formato','voz','estilo','cor'])B[k]=$(k).value;if($('descricao').value.trim())B.objetivo=$('descricao').value.trim();return B}
+async function salvar(){const r=await api('POST','/api/briefing',{briefing:juntar(),duracaoAlvo:Number($('duracao').value)});B=r.briefing;await carregar(B.id);mostrar();return B.id}
+$('modelo').onchange=abrir;
+$('salvar').onclick=tenta(async()=>{await salvar();avisa('Roteiro salvo.')});
+const produzir=r=>tenta(async()=>{const id=await salvar();await api('POST','/api/produzir',{id,rascunho:r,formatos:[B.formato]});avisa(r?'Prévia na fila.':'Vídeo na fila. Leva alguns minutos.');atualizar()});
+$('rascunho').onclick=produzir(true);$('produzir').onclick=produzir(false);
+$('ouvir').onclick=()=>{$('ouvir').a?.pause();($('ouvir').a=new Audio(`/vozes/${$('voz').value}-${$('estilo').value}.m4a`)).play()};
+$('envio').onchange=tenta(async e=>{for(const f of e.target.files){avisa(`Enviando ${f.name}`,60);const r=await api('POST','/api/enviar?nome='+encodeURIComponent(f.name),f);avisa(`Enviado: ${r.src}. ${/\.wav$/.test(r.src)?'Escreva public/'+r.src+' em "Narração gravada" da cena.':'Escolha na lista de imagens da cena.'}`,9);D.midias.unshift(...(/\.wav$/.test(r.src)?[]:[r.src]))}e.target.value='';mostrar()});
+const PISTAS=[[/plano|preço|mensalidade/i,'11'],[/robô|atendimento|automátic/i,'14'],[/oferta|promo|grátis|teste/i,'08'],[/antes|depois|compar/i,'05'],[/como (fazer|usar)|passo|tutorial/i,'09'],[/depoimento|cliente (fala|conta)/i,'13'],[/novo|novidade|lança/i,'07'],[/cardápio/i,'12'],[/institucional|empresa|quem somos/i,'03'],[/anúncio|patrocin|tráfego/i,'06'],[/dica|ensinar|educa/i,'10'],[/marca|logo|vinheta/i,'15'],[/pedido|estoque|caixa|cozinha|entrega/i,'04']];
+$('sugerir').onclick=()=>{const t=$('descricao').value.trim();if(!t)return avisa('Escreva o que quer divulgar.');const p=(PISTAS.find(([r])=>r.test(t))??[,'02'])[1],i=D.modelos.findIndex(m=>m.modelo.startsWith(p));$('modelo').value=`m:${i}`;abrir();avisa(`Sugestão: ${$('modelo').selectedOptions[0].textContent}`)};
+$('copiar').onclick=tenta(async()=>{const t=$('descricao').value.trim();if(!t)throw Error('Escreva o que quer divulgar.');await navigator.clipboard.writeText(`Use a skill nextmenu-video-marketing e produza um vídeo. Objetivo: ${t}. Formato: ${$('formato').value}. Voz: ${$('voz').value}, estilo ${$('estilo').value}. Duração: ${$('duracao').value==='0'?'a que o roteiro pedir':$('duracao').value+' segundos'}. Não publique nada, me mostre antes.`);avisa('Pedido copiado. Cole no Claude Code.')});
+$('studio').onclick=tenta(async()=>{const r=await api('POST','/api/studio');avisa('Abrindo o Remotion Studio.');setTimeout(()=>open(r.url,'_blank','noopener'),5000)});
+async function atualizar(){let l;try{l=await api('GET','/api/producoes')}catch{return}const s=JSON.stringify(l);if(s===ultima||[...document.querySelectorAll('video')].some(v=>!v.paused))return;ultima=s;
+  if(!l.length)return $('lista').replaceChildren(el('p',{className:'fraco',textContent:'Nenhum vídeo ainda. Escolha um modelo e gere uma prévia.'}));
+  $('lista').replaceChildren(...l.map(p=>{const s=p.situacao,u=a=>`/producoes/${p.id}/${a}`,d=el('div',{className:'item'}),v=[...p.videos].sort((a,b)=>a.includes('rascunho')-b.includes('rascunho'));
+    d.append(el('div',{className:'linha'},el('h3',{textContent:p.id}),el('span',{className:'tag '+(s.erro?'mal':s.fim?'ok':''),textContent:s.etapa??'Sem produção'}),...(p.aprovacao?[el('span',{className:'tag '+(p.aprovacao==='aprovado'?'ok':''),textContent:p.aprovacao==='aprovado'?'Aprovado':'Aguardando aprovação'})]:[])));
+    if(p.rodando||s.etapa==='Na fila'){if(p.rodando)d.append(el('progress',s.progresso?{value:s.progresso,max:1}:{}));const c=el('button',{textContent:'Cancelar'});c.onclick=tenta(async()=>{await api('POST','/api/cancelar',{id:p.id});atualizar()});d.append(c)}
+    if(s.erro)d.append(el('p',{textContent:s.erro,style:'color:#fca5a5;white-space:pre-wrap;overflow-wrap:anywhere'}));
+    if(v[0]&&!p.rodando)d.append(el('video',{src:u(v[0]),controls:true,preload:'metadata',playsInline:true,poster:p.arquivos.includes('capa.jpg')?u('capa.jpg'):''}));
+    d.append(el('div',{className:'linha'},...v.map(a=>el('a',{className:'bt',href:u(a)+'?baixar',textContent:'Baixar '+a.split('/').at(-1).replace(p.id+'-','').replace('-rascunho.mp4',' (prévia)').replace('.mp4','')}))));
+    d.append(el('div',{className:'linha fraco'},...p.arquivos.map(a=>el('a',{href:u(a),target:'_blank',textContent:a}))));
+    if(p.aprovacao){const ok=p.aprovacao==='aprovado',b=el('button',{textContent:ok?'Retirar aprovação':'Aprovar vídeo'});b.onclick=tenta(async()=>{await api('POST','/api/aprovar',{id:p.id,aprovado:!ok});atualizar()});d.append(b)}
+    return d}))}
+carregar().then(()=>{$('modelo').value='m:1';abrir()}).catch(e=>avisa(e.message));atualizar();setInterval(atualizar,2000);
+</script>
+</body></html>

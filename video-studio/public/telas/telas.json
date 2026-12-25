@@ -1,0 +1,295 @@
+{
+ "pc-pedidos-antes": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {}
+ },
+ "cel-pedidos-antes": {
+  "w": 390,
+  "h": 844,
+  "dpr": 3,
+  "focos": {}
+ },
+ "cardapio": {
+  "w": 390,
+  "h": 844,
+  "dpr": 3,
+  "focos": {
+   "produto": {
+    "x": 10,
+    "y": 1056.5,
+    "w": 176,
+    "h": 208.875
+   }
+  }
+ },
+ "cardapio-inteiro": {
+  "w": 390,
+  "h": 2979,
+  "dpr": 3,
+  "focos": {}
+ },
+ "cardapio-produtos": {
+  "w": 390,
+  "h": 844,
+  "dpr": 3,
+  "focos": {
+   "produto": {
+    "x": 16,
+    "y": 230.375,
+    "w": 358,
+    "h": 154.625
+   }
+  }
+ },
+ "produto-antes": {
+  "w": 390,
+  "h": 844,
+  "dpr": 3,
+  "focos": {
+   "bacon": {
+    "x": 36,
+    "y": 780.28125,
+    "w": 86.625,
+    "h": 25.5
+   }
+  }
+ },
+ "produto": {
+  "w": 390,
+  "h": 844,
+  "dpr": 3,
+  "focos": {
+   "adicionar": {
+    "x": 20,
+    "y": 720,
+    "w": 350,
+    "h": 56
+   },
+   "bacon": {
+    "x": 36,
+    "y": 443.28125,
+    "w": 86.625,
+    "h": 25.5
+   }
+  }
+ },
+ "cardapio-carrinho": {
+  "w": 390,
+  "h": 844,
+  "dpr": 3,
+  "focos": {
+   "carrinho": {
+    "x": 16,
+    "y": 776,
+    "w": 358,
+    "h": 56
+   }
+  }
+ },
+ "finalizar": {
+  "w": 390,
+  "h": 2792,
+  "dpr": 3,
+  "focos": {
+   "enviar": {
+    "x": 16,
+    "y": 2462,
+    "w": 358,
+    "h": 56
+   }
+  }
+ },
+ "finalizar-fim": {
+  "w": 390,
+  "h": 844,
+  "dpr": 3,
+  "focos": {
+   "enviar": {
+    "x": 16,
+    "y": 776,
+    "w": 358,
+    "h": 56
+   }
+  }
+ },
+ "pedido-recebido": {
+  "w": 390,
+  "h": 844,
+  "dpr": 3,
+  "focos": {
+   "whatsapp": {
+    "x": 36,
+    "y": 348.5,
+    "w": 318,
+    "h": 64
+   }
+  }
+ },
+ "pc-pedidos-novo": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {
+   "aviso": {
+    "x": 328,
+    "y": 82,
+    "w": 718.015625,
+    "h": 28
+   },
+   "pedido": {
+    "x": 300,
+    "y": 811,
+    "w": 308,
+    "h": 202
+   }
+  }
+ },
+ "cel-pedidos-novo": {
+  "w": 390,
+  "h": 844,
+  "dpr": 3,
+  "focos": {
+   "aviso": {
+    "x": 52,
+    "y": 76,
+    "w": 112.015625,
+    "h": 56
+   }
+  }
+ },
+ "cel-pedidos-novo-inteiro": {
+  "w": 390,
+  "h": 2639,
+  "dpr": 3,
+  "focos": {
+   "pedido": {
+    "x": 16,
+    "y": 1133,
+    "w": 358,
+    "h": 202
+   }
+  }
+ },
+ "cel-atendimento": {
+  "w": 390,
+  "h": 844,
+  "dpr": 3,
+  "focos": {}
+ },
+ "cel-atendimento-inteiro": {
+  "w": 390,
+  "h": 1158,
+  "dpr": 3,
+  "focos": {}
+ },
+ "pc-inicio": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {}
+ },
+ "cel-inicio": {
+  "w": 390,
+  "h": 1969,
+  "dpr": 3,
+  "focos": {}
+ },
+ "pc-cozinha": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {}
+ },
+ "cel-cozinha": {
+  "w": 390,
+  "h": 1057,
+  "dpr": 3,
+  "focos": {}
+ },
+ "pc-estoque": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {}
+ },
+ "cel-estoque": {
+  "w": 390,
+  "h": 2761,
+  "dpr": 3,
+  "focos": {}
+ },
+ "pc-caixa": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {}
+ },
+ "cel-caixa": {
+  "w": 390,
+  "h": 1827,
+  "dpr": 3,
+  "focos": {}
+ },
+ "pc-financeiro": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {}
+ },
+ "cel-financeiro": {
+  "w": 390,
+  "h": 2222,
+  "dpr": 3,
+  "focos": {}
+ },
+ "pc-relatorios": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {}
+ },
+ "cel-relatorios": {
+  "w": 390,
+  "h": 2228,
+  "dpr": 3,
+  "focos": {}
+ },
+ "pc-entregas": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {}
+ },
+ "cel-entregas": {
+  "w": 390,
+  "h": 3613,
+  "dpr": 3,
+  "focos": {}
+ },
+ "pc-pdv": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {}
+ },
+ "cel-pdv": {
+  "w": 390,
+  "h": 1907,
+  "dpr": 3,
+  "focos": {}
+ },
+ "pc-cardapio-painel": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "focos": {}
+ },
+ "cel-cardapio-painel": {
+  "w": 390,
+  "h": 1891,
+  "dpr": 3,
+  "focos": {}
+ }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "06-anuncio-patrocinado",
+  "modelo": "06-anuncio-patrocinado",
+  "objetivo": "Anúncio curto e direto, para tráfego pago. Orçamento só com aprovação",
+  "formato": "feed",
+  "capa": {"titulo": "Chega de pedido no *papel*"},
+  "cenas": [
+    {
+      "tipo": "texto",
+      "duracao": 2.6,
+      "energia": 2,
+      "legenda": "nao",
+      "fala": "Ainda anota pedido no papel?",
+      "linhas": ["Ainda anota", "pedido no *papel*?"]
+    },
+    {
+      "tipo": "celular",
+      "energia": 3,
+      "titulo": "Pedido *pronto*",
+      "fala": "Com a NextMenu, o cliente monta o pedido no cardápio digital e ele chega pronto no painel.",
+      "telas": [
+        {"src": "telas/cardapio-produtos.png", "em": 0, "toque": [195, 300], "toqueEm": 1.0},
+        {"src": "telas/produto.png", "em": 1.4, "entrada": "baixo", "toque": [195, 748], "toqueEm": 0.9},
+        {"src": "telas/pedido-recebido.png", "em": 2.8}
+      ],
+      "cartoes": [
+        {
+          "rotulo": "Pedido novo no painel",
+          "palavra": "painel",
+          "src": "telas/cel-pedidos-novo-inteiro.png",
+          "recorte": {"x": 8, "y": 1125, "w": 374, "h": 218}
+        }
+      ]
+    },
+    {
+      "tipo": "lista",
+      "energia": 4,
+      "titulo": "Sem *surpresa*",
+      "fala": "Mensalidade fixa. Sem taxa por pedido. Cancela quando quiser.",
+      "itens": [
+        {"texto": "Mensalidade fixa", "em": 0.2},
+        {"texto": "Sem taxa por pedido", "palavra": "taxa"},
+        {"texto": "Cancela quando quiser", "palavra": "Cancela"}
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

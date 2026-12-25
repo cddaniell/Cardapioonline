@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* O estúdio de vídeo e as skills são módulos à parte: não entram no CSS do site. */
+@source not "../../video-studio";
+@source not "../../.claude";
 
 /* Modo escuro por classe no <html>, controlado pelo usuário. */
 @custom-variant dark (&:where(.dark, .dark *));

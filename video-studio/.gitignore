@@ -1,0 +1,18 @@
+node_modules/
+audio/.venv/
+audio/modelos/
+audio/__pycache__/
+public/producoes/
+public/envios/*
+!public/envios/medidas.json
+out/
+.remotion/
+# Produções ficam no computador. Só o vídeo de teste e o histórico entram no repositório.
+producoes/*
+!producoes/comercial-30s/
+!producoes/historico.json
+producoes/**/narracao/
+producoes/**/quadros/
+producoes/**/situacao.json
+# MP4 pesa demais para o repositório: gere de novo com npm run produzir.
+producoes/**/*.mp4

@@ -1,0 +1,30 @@
+{
+  "id": "05-antes-e-depois",
+  "modelo": "05-antes-e-depois",
+  "objetivo": "Comparar a rotina sem e com o sistema",
+  "formato": "reels",
+  "capa": {"titulo": "*Antes* e depois"},
+  "cenas": [
+    {"tipo": "texto", "energia": 1, "fala": "Mesma cozinha. Outra rotina.", "linhas": ["Mesma cozinha.", "*Outra rotina.*"]},
+    {
+      "tipo": "antesDepois",
+      "energia": 3,
+      "titulo": "A sua *noite*",
+      "fala": "Antes, pedido no papel, conta na calculadora e estoque no olho. Com a NextMenu, o pedido chega pronto, o caixa mostra o esperado e o estoque baixa sozinho.",
+      "palavra": "Com",
+      "antes": ["Pedido anotado no papel", "Conta na calculadora", "Estoque no olho"],
+      "depois": ["Pedido chega pronto", "Caixa mostra o esperado", "Estoque baixa na venda"]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

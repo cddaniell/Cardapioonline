@@ -1,0 +1,46 @@
+{
+  "id": "08-oferta-promocional",
+  "modelo": "08-oferta-promocional",
+  "objetivo": "Divulgar a oferta vigente. Hoje a única confirmada é o teste de 14 dias",
+  "formato": "stories",
+  "capa": {"titulo": "*14 dias* grátis"},
+  "cenas": [
+    {
+      "tipo": "oferta",
+      "duracao": 4.2,
+      "energia": 3,
+      "selo": "Teste grátis",
+      "antes": "Use o sistema inteiro por",
+      "valor": "14 dias",
+      "depois": "sem pagar nada",
+      "fala": "Use o sistema inteiro por 14 dias, sem pagar nada.",
+      "legenda": "nao"
+    },
+    {
+      "tipo": "reuniao",
+      "energia": 4,
+      "titulo": "Todos os *recursos*",
+      "fala": "Cardápio, pedidos, cozinha, caixa, estoque e entregas. Tudo liberado.",
+      "palavra": "Tudo",
+      "itens": [
+        {"src": "telas/cardapio-produtos.png", "recorte": {"x": 0, "y": 60, "w": 390, "h": 480}},
+        {"src": "telas/cel-pedidos-novo-inteiro.png", "recorte": {"x": 8, "y": 1125, "w": 374, "h": 218}},
+        {"src": "telas/cel-caixa.png", "recorte": {"x": 8, "y": 188, "w": 374, "h": 508}},
+        {"src": "telas/cel-relatorios.png", "recorte": {"x": 8, "y": 838, "w": 374, "h": 300}},
+        {"src": "telas/cel-cozinha.png", "recorte": {"x": 4, "y": 618, "w": 382, "h": 215}},
+        {"src": "telas/cel-estoque.png", "recorte": {"x": 14, "y": 655, "w": 362, "h": 510}}
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

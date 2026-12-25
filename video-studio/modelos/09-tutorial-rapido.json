@@ -1,0 +1,40 @@
+{
+  "id": "09-tutorial-rapido",
+  "modelo": "09-tutorial-rapido",
+  "objetivo": "Ensinar uma tarefa em menos de 30 segundos",
+  "formato": "reels",
+  "estilo": "natural",
+  "capa": {"titulo": "Caixa que *bate*"},
+  "cenas": [
+    {"tipo": "texto", "energia": 1, "fala": "Como conferir o caixa sem dor de cabeça.", "linhas": ["Conferir o caixa", "*sem dor de cabeça*"]},
+    {
+      "tipo": "lista",
+      "energia": 3,
+      "numerada": true,
+      "titulo": "Em *três passos*",
+      "fala": "Um: abra o caixa e informe o troco. Dois: registre cada sangria e suprimento. Três: no fim, conte o dinheiro e feche.",
+      "itens": [
+        {"texto": "Abra e informe o troco", "em": 0.2},
+        {"texto": "Registre sangria e suprimento", "palavra": "Dois"},
+        {"texto": "Conte o dinheiro e feche", "palavra": "Três"}
+      ]
+    },
+    {
+      "tipo": "paineis",
+      "energia": 3,
+      "fala": "O sistema soma tudo e mostra quanto deve ter na gaveta.",
+      "itens": [{"titulo": "*Caixa* conferido", "src": "telas/cel-caixa.png", "recorte": {"x": 8, "y": 188, "w": 374, "h": 508}}]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# Narração (Kokoro-82M via ONNX, sem PyTorch) e legendas (Faster Whisper)
+onnxruntime
+numpy
+soundfile
+scipy
+phonemizer-fork
+espeakng-loader
+faster-whisper
+huggingface-hub
+requests

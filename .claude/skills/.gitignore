@@ -1,0 +1,5 @@
+# Skills de terceiros não entram neste repositório público (a da Remotion não declara licença de redistribuição,
+# e a video-shotcraft tem 65 MB). As versões estão em skills-lock.json e voltam com: bash video-studio/instalar.sh --skills
+/*
+!/.gitignore
+!/nextmenu-video-marketing/

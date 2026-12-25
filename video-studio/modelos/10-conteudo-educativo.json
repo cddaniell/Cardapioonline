@@ -1,0 +1,41 @@
+{
+  "id": "10-conteudo-educativo",
+  "modelo": "10-conteudo-educativo",
+  "objetivo": "Ensinar algo útil, mesmo para quem não é cliente",
+  "formato": "reels",
+  "voz": "dora",
+  "estilo": "natural",
+  "capa": {"titulo": "O que *trava* sua cozinha"},
+  "cenas": [
+    {"tipo": "texto", "energia": 1, "fala": "Três coisas que travam a cozinha na sexta à noite.", "linhas": ["3 coisas que", "*travam* a cozinha"]},
+    {
+      "tipo": "lista",
+      "energia": 3,
+      "numerada": true,
+      "titulo": "Fique de *olho*",
+      "fala": "Pedido sem observação clara. Ingrediente que acaba no meio da noite. E ninguém sabendo qual pedido sai primeiro.",
+      "itens": [
+        {"texto": "Observação confusa", "em": 0.2},
+        {"texto": "Ingrediente que acaba", "palavra": "Ingrediente"},
+        {"texto": "Fila sem ordem", "palavra": "ninguém"}
+      ]
+    },
+    {
+      "tipo": "paineis",
+      "energia": 5,
+      "fala": "Uma tela só para a cozinha resolve boa parte disso.",
+      "itens": [{"titulo": "A *cozinha* na tela", "src": "telas/cel-cozinha.png", "recorte": {"x": 4, "y": 588, "w": 382, "h": 452}}]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "15-identidade-da-marca",
+  "modelo": "15-identidade-da-marca",
+  "objetivo": "Vinheta da marca para abrir ou fechar outros vídeos",
+  "formato": "reels",
+  "capa": {"titulo": "Next*Menu*"},
+  "cenas": [
+    {"tipo": "texto", "duracao": 2.6, "energia": 2, "linhas": ["O próximo nível", "do seu *negócio*"]},
+    {
+      "tipo": "marca",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}
