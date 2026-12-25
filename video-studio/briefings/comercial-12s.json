@@ -1,0 +1,99 @@
+{
+  "id": "comercial-12s",
+  "modelo": "campanha",
+  "objetivo": "Comercial curto com a voz oficial aprovada",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "publicitario",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 128,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "Pedido se *perdeu?*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Teste a NextMenu grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Seu WhatsApp não para? Pedido se perdeu? Chega disso!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Seu WhatsApp *não para?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Pedido se *perdeu?*",
+          "modo": "pergunta",
+          "palavra": "Pedido"
+        },
+        {
+          "texto": "Chega disso!",
+          "modo": "resposta",
+          "palavra": "Chega"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Conheça o NextMenu: o cardápio digital que organiza a sua loja!",
+      "energia": 4,
+      "atraso": 0.12,
+      "letreiro": "NextMenu",
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 2.4,
+          "mira": 0.46,
+          "titulo": "Cardápio *digital*"
+        },
+        {
+          "src": "gravacoes/painel-recebe.mp4",
+          "de": 13.9,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.35,
+          "palavra": "digital",
+          "titulo": "Cai no *painel*"
+        },
+        {
+          "src": "gravacoes/cozinha.mp4",
+          "de": 0.7,
+          "mira": 0.42,
+          "palavra": "sua",
+          "titulo": "Vai pra *cozinha*"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "Teste grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

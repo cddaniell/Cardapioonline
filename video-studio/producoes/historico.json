@@ -3,6 +3,19 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
+    "id": "comercial-12s",
+    "modelo": "campanha",
+    "objetivo": "Comercial curto com a voz oficial aprovada",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-25T17:10:44.906Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
     "id": "comercial-30s",
     "modelo": "02-comercial-narrado-30s",
     "objetivo": "Levar donos de restaurante a testar a NextMenu grátis por 14 dias",
