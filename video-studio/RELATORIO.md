@@ -9,7 +9,7 @@ Data: 25/12/2026 (UTC). Ambiente de teste: Ubuntu 24.04, 4 núcleos, 15 GB de me
 | video-shotcraft | Vincentwei1021/video-shotcraft `ab34074c` | Reconhecida |
 | remotion-best-practices, captions, create, docs, elements, interactivity, license, maps, markup, multimedia, render, saas, studio, upgrade | remotion-dev/skills `2d814248` | Reconhecidas |
 | remocn, add, changelog, setup, video | Remocn/remocn `7a7e03f6` | Reconhecidas |
-| nextmenu-video-marketing | Deste projeto, com 10 arquivos de referência | Reconhecida |
+| nextmenu-professional-video-production | Deste projeto, com 10 arquivos de referência | Reconhecida |
 
 O reconhecimento foi conferido abrindo uma sessão nova do Claude Code neste repositório: ela listou todas as skills acima e os 8 agentes de `.claude/agents/`.
 

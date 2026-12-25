@@ -1,0 +1,191 @@
+{
+  "id": "c1-apresentacao",
+  "modelo": "campanha",
+  "objetivo": "Apresentar a NextMenu e o ciclo completo do pedido",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "comercial",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 118,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "Do celular *até a cozinha*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Conheça a NextMenu: cardápio digital, painel de pedidos, cozinha, estoque, entregas e financeiro num lugar só.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Restaurante, lanchonete ou pizzaria? Então olha isso!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Restaurante?",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Lanchonete?",
+          "modo": "pergunta",
+          "palavra": "lanchonete"
+        },
+        {
+          "texto": "*Pizzaria?*",
+          "modo": "pergunta",
+          "palavra": "pizzaria"
+        },
+        {
+          "texto": "Olha isso!",
+          "modo": "resposta",
+          "palavra": "olha"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Esse é o NextMenu. O sistema que leva o pedido do celular do cliente até a sua cozinha.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 1.2,
+          "mira": 0.46,
+          "titulo": "Do *celular*..."
+        },
+        {
+          "src": "gravacoes/cozinha.mp4",
+          "de": 0.5,
+          "mira": 0.42,
+          "titulo": "...até a *cozinha*",
+          "palavra": "cozinha"
+        }
+      ],
+      "letreiro": "NextMenu"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O cliente abre o cardápio, monta o lanche do jeito dele e envia o pedido.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 1.8,
+          "mira": 0.46,
+          "titulo": "Monta do *jeito dele*"
+        },
+        {
+          "src": "gravacoes/cliente-envia.mp4",
+          "de": 1.7,
+          "mira": 0.7,
+          "titulo": "E *envia*",
+          "palavra": "envia"
+        }
+      ],
+      "letreiro": "Cardápio digital"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O painel avisa você. Aí é só confirmar!",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/painel-recebe.mp4",
+          "de": 13.9,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.35,
+          "titulo": "O painel *avisa*",
+          "selo": "Pedido novo!",
+          "seloEm": 0.75
+        }
+      ],
+      "letreiro": "Pedido novo"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Estoque, entregas, clientes e financeiro também estão aqui.",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/estoque.mp4",
+          "de": 0.3,
+          "mira": 0.3,
+          "titulo": "*Estoque*"
+        },
+        {
+          "src": "gravacoes/entregas.mp4",
+          "de": 0.3,
+          "mira": 0.4,
+          "titulo": "*Entregas*",
+          "palavra": "entregas"
+        },
+        {
+          "src": "gravacoes/clientes.mp4",
+          "de": 0.2,
+          "mira": 0.4,
+          "titulo": "*Clientes*",
+          "palavra": "clientes"
+        },
+        {
+          "src": "gravacoes/financeiro.mp4",
+          "de": 0.1,
+          "mira": 0.35,
+          "vel": 0.8,
+          "titulo": "*Financeiro*",
+          "palavra": "financeiro"
+        }
+      ],
+      "letreiro": "Gestão"
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Tudo num lugar só! Sem taxa por pedido.",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Tudo num *lugar só!*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Sem taxa por pedido",
+          "modo": "resposta",
+          "palavra": "Sem"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu! O próximo nível do seu negócio. Teste grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

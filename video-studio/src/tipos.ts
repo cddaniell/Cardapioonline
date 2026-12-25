@@ -33,6 +33,11 @@ export const zCena = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('oferta'), ...base, antes: z.string().optional(), valor: z.string(), depois: z.string().optional(), selo: z.string().optional() }),
   z.object({ tipo: z.literal('depoimento'), ...base, citacao: z.string(), autor: z.string(), loja: z.string(), foto: z.string().optional(), autorizado: z.boolean().describe('Só marque com autorização por escrito do cliente') }),
   z.object({ tipo: z.literal('grafico'), ...base, barras: z.array(z.object({ rotulo: z.string(), valor: z.number() })), observacao: z.string() }),
+  z.object({ tipo: z.literal('gritos'), ...base, batidas: z.array(z.object({ texto: z.string().describe('*palavra* muda de cor'), modo: z.enum(['pergunta', 'resposta']).default('pergunta'), apoio: z.string().optional(), letreiro: z.string().optional(), ...zGatilho })) }),
+  z.object({ tipo: z.literal('gravacao'), ...base, letreiro: z.string().optional(), clipes: z.array(z.object({
+    src: z.string().describe('Gravação real em public/gravacoes/'), de: z.number().optional().describe('Segundo inicial'), vel: z.number().optional(), aparelho: z.enum(['celular', 'janela', 'duo']).optional(),
+    titulo: z.string().optional(), mira: z.number().optional().describe('Celular: altura da tela que a câmera acompanha, de 0 a 1'), foco: zRecorte.optional().describe('Janela: pedaço para aproximar'), focoEm: z.number().optional(),
+    src2: z.string().optional().describe('Duo: gravação do computador'), de2: z.number().optional(), rotulos: z.array(z.string()).optional(), selo: z.string().optional(), seloEm: z.number().optional(), ...zGatilho })) }),
   z.object({ tipo: z.literal('marca'), ...base, cta: z.string(), contato: z.string().optional(), ...zGatilho }),
 ]);
 export type Cena = z.infer<typeof zCena>;
@@ -45,10 +50,10 @@ export const zBriefing = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/), modelo: z.string(), objetivo: z.string(), publico: z.string().optional(),
   formato: z.enum(['reels', 'stories', 'tiktok', 'shorts', 'feed', 'quadrado', 'youtube', '4k']),
   fps: z.union([z.literal(30), z.literal(60)]).default(30),
-  voz: z.enum(['alex', 'dora', 'santa']).default('alex'), estilo: z.enum(['comercial', 'publicitario', 'institucional', 'natural']).default('comercial'),
+  voz: z.enum(['nextmenu', 'nextmenu-ela', 'faber', 'alex', 'dora', 'santa']).default('nextmenu'), estilo: z.enum(['comercial', 'publicitario', 'institucional', 'natural']).default('comercial'),
   cor: zColor().default('#FF641C'), legendas: z.boolean().default(true),
   aviso: z.string().default('Telas reais do sistema com dados de demonstração'),
-  trilha: z.object({ usar: z.boolean().default(true), bpm: z.number().default(120), volume: z.number().default(0.5), arquivo: z.string().optional() }).default({ usar: true, bpm: 120, volume: 0.5 }),
+  trilha: z.object({ usar: z.boolean().default(true), clima: z.enum(['tensao', 'animado']).default('tensao'), bpm: z.number().default(120), volume: z.number().default(0.5), arquivo: z.string().optional() }).default({ usar: true, clima: 'tensao', bpm: 120, volume: 0.5 }),
   capa: z.object({ titulo: z.string(), src: z.string().optional() }).optional(),
   publicacao: z.object({ legenda: z.string(), hashtags: z.array(z.string()) }).optional(),
   cenas: z.array(zCena).min(1),

@@ -1,0 +1,171 @@
+{
+  "id": "c4-gestao-completa",
+  "modelo": "campanha",
+  "objetivo": "Mostrar pedidos, estoque, financeiro e controle",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu-ela",
+  "estilo": "comercial",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 118,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "Vendeu bem. *Sobrou quanto?*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Pedidos, estoque, financeiro e relatórios no mesmo sistema.\n\nO estoque baixa a cada venda e o financeiro mostra o que entrou, o que saiu e o que sobrou.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Vendeu bem hoje? Mas sobrou quanto?",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Vendeu *bem* hoje?",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Mas sobrou *quanto?*",
+          "modo": "pergunta",
+          "palavra": "Mas"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "No NextMenu você acompanha cada pedido, do recebido ao concluído.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/painel-recebe.mp4",
+          "de": 16.9,
+          "vel": 0.5,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 60,
+            "w": 700,
+            "h": 640
+          },
+          "focoEm": 0.5,
+          "titulo": "Cada *pedido*"
+        }
+      ],
+      "letreiro": "Pedidos"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O estoque baixa sozinho a cada venda, e avisa quando está acabando.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/estoque.mp4",
+          "de": 0.3,
+          "mira": 0.3,
+          "titulo": "Baixa *sozinho*"
+        },
+        {
+          "src": "gravacoes/estoque.mp4",
+          "de": 0.1,
+          "mira": 0.2,
+          "titulo": "E *avisa*",
+          "palavra": "avisa"
+        }
+      ],
+      "letreiro": "Estoque"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "No financeiro, você vê o que entrou, o que saiu e quanto sobrou!",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/financeiro.mp4",
+          "de": 0.2,
+          "mira": 0.28,
+          "vel": 0.45,
+          "titulo": "O que *entrou*"
+        },
+        {
+          "src": "gravacoes/pc-tour.mp4",
+          "de": 5.3,
+          "aparelho": "janela",
+          "foco": {
+            "x": 265,
+            "y": 130,
+            "w": 760,
+            "h": 500
+          },
+          "focoEm": 0.3,
+          "titulo": "Quanto *sobrou*",
+          "palavra": "saiu"
+        }
+      ],
+      "letreiro": "Financeiro"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "E os relatórios mostram seus melhores dias e horários.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/pc-tour.mp4",
+          "de": 6.75,
+          "aparelho": "janela",
+          "vel": 0.6,
+          "titulo": "Melhores *dias*",
+          "focoEm": 1
+        },
+        {
+          "src": "gravacoes/relatorios.mp4",
+          "de": 0.3,
+          "mira": 0.35,
+          "titulo": "E *horários*",
+          "palavra": "dias"
+        }
+      ],
+      "letreiro": "Relatórios"
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Controle de verdade, num lugar só!",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Controle de verdade",
+          "modo": "resposta"
+        }
+      ],
+      "estilo": "publicitario"
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu! Teste grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "name": "nextmenu-video-studio",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "description": "Estúdio de vídeo da NextMenu. Módulo separado: não faz parte do site nem do build de produção.",
   "engines": {
@@ -35,6 +35,10 @@
     "capturar": "bash capturas/capturar.sh",
     "typecheck": "tsc --noEmit",
     "interface": "tsx interface/servidor.ts",
-    "test": "tsx scripts/testar-modelos.ts"
+    "test": "tsx scripts/testar-modelos.ts",
+    "gravar": "bash capturas/capturar.sh gravar",
+    "novo": "tsx scripts/novo.ts",
+    "organizar": "tsx scripts/organizar.ts",
+    "voz": "audio/.venv/bin/python audio/voz.py"
   }
 }

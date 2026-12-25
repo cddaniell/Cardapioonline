@@ -1,0 +1,212 @@
+{
+  "id": "c6-demonstracao-real",
+  "modelo": "demonstracao",
+  "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "comercial",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 116,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "Veja *funcionando*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Do pedido no celular ao financeiro: o NextMenu funcionando, em gravações reais do sistema com dados de demonstração.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Quer ver o sistema funcionando de verdade? Então olha!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Quer ver funcionando *de verdade?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Então olha!",
+          "modo": "resposta",
+          "palavra": "Então"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O cliente abre o cardápio da loja e escolhe o lanche.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 0,
+          "mira": 0.35,
+          "vel": 0.9,
+          "titulo": "1. *Abre* o cardápio"
+        }
+      ],
+      "letreiro": "Passo 1"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Escolhe o ponto da carne, coloca bacon e adiciona no carrinho.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 2.4,
+          "mira": 0.6,
+          "vel": 0.75,
+          "titulo": "2. *Monta* o lanche"
+        }
+      ],
+      "letreiro": "Passo 2"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Escolhe como vai pagar e envia. Pronto, pedido recebido!",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-envia.mp4",
+          "de": 0.3,
+          "vel": 0.85,
+          "mira": 0.45,
+          "titulo": "3. *Envia* o pedido"
+        }
+      ],
+      "letreiro": "Passo 3"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Agora do lado da loja. O painel avisa que chegou pedido novo, e você confirma com um toque.",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/painel-recebe.mp4",
+          "de": 14.2,
+          "vel": 0.32,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.9,
+          "titulo": "4. O painel *avisa*"
+        },
+        {
+          "src": "gravacoes/painel-recebe.mp4",
+          "de": 15.95,
+          "vel": 0.8,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 60,
+            "w": 700,
+            "h": 640
+          },
+          "focoEm": 0.1,
+          "titulo": "E você *confirma*",
+          "palavra": "você"
+        }
+      ],
+      "letreiro": "Passo 4"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "A cozinha vê o que preparar, sem papel e sem gritaria.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cozinha.mp4",
+          "de": 0.5,
+          "mira": 0.42,
+          "vel": 0.7,
+          "titulo": "5. *Cozinha*"
+        }
+      ],
+      "letreiro": "Passo 5"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "A entrega sai com endereço e valor a cobrar.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/entregas.mp4",
+          "de": 0.3,
+          "mira": 0.4,
+          "vel": 0.8,
+          "titulo": "6. *Entrega*"
+        }
+      ],
+      "letreiro": "Passo 6"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "E a venda já entra no estoque e no financeiro.",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/estoque.mp4",
+          "de": 0.3,
+          "mira": 0.3,
+          "titulo": "7. *Estoque*"
+        },
+        {
+          "src": "gravacoes/financeiro.mp4",
+          "de": 0.1,
+          "mira": 0.35,
+          "vel": 0.8,
+          "titulo": "E *financeiro*",
+          "palavra": "financeiro"
+        }
+      ],
+      "letreiro": "Passo 7"
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Do pedido ao financeiro, num sistema só!",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Tudo num *sistema só*",
+          "modo": "resposta"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "Teste o NextMenu grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

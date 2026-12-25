@@ -1,18 +1,25 @@
 node_modules/
 audio/.venv/
+audio/.venv-chatterbox/
 audio/modelos/
 audio/__pycache__/
 public/producoes/
 public/envios/*
 !public/envios/medidas.json
 out/
+# Cópia organizada: npm run organizar
+entrega/
 .remotion/
 # Produções ficam no computador. Só o vídeo de teste e o histórico entram no repositório.
 producoes/*
 !producoes/comercial-30s/
+!producoes/comercial-30s-v2/
 !producoes/historico.json
 producoes/**/narracao/
 producoes/**/quadros/
 producoes/**/situacao.json
 # MP4 pesa demais para o repositório: gere de novo com npm run produzir.
 producoes/**/*.mp4
+originais/**/*.mp4
+# Gravações do sistema: refaça com npm run gravar
+public/gravacoes/*.mp4

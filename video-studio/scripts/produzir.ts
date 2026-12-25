@@ -1,6 +1,6 @@
 /**
  * Produção completa: roteiro → narração → sincronismo → trilha → render → volume → legendas → capa → conferência.
- * Uso: npm run produzir -- briefings/meu.json [--formatos reels,feed,youtube] [--preparar] [--rascunho] [--quadros 1.5,9]
+ * Uso: npm run produzir -- briefings/meu.json [--formatos reels,feed,youtube] [--preparar] [--rascunho] [--quadros 1.5,9 [--sem-voz]]
  */
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -9,13 +9,13 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, renderStill, selectComposition } from '@remotion/renderer';
-import { zBriefing, type Projeto } from '../src/tipos';
+import { linhaDoTempo, zBriefing, type Projeto } from '../src/tipos';
 import { FORMATOS, type Formato } from '../src/tema';
 import { montar, srt } from './audio';
 import { NAVEGADOR, PRODUCOES, RAIZ, rodar, texto } from './comum';
 import { conferir, folhas, type Conferencia } from './conferir';
 
-const { values: op, positionals } = parseArgs({ allowPositionals: true, options: { formatos: { type: 'string' }, preparar: { type: 'boolean' }, rascunho: { type: 'boolean' }, quadros: { type: 'string' } } });
+const { values: op, positionals } = parseArgs({ allowPositionals: true, options: { formatos: { type: 'string' }, preparar: { type: 'boolean' }, rascunho: { type: 'boolean' }, quadros: { type: 'string' }, 'sem-voz': { type: 'boolean' } } });
 if (!positionals[0]) { console.error('Informe o briefing: npm run produzir -- briefings/comercial-30s.json'); process.exit(1); }
 
 const lido = zBriefing.safeParse(JSON.parse(await readFile(resolve(positionals[0]), 'utf8')));
@@ -31,6 +31,7 @@ try {
   if (b.cenas.some(c => c.tipo === 'depoimento' && !c.autorizado)) throw new Error('Depoimento sem autorização. Use só falas reais, com autorização por escrito, e marque "autorizado": true.');
   if (/\[(preencher|trocar)[^\]]*\]/i.test(JSON.stringify(b))) throw new Error('O briefing ainda tem campos [preencher]. Complete com informação real antes de produzir.');
 
+  if (op['sem-voz']) { if (!op.quadros) throw new Error('--sem-voz só serve com --quadros: os tempos são estimados.'); await gravar({ ...b, linha: linhaDoTempo(b) }, []); process.exit(0); }  // olhar o visual antes de narrar
   const { projeto, falas, ajustes, total } = await montar(b, pasta, s => void situacao(s));
   await writeFile(join(pasta, 'projeto.json'), JSON.stringify(projeto, null, 2));
   await writeFile(join(pasta, 'legendas.srt'), srt(projeto));
@@ -51,15 +52,24 @@ async function gravar(base: Projeto, ajustes: string[]) {
   for (const formato of formatos) {
     if (!FORMATOS[formato]) throw new Error(`Formato desconhecido: ${formato}. Use ${Object.keys(FORMATOS).join(', ')}.`);
     const p: Projeto = { ...base, formato }, dir = formato === base.formato ? pasta : join(pasta, formato), cortes = new Set<string>(); await mkdir(dir, { recursive: true });
-    const comum = { logLevel: 'error' as const, serveUrl, inputProps: p, browserExecutable: NAVEGADOR, chromiumOptions: { gl: 'swangle' as const }, onBrowserLog: (l: { text: string }) => { if (l.text.startsWith('TEXTO-CORTADO')) cortes.add(l.text.slice(14)); } };
+    const comum = { logLevel: 'error' as const, serveUrl, inputProps: { ...p, legendas: false }, browserExecutable: NAVEGADOR, chromiumOptions: { gl: 'swangle' as const }, onBrowserLog: (l: { text: string }) => { if (l.text.startsWith('TEXTO-CORTADO')) cortes.add(l.text.slice(14)); } };
     const comp = await selectComposition({ ...comum, id: 'Video' });
-    if (op.quadros) { for (const s of op.quadros.split(',')) await renderStill({ ...comum, composition: comp, frame: Math.min(comp.durationInFrames - 1, Math.round(Number(s) * comp.fps)), output: join(dir, 'quadros', `${s}.jpg`), imageFormat: 'jpeg', jpegQuality: 88 }); cortes.forEach(c => console.log('  texto cortado:', c)); continue; }
+    if (op.quadros) { const comum2 = { ...comum, inputProps: p }; for (const s of op.quadros.split(',')) await renderStill({ ...comum2, composition: await selectComposition({ ...comum2, id: 'Video' }), frame: Math.min(comp.durationInFrames - 1, Math.round(Number(s) * comp.fps)), output: join(dir, 'quadros', `${s}.jpg`), imageFormat: 'jpeg', jpegQuality: 88 }); cortes.forEach(c => console.log('  texto cortado:', c)); continue; }
+    const comLegenda = p.legendas && p.linha!.some(l => l.palavras.length), limpo = join(dir, `${base.id}-${formato}-sem-legendas.mp4`), camada = join(dir, '.legendas.mov');
     const bruto = join(dir, '.bruto.mp4'), final = join(dir, `${base.id}-${formato}${op.rascunho ? '-rascunho' : ''}.mp4`);
     await renderMedia({ ...comum, composition: comp, codec: 'h264', crf: op.rascunho ? 26 : 17, pixelFormat: 'yuv420p', colorSpace: 'bt709', imageFormat: 'jpeg', jpegQuality: op.rascunho ? 75 : 95, scale: op.rascunho ? 0.5 : 1, audioCodec: 'aac', audioBitrate: '320k', concurrency: cpus().length, outputLocation: bruto, x264Preset: op.rascunho ? 'veryfast' : 'medium', onProgress: ({ progress }) => void situacao(`Renderizando ${FORMATOS[formato].nome}`, progress) });
     await situacao('Ajustando o volume');
     const alvo = 'loudnorm=I=-14:TP=-1.5:LRA=11', m = JSON.parse((await rodar('ffmpeg', ['-hide_banner', '-nostats', '-i', bruto, '-vn', '-af', `${alvo}:print_format=json`, '-f', 'null', '-'])).err.match(/\{[\s\S]*\}/)![0]);
     await rodar('ffmpeg', ['-v', 'error', '-y', '-i', bruto, '-t', String(comp.durationInFrames / comp.fps), '-c:v', 'copy', '-af', `${alvo}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', `${final}.tmp.mp4`]);
-    await rename(`${final}.tmp.mp4`, final); await rm(bruto, { force: true });
+    await rm(bruto, { force: true });
+    if (comLegenda) {  // o vídeo limpo é renderizado uma vez; as legendas entram por cima e saem as duas versões
+      const cl = { ...comum, inputProps: p };
+      await renderMedia({ ...cl, composition: await selectComposition({ ...cl, id: 'Legendas' }), codec: 'prores', proResProfile: '4444', pixelFormat: 'yuva444p10le', imageFormat: 'png', scale: op.rascunho ? 0.5 : 1, muted: true, concurrency: cpus().length, outputLocation: camada, onProgress: ({ progress }) => void situacao('Aplicando as legendas', progress) });
+      await rename(`${final}.tmp.mp4`, limpo);
+      await rodar('ffmpeg', ['-v', 'error', '-y', '-i', limpo, '-i', camada, '-filter_complex', '[1]scale=in_color_matrix=bt709:out_color_matrix=bt709,format=yuva420p[l];[0][l]overlay=format=yuv420:eof_action=pass,format=yuv420p[v]', '-map', '[v]', '-map', '0:a', '-c:v', 'libx264', '-crf', op.rascunho ? '26' : '18', '-preset', 'fast', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-c:a', 'copy', '-movflags', '+faststart', `${final}.tmp.mp4`]); await rm(camada, { force: true });
+      if (op.rascunho) await rm(limpo, { force: true });
+    }
+    await rename(`${final}.tmp.mp4`, final);
     if (!op.rascunho) await renderStill({ ...comum, composition: await selectComposition({ ...comum, id: 'Capa' }), output: join(dir, 'capa.jpg'), imageFormat: 'jpeg', jpegQuality: 94 });
     await situacao('Conferindo o vídeo'); await folhas(final, p, dir);
     if (op.rascunho) continue;

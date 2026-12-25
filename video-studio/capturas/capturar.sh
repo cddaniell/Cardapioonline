@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sobe um PostgreSQL descartável + o sistema local, cria a loja fictícia e captura as telas.
-# Nada aqui toca em produção. Uso: bash capturas/capturar.sh
+# Nada aqui toca em produção. Uso: bash capturas/capturar.sh          fotos das telas
+#      bash capturas/capturar.sh gravar   gravações em movimento
 set -euo pipefail
 AQUI="$(cd "$(dirname "$0")/.." && pwd)"; RAIZ="$(cd "$AQUI/.." && pwd)"
 PG="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"; DADOS=/var/tmp/nmpg-video; PORTA_PG=5545; PORTA=3105
@@ -18,4 +19,4 @@ npx tsx video-studio/capturas/demo.ts
 [ -f .next/BUILD_ID ] || npm run -s build >/dev/null
 PORT=$PORTA setsid npx next start -p $PORTA >"$DADOS.site.log" 2>&1 & SITE=$!
 for _ in $(seq 1 40); do curl -sf "$BASE/api/health" >/dev/null && break; sleep 0.5; done
-npx tsx video-studio/capturas/capturar.ts
+if [ "${1:-}" = gravar ]; then npx tsx video-studio/capturas/gravar.ts; else npx tsx video-studio/capturas/capturar.ts; fi

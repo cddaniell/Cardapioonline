@@ -7,8 +7,9 @@ import type { Briefing, Cena, Palavra, Projeto } from '../src/tipos';
 import { PYTHON, RAIZ, rodar } from './comum';
 
 interface Fala { id: string; texto: string; wav: string; duracao: number; palavras: Palavra[]; ouvido: string; fidelidade: number; velocidade?: number }
-const BASE: Record<string, number> = { comercial: 1.1, publicitario: 1.18, institucional: 0.96, natural: 1.02 };
-const ENERGIA: Record<Cena['tipo'], number> = { mensagens: 1, problemas: 2, celular: 3, paineis: 4, notebook: 3, reuniao: 5, texto: 1, antesDepois: 3, planos: 3, lista: 3, oferta: 4, depoimento: 5, grafico: 3, marca: 6 };
+/** 1 = ritmo natural do estilo. Acima do limite a voz perde a graça: melhor encurtar o texto. */
+const ACELERA_MAX = 1.22;
+const ENERGIA: Record<Cena['tipo'], number> = { mensagens: 1, problemas: 2, celular: 3, paineis: 4, notebook: 3, reuniao: 5, texto: 1, antesDepois: 3, planos: 3, lista: 3, oferta: 4, depoimento: 5, grafico: 3, gritos: 4, gravacao: 3, marca: 6 };
 
 /** Narra, alinha palavra por palavra e monta a linha do tempo. Se a fala não couber na cena, acelera até o limite e narra de novo. */
 export async function montar(b: Briefing, pasta: string, avisar: (s: string) => void) {
@@ -16,7 +17,7 @@ export async function montar(b: Briefing, pasta: string, avisar: (s: string) => 
   await mkdir(destino, { recursive: true }); await mkdir(narr, { recursive: true });
   const falas = b.cenas.flatMap((c, i) => c.fala || c.arquivo ? [{ id: `cena-${String(i + 1).padStart(2, '0')}`, texto: c.fala ?? '', voz: c.voz, estilo: c.estilo, velocidade: c.velocidade, intensidade: c.intensidade, arquivo: c.arquivo && join(RAIZ, c.arquivo) }] : []);
   // Cada fala tem uma chave (texto + voz + velocidade + pronúncia). Só o que mudou é narrado de novo.
-  const guia = await readFile(join(RAIZ, 'audio/pronuncia.json'), 'utf8') + await readFile(join(RAIZ, 'audio/narrar.py'), 'utf8') + await readFile(join(RAIZ, 'audio/legendar.py'), 'utf8');
+  const guia = await readFile(join(RAIZ, 'audio/pronuncia.json'), 'utf8') + (await Promise.all(['narrar.py', 'voz.py', 'texto.py', 'pronuncia-falada.json', 'vozes.json', 'legendar.py'].map(a => readFile(join(RAIZ, 'audio', a), 'utf8')))).join('');
   const arqCache = join(narr, 'cache.json'), cache: Record<string, Fala> = existsSync(arqCache) ? JSON.parse(await readFile(arqCache, 'utf8')) : {};
   const chave = async (f: (typeof falas)[number]) => createHash('sha1').update(JSON.stringify({ ...f, id: '', voz: f.voz ?? b.voz, estilo: f.estilo ?? b.estilo }) + guia + (f.arquivo ? (await readFile(f.arquivo)).toString('base64') : '')).digest('hex').slice(0, 12);
   let feitas: Fala[] = [];
@@ -25,7 +26,7 @@ export async function montar(b: Briefing, pasta: string, avisar: (s: string) => 
     if (novas.length) {
       const tmp = join(narr, 'novas'), arq = join(tmp, 'roteiro.json'); await rm(tmp, { recursive: true, force: true }); await mkdir(tmp, { recursive: true });
       await writeFile(arq, JSON.stringify({ voz: b.voz, estilo: b.estilo, falas: novas }));
-      avisar(`Gerando a narração (${novas.length} ${novas.length > 1 ? 'falas' : 'fala'})`); await rodar(PYTHON, ['audio/narrar.py', arq, tmp]);
+      avisar(`Gerando a narração (${novas.length} ${novas.length > 1 ? 'falas' : 'fala'})`); await rodar(PYTHON, ['audio/voz.py', arq, tmp]);
       avisar('Sincronizando as palavras'); await rodar(PYTHON, ['audio/legendar.py', tmp]);
       for (const f of (JSON.parse(await readFile(join(tmp, 'narracao.json'), 'utf8')) as { falas: Fala[] }).falas) { const k = chaves[falas.findIndex(x => x.id === f.id)], wav = `${f.id}-${k}.wav`; await rename(join(tmp, f.wav), join(narr, wav)); cache[k] = { ...f, wav }; }
       await rm(tmp, { recursive: true, force: true }); await writeFile(arqCache, JSON.stringify(cache, null, 1));
@@ -34,8 +35,8 @@ export async function montar(b: Briefing, pasta: string, avisar: (s: string) => 
     let mudou = false;
     b.cenas.forEach((c, i) => {
       const f = feitas.find(x => x.id === `cena-${String(i + 1).padStart(2, '0')}`), pedida = falas.find(x => x.id === f?.id); if (!f || !pedida || !c.duracao || pedida.arquivo) return;
-      const cabe = c.duracao - (c.atraso ?? 0.15) - 0.12, atual = pedida.velocidade ?? BASE[c.estilo ?? b.estilo];
-      if (f.duracao > cabe && atual < 1.32) { pedida.velocidade = Math.min(1.32, Math.round(atual * (f.duracao / cabe) * 1.015 * 100) / 100); mudou = true; ajustes.push(`Cena ${i + 1}: fala de ${f.duracao.toFixed(2)} s não cabia em ${cabe.toFixed(2)} s; velocidade ${atual} → ${pedida.velocidade}.`); }
+      const cabe = c.duracao - (c.atraso ?? 0.15) - 0.12, atual = pedida.velocidade ?? 1;
+      if (f.duracao > cabe && atual < ACELERA_MAX) { pedida.velocidade = Math.min(ACELERA_MAX, Math.round(atual * (f.duracao / cabe) * 1.015 * 100) / 100); mudou = true; ajustes.push(`Cena ${i + 1}: fala de ${f.duracao.toFixed(2)} s não cabia em ${cabe.toFixed(2)} s; velocidade ${atual} → ${pedida.velocidade}.`); }
     });
     if (!mudou) break;
   }
@@ -54,7 +55,7 @@ export async function montar(b: Briefing, pasta: string, avisar: (s: string) => 
     else {
       avisar('Compondo a trilha'); const plano = join(pasta, 'trilha.json');
       const secoes = b.cenas.map((c, i) => ({ inicio: linha[i].inicio, energia: c.energia ?? ENERGIA[c.tipo] })).filter((s, i, a) => !i || s.energia !== a[i - 1].energia);
-      await writeFile(plano, JSON.stringify({ bpm: b.trilha.bpm, duracao: t, secoes }, null, 2));
+      await writeFile(plano, JSON.stringify({ bpm: b.trilha.bpm, clima: b.trilha.clima, duracao: t, secoes }, null, 2));
       await rodar(PYTHON, ['audio/trilha.py', 'musica', plano, join(destino, 'trilha.wav')]); musica = `${pub}/trilha.wav`;
     }
   }

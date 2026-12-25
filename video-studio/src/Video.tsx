@@ -1,6 +1,7 @@
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Acabamento, Ambiente } from './anim/ambiente';
 import { Legendas } from './anim/legendas';
+import { CenaGravacao, CenaGritos, dadosGravacao, temposBatidas, temposClipes } from './cenas/dinamica';
 import { CenaAntesDepois, CenaDepoimento, CenaGrafico, CenaLista, CenaMarca, CenaOferta, CenaPlanos, CenaTexto } from './cenas/mensagem';
 import { Mensagens, Problemas } from './cenas/problema';
 import { CenaCelular, CenaNotebook, CenaPaineis, CenaReuniao } from './cenas/produto';
@@ -9,8 +10,8 @@ import { VazamentoDeLuz } from './remocn/light-leak';
 import { COR, CORPO, EASE, useQuadro, vai } from './tema';
 import { gatilho, linhaDoTempo, type Cena, type Projeto } from './tipos';
 
-const CENAS = { mensagens: Mensagens, problemas: Problemas, celular: CenaCelular, paineis: CenaPaineis, notebook: CenaNotebook, reuniao: CenaReuniao, texto: CenaTexto, antesDepois: CenaAntesDepois, planos: CenaPlanos, lista: CenaLista, oferta: CenaOferta, depoimento: CenaDepoimento, grafico: CenaGrafico, marca: CenaMarca } as const;
-const COM_TELAS = new Set(['celular', 'paineis', 'notebook', 'reuniao']);
+const CENAS = { mensagens: Mensagens, problemas: Problemas, celular: CenaCelular, paineis: CenaPaineis, notebook: CenaNotebook, reuniao: CenaReuniao, texto: CenaTexto, antesDepois: CenaAntesDepois, planos: CenaPlanos, lista: CenaLista, oferta: CenaOferta, depoimento: CenaDepoimento, grafico: CenaGrafico, gritos: CenaGritos, gravacao: CenaGravacao, marca: CenaMarca } as const;
+const COM_TELAS = new Set(['celular', 'paineis', 'notebook', 'reuniao', 'gravacao']);
 export type Linha = ReturnType<typeof linhaDoTempo>[number];
 
 /** Efeitos sonoros de cada cena, presos aos mesmos gatilhos da animação. */
@@ -25,20 +26,23 @@ export function efeitos(c: Cena, l: Linha): { som: string; em: number; vol: numb
     case 'lista': return c.itens.map((k, i) => ({ som: 'estalo', em: g(k, 0.4 + (i * (l.duracao - 1.2)) / c.itens.length), vol: 0.4 }));
     case 'antesDepois': return [{ som: 'vento', em: g(c, l.duracao * 0.45), vol: 0.5 }];
     case 'oferta': return [{ som: 'impacto', em: 0.4, vol: 0.5 }];
+    case 'gritos': return temposBatidas(c, l.palavras, l.atraso, l.duracao).map((em, i) => ({ som: c.batidas[i].modo === 'resposta' ? 'batida' : 'vento', em: Math.max(0, em - (c.batidas[i].modo === 'resposta' ? 0 : 0.2)), vol: c.batidas[i].modo === 'resposta' ? 0.6 : 0.3 }));
+    // Os toques e avisos soam no instante em que aconteceram na gravação.
+    case 'gravacao': { const em = temposClipes(c, l.palavras, l.atraso, l.duracao); return c.clipes.flatMap((k, i) => { const fim = em[i + 1] ?? l.duracao, vel = k.vel ?? 1, m = (src: string | undefined, de = 0) => Object.entries(src ? dadosGravacao(src)?.marcas ?? {} : {}).map(([n, s]) => ({ som: n === 'novo' ? 'aviso' : n === 'recebido' ? 'confirma' : 'toque', em: em[i] + (s - de) / vel + (n === 'novo' || n === 'recebido' ? 0 : 0.17), vol: n === 'novo' ? 0.7 : 0.45 })).filter(x => x.em >= em[i] && x.em < fim - 0.1); return [{ som: 'vento', em: Math.max(0, em[i] - 0.12), vol: 0.32 }, ...m(k.src, k.de), ...m(k.src2, k.de2), ...(k.selo ? [{ som: 'estalo', em: em[i] + (k.seloEm ?? 0.7), vol: 0.4 }] : [])]; }); }
     case 'marca': return [{ som: 'brilho', em: 0.35, vol: 0.45 }, { som: 'estalo', em: g(c, 0.95), vol: 0.45 }];
     default: return [];
   }
 }
 
-const UmaCena: React.FC<{ p: Projeto; c: Cena; l: Linha; primeira: boolean; ultima: boolean }> = ({ p, c, l, primeira, ultima }) => {
+const UmaCena: React.FC<{ p: Projeto; c: Cena; l: Linha; primeira: boolean; ultima: boolean; soLegenda?: boolean }> = ({ p, c, l, primeira, ultima, soLegenda }) => {
   const q = useQuadro(p.formato), C = CENAS[c.tipo] as unknown as React.FC<Record<string, unknown>>, modo = c.legenda ?? 'normal';
   const t = useCurrentFrame() / useVideoConfig().fps;
   // Corte com empurrão de câmera: a cena que sai acelera para a frente e a próxima chega assentando.
   const sai = ultima ? 0 : vai(t, l.duracao - 0.2, 0.2, 0, 1, EASE.entrada), chega = primeira ? 1 : vai(t, -0.04, 0.4);
   return (<>
-    <AbsoluteFill style={{ transform: `scale(${(1 + sai * 0.16) * (0.9 + chega * 0.1)})`, filter: sai > 0.02 ? `blur(${sai * 7 * q.u}px)` : undefined, opacity: 1 - sai * 0.35 }}><C c={c} q={q} cor={p.cor} dur={l.duracao} atraso={l.atraso} palavras={l.palavras} /></AbsoluteFill>
+    {soLegenda || <AbsoluteFill style={{ transform: `scale(${(1 + sai * 0.16) * (0.9 + chega * 0.1)})`, filter: sai > 0.02 ? `blur(${sai * 7 * q.u}px)` : undefined, opacity: 1 - sai * 0.35 }}><C c={c} q={q} cor={p.cor} dur={l.duracao} atraso={l.atraso} palavras={l.palavras} /></AbsoluteFill>}
     {p.legendas && modo !== 'nao' && l.palavras.length > 0 && <Legendas palavras={l.palavras} atraso={l.atraso} q={q} cor={p.cor} grande={modo === 'grande'} fimCena={l.duracao} />}
-    {p.aviso && COM_TELAS.has(c.tipo) && <div style={{ position: 'absolute', left: 0, right: 0, top: q.legenda.y + q.legenda.h + 14 * q.u, textAlign: 'center', fontFamily: CORPO, fontSize: 23 * q.u, color: 'rgba(255,255,255,.62)', opacity: vai(t, 0.3, 0.4) }}>{p.aviso}</div>}
+    {p.aviso && !soLegenda && COM_TELAS.has(c.tipo) && <div style={{ position: 'absolute', left: 0, right: 0, top: q.legenda.y + q.legenda.h + 14 * q.u, textAlign: 'center', fontFamily: CORPO, fontSize: 23 * q.u, color: 'rgba(255,255,255,.62)', opacity: vai(t, 0.3, 0.4) }}>{p.aviso}</div>}
   </>);
 };
 
@@ -72,4 +76,10 @@ export const Video: React.FC<Projeto> = p => {
       {p.musica && <Audio src={staticFile(p.musica)} volume={volMusica} />}
     </Fiscal></AbsoluteFill>
   );
+};
+
+/** Só as legendas, sobre fundo transparente: a produção aplica por cima do vídeo limpo e entrega as duas versões. */
+export const CamadaLegendas: React.FC<Projeto> = p => {
+  const { fps } = useVideoConfig(), linha = linhaDoTempo(p), F = (s: number) => Math.round(s * fps);
+  return <Fiscal>{p.cenas.map((c, i) => <Sequence key={i} from={F(linha[i].inicio)} durationInFrames={Math.max(1, F(linha[i].inicio + linha[i].duracao) - F(linha[i].inicio))}><UmaCena p={{ ...p, legendas: true }} c={c} l={linha[i]} primeira={i === 0} ultima={i === p.cenas.length - 1} soLegenda /></Sequence>)}</Fiscal>;
 };

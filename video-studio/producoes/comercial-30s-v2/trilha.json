@@ -1,0 +1,23 @@
+{
+  "bpm": 124,
+  "clima": "animado",
+  "duracao": 23.4,
+  "secoes": [
+    {
+      "inicio": 0,
+      "energia": 2
+    },
+    {
+      "inicio": 4.4,
+      "energia": 3
+    },
+    {
+      "inicio": 9.8,
+      "energia": 4
+    },
+    {
+      "inicio": 20.233333333333334,
+      "energia": 6
+    }
+  ]
+}

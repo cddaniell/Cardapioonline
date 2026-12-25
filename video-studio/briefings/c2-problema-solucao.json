@@ -1,0 +1,121 @@
+{
+  "id": "c2-problema-solucao",
+  "modelo": "campanha",
+  "objetivo": "Mostrar a dor dos pedidos perdidos e a solução",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu-ela",
+  "estilo": "comercial",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 116,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "O pedido *sumiu* na conversa?",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Sexta à noite, 40 mensagens e um pedido some. Já aconteceu aí?\n\nCom o cardápio digital da NextMenu, o pedido chega completo no painel: itens, endereço e pagamento.\n\nTeste grátis por 14 dias. Comente CARDÁPIO.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "mensagens",
+      "fala": "Sexta à noite. Quarenta mensagens. E um pedido some no meio!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.1,
+      "palavra": "some",
+      "mensagens": [
+        "Oi, tá aberto?",
+        "Manda o cardápio?",
+        "Quanto é a entrega?",
+        "Quero 2 X-Burger",
+        "Tem suco?",
+        "Sem cebola, por favor",
+        "Aceita Pix?",
+        "Cadê meu pedido?",
+        "Boa noite!",
+        "Moço?"
+      ],
+      "perdida": "1 Duplo Cheddar, entrega no Centro"
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Cansou de caçar pedido em conversa?",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Cansou de caçar pedido *em conversa?*",
+          "modo": "pergunta"
+        }
+      ],
+      "estilo": "publicitario"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Com o NextMenu, o cliente faz o pedido no seu cardápio digital, com endereço e pagamento.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 1.2,
+          "mira": 0.46,
+          "titulo": "Pedido *completo*"
+        },
+        {
+          "src": "gravacoes/cliente-envia.mp4",
+          "de": 0.2,
+          "mira": 0.4,
+          "titulo": "Endereço e *pagamento*",
+          "palavra": "endereço"
+        }
+      ],
+      "letreiro": "Pedido completo"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "E tudo chega organizado no painel!",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/painel-recebe.mp4",
+          "de": 13.9,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.35,
+          "titulo": "Tudo *organizado*",
+          "selo": "Pedido novo!",
+          "seloEm": 0.75
+        }
+      ],
+      "letreiro": "Organizado"
+    },
+    {
+      "tipo": "marca",
+      "fala": "Pare de perder pedido! Teste o NextMenu grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

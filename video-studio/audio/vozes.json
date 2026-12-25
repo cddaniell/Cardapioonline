@@ -1,0 +1,8 @@
+{
+  "nextmenu": { "nome": "Locutor NextMenu", "genero": "masculina", "motor": "chatterbox", "referencia": "vozes/nextmenu.wav", "reserva": ["faber", "alex"], "licenca": "MIT (Chatterbox pt-BR). Referência: fala sintética feita a partir da voz Faber, CC0", "aprovada": false },
+  "nextmenu-ela": { "nome": "Locutora NextMenu", "genero": "feminina", "motor": "chatterbox", "referencia": "vozes/nextmenu-ela.wav", "reserva": ["dora"], "licenca": "MIT (Chatterbox pt-BR). Referência: fala sintética feita a partir da voz Dora, Apache 2.0", "aprovada": false },
+  "faber": { "nome": "Faber", "genero": "masculina", "motor": "piper", "reserva": ["alex"], "licenca": "CC0 (domínio público)", "aprovada": true },
+  "alex": { "nome": "Alex", "genero": "masculina", "motor": "kokoro", "reserva": [], "licenca": "Apache 2.0", "aprovada": true },
+  "dora": { "nome": "Dora", "genero": "feminina", "motor": "kokoro", "reserva": [], "licenca": "Apache 2.0", "aprovada": true },
+  "santa": { "nome": "Santa", "genero": "masculina", "motor": "kokoro", "reserva": [], "licenca": "Apache 2.0", "aprovada": true }
+}

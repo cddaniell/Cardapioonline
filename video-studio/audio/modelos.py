@@ -7,6 +7,11 @@ KOKORO = ("onnx-community/Kokoro-82M-v1.0-ONNX", "1939ad2a8e416c0acfeecc08a694d1
 WHISPER = ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120")
 
 
+FABER = ("Trelis/piper-pt-br-faber-medium", "0ac9b61ff8e1d9c2a7eaf0e32602c16f6b491a02")
+CHATTERBOX = ("ResembleAI/Chatterbox-Multilingual-pt-br", "b3952f18bc2eaa72b9bd7c17d2c4653bcad4770d")
+CHATTERBOX_BASE = ("ResembleAI/chatterbox", "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18")
+
+
 def baixar(repo, rev, nome, destino):
     destino = PASTA / destino
     if destino.exists(): return destino
@@ -39,6 +44,14 @@ def baixar(repo, rev, nome, destino):
 
 
 def kokoro(nome): return baixar(*KOKORO, nome, f"kokoro/{nome}")
+
+
+def faber(): return baixar(*FABER, "model.onnx.json", "faber/model.onnx.json"), baixar(*FABER, "model.onnx", "faber/model.onnx")
+
+
+def chatterbox():
+    for n in ("t3_pt_br.safetensors", "s3gen_v3.safetensors", "grapheme_mtl_merged_expanded_v1.json"): baixar(*CHATTERBOX, n, f"chatterbox-ptbr/{n}")
+    baixar(*CHATTERBOX_BASE, "ve.safetensors", "chatterbox-ptbr/ve.safetensors")
 
 
 def whisper():

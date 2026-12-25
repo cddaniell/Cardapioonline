@@ -1,0 +1,107 @@
+{
+  "id": "c5-conversao",
+  "modelo": "campanha",
+  "objetivo": "Levar ao teste grátis",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "publicitario",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 128,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "14 dias *grátis*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Sem taxa por pedido, sem taxa de adesão e cancela quando quiser.\n\nTeste a NextMenu grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Ainda anota pedido no papel?",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Ainda anota pedido *no papel?*",
+          "modo": "pergunta"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Troca por um cardápio digital, com painel de pedidos!",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 1.8,
+          "mira": 0.46,
+          "titulo": "Cardápio *digital*"
+        },
+        {
+          "src": "gravacoes/painel-recebe.mp4",
+          "de": 13.9,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.35,
+          "titulo": "Painel de *pedidos*",
+          "palavra": "painel",
+          "selo": "Pedido novo!",
+          "seloEm": 0.75
+        }
+      ],
+      "letreiro": "NextMenu"
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Sem taxa por pedido. Sem taxa de adesão. Cancela quando quiser!",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Sem taxa *por pedido*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Sem taxa *de adesão*",
+          "modo": "pergunta",
+          "palavra": "adesão"
+        },
+        {
+          "texto": "Cancela quando quiser",
+          "modo": "resposta",
+          "palavra": "Cancela"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "São 14 dias grátis! Comece hoje no NextMenu.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Comece",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

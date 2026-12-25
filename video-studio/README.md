@@ -1,16 +1,24 @@
 # Estúdio de vídeo NextMenu
 
-Transforma um roteiro em vídeo pronto: narração em português, telas reais do sistema, animação, legenda sincronizada, trilha original e MP4 para celular. Roda no seu computador e não tem custo por vídeo.
+Transforma um roteiro em vídeo pronto: locutor próprio em português, gravação real do sistema, tipografia animada, legenda sincronizada, trilha original e MP4 com e sem legenda. Roda no seu computador e não tem custo por vídeo.
 
 É um módulo separado: tem as próprias dependências e não entra no site nem no deploy. Nada aqui publica em rede social.
 
 ## Instalar
 
-Precisa de Node.js 20.9+, Git, FFmpeg e Python 3.12. Linux, Mac ou WSL no Windows. Uns 3 GB livres.
+Precisa de Node.js 20.9+, Git, FFmpeg e Python 3.12. Linux, Mac ou WSL no Windows. Uns 3 GB livres, ou 12 GB com o locutor oficial (que pede também 9 GB de memória). Sem ele, a narração usa a voz de reserva.
 
 ```bash
 bash video-studio/instalar.sh
 ```
+
+## Pedir um vídeo novo ao Claude
+
+No Claude Code, neste projeto, basta dizer o que quer:
+
+> /nextmenu-professional-video-production vídeo de 20 segundos sobre controle de estoque
+
+Marca, voz, formato e regras já estão guardados. Não precisa repetir.
 
 ## Usar pela interface
 
@@ -25,7 +33,7 @@ npm run interface      # abre em http://localhost:4100
 4. **Produzir vídeo final** leva de 3 a 5 minutos para 30 segundos de vídeo num computador de 4 núcleos.
 5. Assista com som, baixe o MP4 e toque em **Aprovar vídeo** se estiver bom.
 
-Para um roteiro novo do zero, toque em **Copiar pedido pro Claude** e cole no Claude Code. A skill `nextmenu-video-marketing` conhece todo o processo.
+Para um roteiro novo do zero, toque em **Copiar pedido pro Claude** e cole no Claude Code. A skill `nextmenu-professional-video-production` conhece todo o processo.
 
 ## Usar pelo terminal
 
@@ -34,6 +42,11 @@ npm run produzir -- briefings/comercial-30s.json                           # ví
 npm run produzir -- briefings/comercial-30s.json --rascunho                # prévia
 npm run produzir -- briefings/comercial-30s.json --formatos feed,youtube   # outras medidas
 npm run produzir -- briefings/comercial-30s.json --quadros 1.5,9,28        # só alguns quadros
+npm run novo -- --id estoque-20s --base c5-conversao                       # roteiro novo a partir de uma campanha
+npm run voz -- --dizer "Teste grátis!" --voz nextmenu fala.wav              # uma fala avulsa, WAV e MP3
+npm run voz -- --adiantar briefings/c*.json                                # narra vários de uma vez (mais rápido)
+npm run organizar    # monta entrega/ com tudo separado por tipo
+npm run gravar       # grava o sistema em movimento, na loja fictícia
 npm run studio       # Remotion Studio, para editar vendo na hora
 npm run capturar     # refaz as telas numa loja fictícia (precisa de PostgreSQL instalado)
 npm test             # abre os 15 modelos e procura erro ou texto cortado
@@ -41,7 +54,7 @@ npm test             # abre os 15 modelos e procura erro ou texto cortado
 
 ## O que sai
 
-Em `producoes/<nome>/`: MP4, `capa.jpg`, `legendas.srt`, `narracao.wav`, `roteiro.md`, `publicacao.md` (legenda e hashtags), `conferencia.md` (medições) e duas folhas de quadros para revisar.
+Em `producoes/<nome>/`: MP4 com legenda, MP4 `-sem-legendas`, `capa.jpg`, `legendas.srt`, `narracao.wav`, `roteiro.md`, `publicacao.md` (legenda e hashtags), `conferencia.md` (medições) e duas folhas de quadros para revisar.
 
 ## Trocar coisas
 
@@ -50,12 +63,14 @@ Em `producoes/<nome>/`: MP4, `capa.jpg`, `legendas.srt`, `narracao.wav`, `roteir
 | Texto, preço, chamada, tempo | O JSON em `briefings/` ou a interface |
 | Imagem ou vídeo | Botão de envio na interface |
 | Voz por gravação minha | Envie um WAV e escreva o caminho em "Narração gravada" |
-| Pronúncia de uma palavra | `audio/pronuncia.json` |
+| Pronúncia de uma palavra | `audio/pronuncia-falada.json` (locutor oficial e Faber), `audio/pronuncia.json` (Kokoro) |
+| Vozes e reservas | `audio/vozes.json` |
+| Padrões de voz, trilha e formato | `presets.json` |
 | Cores, letras, áreas seguras | `src/tema.ts` |
 | Um modelo novo | Copie um JSON de `modelos/` |
 
 ## Pastas
 
-`src/` cenas e animações · `modelos/` os 15 modelos · `briefings/` seus roteiros · `audio/` voz, legenda e trilha · `capturas/` fotos do sistema · `scripts/` produção e conferência · `interface/` painel local · `public/` imagens, fontes e efeitos · `producoes/` resultados.
+`src/` cenas e animações · `modelos/` os 15 modelos · `briefings/` seus roteiros · `audio/` voz, legenda e trilha · `capturas/` fotos do sistema · `scripts/` produção e conferência · `interface/` painel local · `public/` imagens, fontes e efeitos · `producoes/` resultados · `originais/` vídeos antigos, intactos · `entrega/` cópia organizada.
 
 Licenças em [LICENCAS.md](LICENCAS.md). O que foi instalado e testado em [RELATORIO.md](RELATORIO.md).

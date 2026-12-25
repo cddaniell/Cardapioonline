@@ -68,9 +68,12 @@ def musica(plano, destino):
     duck = np.ones(N)
     # vi–IV–I–V no tom menor: tensão no começo, abertura depois
     prog = [(0, (0, 3, 7, 10)), (-4, (0, 4, 7, 11)), (3, (0, 4, 7, 9)), (-2, (0, 4, 7, 9))]
+    animado = plano.get("clima") == "animado"
+    # Animado: tom maior, I–V–vi–IV, baixo no contratempo e acordes curtos. Clima de anúncio, não de suspense.
+    if animado: tom += 3; prog = [(0, (0, 4, 7, 12)), (-5, (0, 4, 7, 12)), (-3, (0, 3, 7, 12)), (5, (0, 4, 7, 9))]
     for s in np.arange(0, dur - 1e-6, b):
         e = energia(s); beat = int(round(s / b)); comp = beat // 4
-        raiz, ac = prog[comp % 4] if e >= 3 else prog[0]
+        raiz, ac = prog[comp % 4] if e >= 3 or animado else prog[0]
         if e in (3, 4):
             k = bumbo(); soma(bat, k, s, .82)
             i = int(s * SR); L = int(b * .8 * SR); curva = 1 - .62 * np.exp(-np.arange(L) / (.11 * SR)); duck[i:i + L] = np.minimum(duck[i:i + L], curva[: len(duck[i:i + L])])
@@ -86,6 +89,10 @@ def musica(plano, destino):
             sub = np.sin(2 * np.pi * hz(tom - 24 + raiz) * t_(b)) * env(int(b * SR), .01, b * 2, 1.2); soma(som, sub, s, .34)
         elif e in (1, 2):
             x = np.sin(2 * np.pi * hz(tom - 24) * t_(b * .9)); soma(som, x * env(len(x), .008, b, 3), s, .42)
+        if animado and e in (2, 3, 4):  # acorde curto no contratempo, com brilho
+            for j, n in enumerate(ac[:3]): soma(arp, pluck(tom + raiz + n, .22, 3600), s + b / 2, .2, (-.4, .4, 0)[j])
+            if e >= 3 and beat % 4 == 3:
+                for q in (.5, .75): soma(bat, palma(), s + q * b, .28, .3)
         # arpejo
         if e in (2, 3, 4):
             notas = [0, 2, 3, 2, 1, 3, 2, 1]
@@ -107,6 +114,7 @@ def musica(plano, destino):
         if a["energia"] in (3, 6) and a["inicio"] > 0: soma(bat, impacto(), a["inicio"], .6 if a["energia"] == 3 else .75)
         if a["energia"] == 6:  # acorde final aberto
             d = dur - a["inicio"]
+            if animado: tom -= 3
             for j, n in enumerate((0, 7, 12, 16, 19, 24)):
                 x = filtro(serra(hz(tom + 3 - 12 + n), d, 5, .006), "low", 2600); soma(pad, x * env(len(x), .02, d, 2.0), a["inicio"], .13, (-.5, .5, -.2, .2, .6, -.6)[j])
             for j, n in enumerate((12, 16, 19, 24, 28)): soma(arp, pluck(tom + 3 + n, .9, 4200), a["inicio"] + j * b / 4, .15, (-.5, .5, -.2, .2, 0)[j])
@@ -131,6 +139,11 @@ def efeitos(pasta):
     grava("impacto", impacto(), .85, .25)
     t = t_(.16); grava("estalo", np.sin(2 * np.pi * np.cumsum(320 + 900 * t / .16) / SR) * np.exp(-t * 24), .5, .15)
     t = t_(.28); grava("erro", np.sign(np.sin(2 * np.pi * 116 * t)) * np.exp(-t * 9) * .5 + np.sin(2 * np.pi * 82 * t) * np.exp(-t * 9), .5, .15)
+    # Batida: a resposta explode na tela. Confirma: pedido aceito. Subida: antes da virada. Chapa: ambiente de cozinha.
+    t = t_(.75); g = np.sin(2 * np.pi * np.cumsum(44 + 170 * np.exp(-t * 30)) / SR) * np.exp(-t * 6.5); est = filtro(R.standard_normal(len(t)), "bandpass", [500, 6500]) * np.exp(-t * 34); grava("batida", np.tanh((g * 1.5 + est * .9) * 1.6), .85, .22)
+    t = t_(.6); grava("confirma", sum(np.where(t >= d, np.sin(2 * np.pi * f * (t - d)) * np.exp(-(t - d) * 11), 0) for d, f in ((0, 659.3), (.08, 880), (.16, 1318.5))), .5, .3)
+    grava("subida", subida(1.4), .6, .2)
+    t = t_(6); ch = filtro(R.standard_normal(len(t)), "bandpass", [2600, 9000]) * .25; est = (R.random(len(t)) > .9994) * R.random(len(t)); ch += filtro(est, "bandpass", [1500, 7000]) * 3; grava("chapa", ch, .35, .1)
     t = t_(1.1); grava("brilho", sum(np.where(t >= i * .05, np.sin(2 * np.pi * hz(84 + n) * (t - i * .05)) * np.exp(-(t - i * .05) * 6), 0) for i, n in enumerate((0, 4, 7, 12, 16))), .4, .5)
 
 

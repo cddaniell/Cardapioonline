@@ -1,0 +1,60 @@
+{
+  "id": "comercial-30s",
+  "modelo": "02-comercial-narrado-30s",
+  "objetivo": "Levar donos de restaurante a testar a NextMenu grátis por 14 dias",
+  "publico": "Donos de lanchonete, hamburgueria, pizzaria e restaurante que recebem pedido pelo WhatsApp",
+  "formato": "reels",
+  "voz": "alex",
+  "estilo": "comercial",
+  "capa": { "titulo": "Seu WhatsApp *não para?*", "src": "telas/cardapio-produtos.png" },
+  "publicacao": {
+    "legenda": "Sexta à noite, WhatsApp apitando sem parar, e um pedido fica pra trás.\n\nCom a NextMenu o cliente monta o pedido no cardápio digital, e ele chega pronto pra loja. Cozinha, estoque, caixa, entregas e financeiro no mesmo painel.\n\nTeste grátis por 14 dias. O link tá na bio.",
+    "hashtags": ["#cardapiodigital", "#restaurante", "#hamburgueria", "#delivery", "#donoderestaurante"]
+  },
+  "cenas": [
+    { "tipo": "mensagens", "duracao": 3, "atraso": 0.05, "estilo": "publicitario", "energia": 1, "legenda": "grande", "palavra": "perdeu",
+      "fala": "Seu WhatsApp não para. E um pedido se perdeu.",
+      "mensagens": ["Oi, tá aberto?", "Me manda o cardápio?", "Quanto tá a entrega?", "Tem opção sem cebola?", "Cadê meu pedido?", "Aceita Pix?", "Alguém me responde?", "Oi???", "Quero fazer um pedido", "Ainda dá tempo de pedir?"],
+      "perdida": "2 X-Burger e 1 suco, por favor" },
+    { "tipo": "problemas", "duracao": 5, "atraso": 0.15, "energia": 2,
+      "fala": "É cliente esperando, comanda sumida, e o caixa que nunca bate no fim da noite.",
+      "cartoes": [
+        { "desenho": "espera", "texto": "E o meu pedido?", "detalhe": "esperando" },
+        { "desenho": "comanda", "texto": "Mesa 7", "detalhe": "Cadê a comanda?", "palavra": "comanda" },
+        { "desenho": "caixa", "texto": "Fechamento do caixa", "palavra": "caixa" }
+      ] },
+    { "tipo": "celular", "duracao": 7, "atraso": 0.2, "energia": 3, "titulo": "Cardápio *digital*",
+      "fala": "Com a NextMenu, o cliente monta o pedido no seu cardápio digital. E ele chega pronto: no painel e no WhatsApp da loja.",
+      "telas": [
+        { "src": "telas/cardapio-produtos.png", "em": 0, "toque": [195, 300], "toqueEm": 1.0 },
+        { "src": "telas/produto.png", "em": 1.3, "entrada": "baixo", "toque": [195, 748], "toqueEm": 1.05 },
+        { "src": "telas/finalizar-fim.png", "em": 2.7, "toque": [195, 804], "toqueEm": 0.85 },
+        { "src": "telas/pedido-recebido.png", "em": 3.9 }
+      ],
+      "cartoes": [
+        { "rotulo": "Pedido novo no painel", "src": "telas/cel-pedidos-novo-inteiro.png", "recorte": { "x": 8, "y": 1125, "w": 374, "h": 218 }, "palavra": "painel" },
+        { "rotulo": "No WhatsApp da loja", "src": "", "texto": "*Pedido #117*\n1x X-Burger da Casa\n   + Ao ponto  + Bacon\n1x Refrigerante 350 ml\n*Total: R$ 46,90*", "palavra": "WhatsApp" }
+      ] },
+    { "tipo": "paineis", "duracao": 8, "atraso": 0.2, "energia": 4,
+      "fala": "A cozinha vê na hora. O estoque baixa sozinho. E o caixa, as entregas e o financeiro ficam organizados no mesmo painel.",
+      "itens": [
+        { "titulo": "*Cozinha* na hora", "src": "telas/cel-cozinha.png", "recorte": { "x": 4, "y": 588, "w": 382, "h": 452 } },
+        { "titulo": "*Estoque* baixa sozinho", "src": "telas/cel-estoque.png", "recorte": { "x": 14, "y": 655, "w": 362, "h": 510 }, "palavra": "estoque" },
+        { "titulo": "*Caixa* conferido", "src": "telas/cel-caixa.png", "recorte": { "x": 8, "y": 188, "w": 374, "h": 508 }, "palavra": "E" },
+        { "titulo": "*Entregas* em dia", "src": "telas/cel-entregas.png", "recorte": { "x": 8, "y": 480, "w": 374, "h": 322 }, "palavra": "entregas" },
+        { "titulo": "*Financeiro* claro", "src": "telas/cel-financeiro.png", "recorte": { "x": 4, "y": 186, "w": 382, "h": 462 }, "palavra": "financeiro" }
+      ] },
+    { "tipo": "reuniao", "duracao": 4, "atraso": 0.05, "energia": 5, "titulo": "Tudo num *lugar só*", "palavra": "Menos",
+      "fala": "Atendimento e gestão num lugar só. Menos correria, mais controle.",
+      "itens": [
+        { "src": "telas/cardapio-produtos.png", "recorte": { "x": 0, "y": 60, "w": 390, "h": 480 } },
+        { "src": "telas/cel-pedidos-novo-inteiro.png", "recorte": { "x": 8, "y": 1125, "w": 374, "h": 218 } },
+        { "src": "telas/cel-caixa.png", "recorte": { "x": 8, "y": 188, "w": 374, "h": 420 } },
+        { "src": "telas/cel-relatorios.png", "recorte": { "x": 8, "y": 838, "w": 374, "h": 300 } },
+        { "src": "telas/cel-cozinha.png", "recorte": { "x": 4, "y": 618, "w": 382, "h": 215 } },
+        { "src": "telas/cel-estoque.png", "recorte": { "x": 14, "y": 655, "w": 362, "h": 420 } }
+      ] },
+    { "tipo": "marca", "duracao": 3, "atraso": 0.05, "estilo": "publicitario", "energia": 6, "legenda": "nao",
+      "fala": "NextMenu. Teste grátis por 14 dias.", "cta": "Teste grátis por 14 dias", "contato": "@nextmenu_web", "palavra": "Teste" }
+  ]
+}

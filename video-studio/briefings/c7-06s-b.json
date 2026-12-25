@@ -1,0 +1,68 @@
+{
+  "id": "c7-06s-b",
+  "modelo": "campanha",
+  "objetivo": "Curto 6 s, versão B: benefício",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu-ela",
+  "estilo": "publicitario",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 130,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "Direto no *painel*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Teste a NextMenu grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gravacao",
+      "fala": "Pedido no celular, direto no painel!",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-envia.mp4",
+          "de": 2.1,
+          "aparelho": "duo",
+          "src2": "gravacoes/painel-recebe.mp4",
+          "de2": 13.9,
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.4,
+          "rotulos": [
+            "Cliente envia",
+            "Painel recebe"
+          ],
+          "titulo": "Direto no *painel*"
+        }
+      ],
+      "letreiro": "Pedido novo"
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu! Comece grátis!",
+      "cta": "Comece grátis hoje",
+      "contato": "@nextmenu_web",
+      "palavra": "Comece",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "padrao": { "formato": "reels", "fps": 30, "voz": "nextmenu", "estilo": "publicitario", "legendas": true, "trilha": { "usar": true, "clima": "animado", "bpm": 124, "volume": 0.42 } },
+  "audio": {
+    "anuncio": { "clima": "animado", "bpm": 124, "volume": 0.42 },
+    "curto": { "clima": "animado", "bpm": 130, "volume": 0.42 },
+    "explicativo": { "clima": "animado", "bpm": 116, "volume": 0.34 },
+    "suspense": { "clima": "tensao", "bpm": 120, "volume": 0.45 }
+  },
+  "animacao": {
+    "gancho": { "tipo": "gritos", "legenda": "nao", "energia": 2, "atraso": 0.08, "fala": "[preencher pergunta] [preencher resposta]", "batidas": [{ "texto": "[preencher *pergunta*]", "modo": "pergunta" }, { "texto": "[preencher resposta]", "modo": "resposta", "palavra": "[preencher]" }] },
+    "produto": { "tipo": "gravacao", "energia": 3, "atraso": 0.12, "letreiro": "NextMenu", "fala": "[preencher]", "clipes": [{ "src": "gravacoes/cliente-pede.mp4", "de": 1.2, "mira": 0.46, "titulo": "[preencher]" }] },
+    "assinatura": { "tipo": "marca", "energia": 6, "legenda": "nao", "atraso": 0.1, "fala": "NextMenu! Teste grátis por 14 dias!", "cta": "Teste grátis por 14 dias", "contato": "@nextmenu_web", "palavra": "Teste" }
+  },
+  "exportacao": { "anuncio": ["reels", "feed", "quadrado", "youtube"], "instagram": ["reels", "feed"], "curto": ["reels"] }
+}

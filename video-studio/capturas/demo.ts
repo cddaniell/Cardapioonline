@@ -31,8 +31,8 @@ await sql.begin(async tx => {
   const [u] = await tx`INSERT INTO users (full_name, email, phone, whatsapp, password_hash, email_verified_at, terms_accepted_at, terms_version)
     VALUES ('Dono Demonstração', ${DEMO.email}, '63900000000', '63900000000', ${await hashPassword(DEMO.senha)}, now(), now(), '1') RETURNING id`;
   const [t] = await tx`INSERT INTO tenants (name, created_by) VALUES (${DEMO.nome}, ${u.id}) RETURNING id`;
-  const [st] = await tx`INSERT INTO stores (tenant_id, slug, name, segment, description, whatsapp, city, state, is_published, timezone, tables_enabled)
-    VALUES (${t.id}, ${DEMO.slug}, ${DEMO.nome}, 'Hamburgueria', 'Hambúrguer na brasa, batata crocante e entrega rápida.', '63900000000', 'Palmas', 'TO', true, 'America/Araguaina', true) RETURNING id`;
+  const [st] = await tx`INSERT INTO stores (tenant_id, slug, name, segment, description, whatsapp, street, number, district, city, state, is_published, timezone, tables_enabled)
+    VALUES (${t.id}, ${DEMO.slug}, ${DEMO.nome}, 'Hamburgueria', 'Hambúrguer na brasa, batata crocante e entrega rápida.', '63900000000', 'Rua Exemplo', '100', 'Centro', 'Palmas', 'TO', true, 'America/Araguaina', true) RETURNING id`;
   const T = t.id as string, S = st.id as string, U = u.id as string;
   await tx`INSERT INTO tenant_memberships (tenant_id, user_id, role_id) SELECT ${T}, ${U}, id FROM roles WHERE tenant_id IS NULL AND key = 'proprietario'`;
   await tx`INSERT INTO subscriptions (tenant_id, plan_id, status) SELECT ${T}, id, 'cortesia' FROM plans WHERE code = 'completo'`;

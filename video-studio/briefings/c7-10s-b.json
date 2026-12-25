@@ -1,0 +1,88 @@
+{
+  "id": "c7-10s-b",
+  "modelo": "campanha",
+  "objetivo": "Curto 10 s, versão B: preço justo",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu-ela",
+  "estilo": "publicitario",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 128,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "Taxa por pedido? *Aqui não*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Teste a NextMenu grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Paga taxa em cada pedido? No NextMenu, não!",
+      "legenda": "nao",
+      "energia": 3,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Paga taxa em *cada pedido?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Aqui não!",
+          "modo": "resposta",
+          "palavra": "No"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Mensalidade fixa, com todos os recursos!",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/painel-recebe.mp4",
+          "de": 13.9,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.35,
+          "titulo": "Mensalidade *fixa*"
+        },
+        {
+          "src": "gravacoes/financeiro.mp4",
+          "de": 0.1,
+          "mira": 0.35,
+          "vel": 0.8,
+          "titulo": "*Todos* os recursos",
+          "palavra": "todos"
+        }
+      ],
+      "letreiro": "Sem taxa"
+    },
+    {
+      "tipo": "marca",
+      "fala": "Comece grátis por 14 dias!",
+      "cta": "Comece grátis hoje",
+      "contato": "@nextmenu_web",
+      "palavra": "Comece",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

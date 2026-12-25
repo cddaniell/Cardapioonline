@@ -1,0 +1,58 @@
+{
+  "id": "c7-06s-a",
+  "modelo": "campanha",
+  "objetivo": "Curto 6 s, versão A: dor",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "publicitario",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 130,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "Pedido *perdido?*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Teste a NextMenu grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Pedido perdido no WhatsApp? Chega!",
+      "legenda": "nao",
+      "energia": 3,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Pedido *perdido?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Chega!",
+          "modo": "resposta",
+          "palavra": "Chega"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu! Teste grátis!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

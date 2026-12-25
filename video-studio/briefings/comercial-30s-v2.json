@@ -1,0 +1,161 @@
+{
+  "id": "comercial-30s-v2",
+  "modelo": "campanha",
+  "objetivo": "Vender: mostrar o caminho do pedido e levar ao teste grátis",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "publicitario",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 124,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "Seu WhatsApp *não para?*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Pedido no meio de 40 mensagens some mesmo.\n\nNa NextMenu, o cliente pede pelo cardápio digital e o pedido aparece no seu painel, pronto pra cozinha.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Seu WhatsApp não para? Pedido se perdeu? Chega disso!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Seu WhatsApp *não para?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Pedido se *perdeu?*",
+          "modo": "pergunta",
+          "palavra": "Pedido"
+        },
+        {
+          "texto": "Chega disso!",
+          "modo": "resposta",
+          "palavra": "Chega"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Com o cardápio digital, o cliente escolhe, monta e pede pelo celular!",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 1.2,
+          "mira": 0.46,
+          "titulo": "Cardápio *digital*"
+        }
+      ],
+      "letreiro": "Cardápio digital"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "E o pedido cai direto no seu painel!",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-envia.mp4",
+          "de": 1.5,
+          "aparelho": "duo",
+          "src2": "gravacoes/painel-recebe.mp4",
+          "de2": 13.2,
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.9,
+          "rotulos": [
+            "Cliente envia",
+            "Painel recebe"
+          ],
+          "titulo": "Cai no *painel*"
+        }
+      ],
+      "letreiro": "Pedido novo"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Cozinha, estoque, entregas e financeiro? Tudo num lugar só!",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cozinha.mp4",
+          "de": 0.5,
+          "mira": 0.42,
+          "titulo": "*Cozinha*"
+        },
+        {
+          "src": "gravacoes/estoque.mp4",
+          "de": 0.3,
+          "mira": 0.3,
+          "titulo": "*Estoque*",
+          "palavra": "estoque"
+        },
+        {
+          "src": "gravacoes/entregas.mp4",
+          "de": 0.3,
+          "mira": 0.4,
+          "titulo": "*Entregas*",
+          "palavra": "entregas"
+        },
+        {
+          "src": "gravacoes/financeiro.mp4",
+          "de": 0.1,
+          "mira": 0.35,
+          "vel": 0.8,
+          "titulo": "*Financeiro*",
+          "palavra": "financeiro"
+        }
+      ],
+      "letreiro": "NextMenu"
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Mensalidade fixa. Sem taxa por pedido!",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Mensalidade *fixa*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Sem taxa por pedido",
+          "modo": "resposta",
+          "palavra": "Sem"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu! Teste grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

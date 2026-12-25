@@ -1,12 +1,13 @@
 import { Img, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import envios from '../../public/envios/medidas.json';
+import gravacoes from '../../public/gravacoes/gravacoes.json';
 import telas from '../../public/telas/telas.json';
 import { COR, EASE, alfa, vai } from '../tema';
 
 export type Medidas = { w: number; h: number; dpr: number };
-export const medidas = (src: string): Medidas => (telas as Record<string, Medidas>)[src.replace(/^telas\//, '').replace(/\.png$/, '')] ?? (envios as Record<string, Medidas>)[src] ?? { w: 1280, h: 800, dpr: 2 };
-/** Imagem ou vídeo enviado pelo proprietário (sem o som original). */
-const Midia: React.FC<{ src: string; style: React.CSSProperties }> = ({ src, style }) => /\.(mp4|webm|mov)$/i.test(src) ? <OffthreadVideo muted src={staticFile(src)} style={style} /> : <Img src={staticFile(src)} style={style} />;
+export const medidas = (src: string): Medidas => (telas as Record<string, Medidas>)[src.replace(/^telas\//, '').replace(/\.png$/, '')] ?? (gravacoes as Record<string, Medidas>)[src.replace(/^gravacoes\//, '').replace(/\.mp4$/, '')] ?? (envios as Record<string, Medidas>)[src] ?? { w: 1280, h: 800, dpr: 2 };
+/** Imagem ou vídeo (sem o som original). `de`: segundo inicial; `vel`: velocidade. */
+export const Midia: React.FC<{ src: string; style: React.CSSProperties; de?: number; vel?: number }> = ({ src, style, de = 0, vel = 1 }) => /\.(mp4|webm|mov)$/i.test(src) ? <OffthreadVideo muted trimBefore={Math.round(de * useVideoConfig().fps)} playbackRate={vel} src={staticFile(src)} style={style} /> : <Img src={staticFile(src)} style={style} />;
 
 export interface TelaCelular { src: string; em: number; rolar?: [number, number]; toque?: [number, number]; toqueEm?: number; entrada?: 'corte' | 'lado' | 'baixo' }
 

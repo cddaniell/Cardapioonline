@@ -1,0 +1,101 @@
+{
+ "cliente-pede": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 6.16,
+  "marcas": {
+   "produto": 1.86,
+   "ponto": 2.88,
+   "bacon": 3.53,
+   "adicionar": 4.41
+  }
+ },
+ "cliente-envia": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 5.02,
+  "marcas": {
+   "enviar": 2.41,
+   "recebido": 2.82
+  }
+ },
+ "painel-recebe": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 18.78,
+  "marcas": {
+   "novo": 14.51,
+   "confirmar": 16.01
+  }
+ },
+ "cozinha": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.37,
+  "marcas": {
+   "pronto": 1.47
+  }
+ },
+ "estoque": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "financeiro": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "relatorios": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "clientes": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "entregas": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "pc-tour": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 7.59,
+  "marcas": {
+   "Pedidos": 0.72,
+   "Cozinha": 2.09,
+   "Estoque": 3.47,
+   "Financeiro": 4.83,
+   "Relatórios": 6.22
+  }
+ },
+ "robo-responde": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 5.25,
+  "marcas": {
+   "cardapio": 0.7,
+   "horario": 2.97
+  }
+ }
+}

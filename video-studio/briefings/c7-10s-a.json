@@ -1,0 +1,82 @@
+{
+  "id": "c7-10s-a",
+  "modelo": "campanha",
+  "objetivo": "Curto 10 s, versão A: pergunta",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "publicitario",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 128,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "Cardápio em *foto?*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Teste a NextMenu grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Seu cardápio ainda é uma foto?",
+      "legenda": "nao",
+      "energia": 3,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Seu cardápio ainda é uma *foto?*",
+          "modo": "pergunta"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Troca por um que recebe pedido!",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 2.6,
+          "mira": 0.46,
+          "titulo": "Um que *recebe pedido*"
+        },
+        {
+          "src": "gravacoes/painel-recebe.mp4",
+          "de": 13.9,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.35,
+          "palavra": "recebe",
+          "titulo": "*Pedido novo!*"
+        }
+      ],
+      "letreiro": "Cardápio digital"
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu! Teste grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

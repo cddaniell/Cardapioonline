@@ -1,0 +1,126 @@
+{
+  "id": "c3-whatsapp-automatico",
+  "modelo": "campanha",
+  "objetivo": "Mostrar o atendimento automático no WhatsApp",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "publicitario",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 124,
+    "volume": 0.42
+  },
+  "capa": {
+    "titulo": "Seu WhatsApp *responde sozinho?*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "O atendimento automático da NextMenu responde se a loja está aberta, informa o endereço e manda o link do cardápio. E você assume a conversa quando quiser.\n\nPara ligar, a loja precisa de uma conta no WhatsApp Business (Meta).\n\nTeste grátis por 14 dias.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Cliente chamou, e ninguém respondeu? Aí ele pede em outro lugar!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Cliente *chamou...*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "E ninguém *respondeu?*",
+          "modo": "pergunta",
+          "palavra": "ninguém"
+        },
+        {
+          "texto": "Pediu em outro lugar",
+          "modo": "resposta",
+          "palavra": "Aí"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Com o atendimento automático do NextMenu, a resposta sai sozinha.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/robo-responde.mp4",
+          "de": 0.4,
+          "mira": 0.5,
+          "titulo": "Responde *sozinho*",
+          "selo": "Atendimento automático",
+          "seloEm": 0.9
+        }
+      ],
+      "letreiro": "WhatsApp"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Se a loja está aberta, qual é o endereço, e o link do cardápio!",
+      "energia": 4,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/robo-responde.mp4",
+          "de": 0.4,
+          "mira": 0.5,
+          "titulo": "Loja *aberta?*"
+        },
+        {
+          "src": "gravacoes/robo-responde.mp4",
+          "de": 3.0,
+          "mira": 0.62,
+          "titulo": "*Endereço*",
+          "palavra": "endereço"
+        },
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 1.2,
+          "mira": 0.46,
+          "titulo": "*Cardápio*",
+          "palavra": "cardápio"
+        }
+      ],
+      "letreiro": "Resposta pronta"
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "E quando quiser, você assume a conversa.",
+      "energia": 3,
+      "atraso": 0.12,
+      "clipes": [
+        {
+          "src": "gravacoes/robo-responde.mp4",
+          "de": 0.2,
+          "mira": 0.42,
+          "vel": 0.6,
+          "titulo": "Você *assume*"
+        }
+      ],
+      "letreiro": "Você no controle"
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu! Atendimento automático no seu WhatsApp. Teste grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ],
+  "aviso": "Tela real com dados de demonstração. Requer conta WhatsApp Business (Meta)."
+}
