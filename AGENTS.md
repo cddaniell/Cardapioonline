@@ -17,6 +17,13 @@ Leia também ARCHITECTURE.md, DATABASE.md e SECURITY.md antes de mudanças estru
 9. **Nada de dados falsos apresentados como reais**, botões sem função ou integração simulada. Módulo futuro aparece desabilitado com a fase.
 10. **Segredos só em variáveis de ambiente.** Nunca em código cliente nem em commits.
 
+## Voz oficial (regra do proprietário, 25/12/2026)
+
+- Toda narração da NextMenu, de qualquer vídeo, anúncio ou áudio, usa **uma só voz**: `nextmenu`, o "Homem comercial 1" (Google Gemini TTS, voz `pt-br-commercial-4`, modelo `gemini-3.8-flash-tts`), definida em `video-studio/audio/vozes.json`.
+- Não ofereça, teste nem troque por outra voz ou modelo, nem como reserva ou variação A/B. Só o proprietário muda esta regra.
+- Se a voz não estiver disponível (limite do dia, chave, rede), pare a narração, avise e espere. Não entregue com outra voz.
+- Amostra aprovada: `video-studio/interface/vozes/nextmenu.m4a`. Mantenha o som sem equalização nem compressão.
+
 ## Comandos
 - `npm run dev` · `npm run build` · `npm run typecheck`
 - `npm test` (precisa de `TEST_DATABASE_URL` com "test" no nome; o schema é recriado)

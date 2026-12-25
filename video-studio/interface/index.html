@@ -34,7 +34,7 @@ p{margin:0}.fraco{color:var(--fraco);font-size:.9rem}a{color:#ff8a52}
     <label>Nome do arquivo<input id="id" pattern="[a-z0-9\-]+" autocomplete="off"></label>
     <label>Formato<select id="formato"></select></label>
     <label>Duração<select id="duracao"><option value="0">Acompanha a narração</option><option value="15">15 segundos</option><option value="20">20 segundos</option><option value="30">30 segundos</option><option value="45">45 segundos</option><option value="60">60 segundos</option></select></label>
-    <label>Voz<select id="voz"><option value="nextmenu">Locutor NextMenu</option><option value="nextmenu-ela">Locutora NextMenu</option><option value="faber">Faber (masculina, rápida)</option><option value="alex">Alex (masculina)</option><option value="dora">Dora (feminina)</option><option value="santa">Santa (masculina)</option></select></label>
+    <label>Voz<select id="voz" disabled><option value="nextmenu">Locutor NextMenu (oficial)</option></select></label>
     <label>Estilo da narração<select id="estilo"><option value="comercial">Comercial</option><option value="publicitario">Publicitário</option><option value="institucional">Institucional</option><option value="natural">Natural</option></select></label>
     <label>Cor de destaque<input id="cor" type="color"></label>
   </div>
@@ -71,7 +71,7 @@ $('modelo').onchange=abrir;
 $('salvar').onclick=tenta(async()=>{await salvar();avisa('Roteiro salvo.')});
 const produzir=r=>tenta(async()=>{const id=await salvar();await api('POST','/api/produzir',{id,rascunho:r,formatos:[B.formato]});avisa(r?'Prévia na fila.':'Vídeo na fila. Leva alguns minutos.');atualizar()});
 $('rascunho').onclick=produzir(true);$('produzir').onclick=produzir(false);
-$('ouvir').onclick=()=>{$('ouvir').a?.pause();($('ouvir').a=new Audio(`/vozes/${$('voz').value}-${$('estilo').value}.m4a`)).play()};
+$('ouvir').onclick=()=>{$('ouvir').a?.pause();($('ouvir').a=new Audio('/vozes/nextmenu.m4a')).play()};
 $('envio').onchange=tenta(async e=>{for(const f of e.target.files){avisa(`Enviando ${f.name}`,60);const r=await api('POST','/api/enviar?nome='+encodeURIComponent(f.name),f);avisa(`Enviado: ${r.src}. ${/\.wav$/.test(r.src)?'Escreva public/'+r.src+' em "Narração gravada" da cena.':'Escolha na lista de imagens da cena.'}`,9);D.midias.unshift(...(/\.wav$/.test(r.src)?[]:[r.src]))}e.target.value='';mostrar()});
 const PISTAS=[[/plano|preço|mensalidade/i,'11'],[/robô|atendimento|automátic/i,'14'],[/oferta|promo|grátis|teste/i,'08'],[/antes|depois|compar/i,'05'],[/como (fazer|usar)|passo|tutorial/i,'09'],[/depoimento|cliente (fala|conta)/i,'13'],[/novo|novidade|lança/i,'07'],[/cardápio/i,'12'],[/institucional|empresa|quem somos/i,'03'],[/anúncio|patrocin|tráfego/i,'06'],[/dica|ensinar|educa/i,'10'],[/marca|logo|vinheta/i,'15'],[/pedido|estoque|caixa|cozinha|entrega/i,'04']];
 $('sugerir').onclick=()=>{const t=$('descricao').value.trim();if(!t)return avisa('Escreva o que quer divulgar.');const p=(PISTAS.find(([r])=>r.test(t))??[,'02'])[1],i=D.modelos.findIndex(m=>m.modelo.startsWith(p));$('modelo').value=`m:${i}`;abrir();avisa(`Sugestão: ${$('modelo').selectedOptions[0].textContent}`)};

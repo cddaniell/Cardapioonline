@@ -17,7 +17,7 @@ As skills de terceiros não estão gravadas no repositório, que é público: a 
 
 ## Dependências principais
 
-Remotion 4.0.551, React 19.3.1, TypeScript 7.1.2, zod 4.6.7, tsx 4.23.16, Playwright 1.63.0, Kokoro-82M em ONNX, Faster Whisper 1.2.1 com o modelo small, onnxruntime 1.32.0. Versões travadas em `package-lock.json` e `audio/requirements.lock` (com hash). Os modelos têm versão fixa e SHA-256 conferido. `npm audit` do estúdio: 0 falhas.
+Remotion 4.0.551, React 19.3.1, TypeScript 7.1.2, zod 4.6.7, tsx 4.23.16, Playwright 1.63.0, voz oficial do Google (`pt-br-commercial-4`, desde 25/12/2026), Faster Whisper 1.2.1 com o modelo small. Versões travadas em `package-lock.json` e `audio/requirements.lock` (com hash). Os modelos têm versão fixa e SHA-256 conferido. `npm audit` do estúdio: 0 falhas.
 
 Trocas em relação ao pedido: a voz roda por ONNX em vez de PyTorch, com o mesmo modelo e bem menos espaço em disco.
 

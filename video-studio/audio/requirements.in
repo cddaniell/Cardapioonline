@@ -1,10 +1,5 @@
-# Narração (Kokoro-82M via ONNX, sem PyTorch) e legendas (Faster Whisper)
-onnxruntime
+# Narração (voz do Google, por HTTPS) e legendas (Faster Whisper)
 numpy
 soundfile
 scipy
-phonemizer-fork
-espeakng-loader
 faster-whisper
-huggingface-hub
-requests

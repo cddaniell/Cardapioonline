@@ -1,6 +1,5 @@
 node_modules/
 audio/.venv/
-audio/.venv-chatterbox/
 audio/modelos/
 audio/__pycache__/
 public/producoes/

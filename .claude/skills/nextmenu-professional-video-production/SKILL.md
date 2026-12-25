@@ -14,7 +14,7 @@ O usuário só precisa dizer o assunto, por exemplo "faz um vídeo de 20 segundo
 1. **Prepare.** `bash .claude/skills/nextmenu-professional-video-production/scripts/verificar.sh`. Se faltar algo, ele diz o comando.
 2. **Fatos.** Leia `references/produto.md` e confira no código ou no site cada recurso e preço citado.
 3. **Roteiro.** Escolha a estrutura em `modelos/roteiros.md` e crie o arquivo: `npm run novo -- --id estoque-20s --base c5-conversao`. Edite as falas e as cenas. Campos em `video-studio/src/tipos.ts`.
-4. **Voz primeiro.** `npm run produzir -- briefings/<id>.json --preparar`. Leia as notas de clareza. Fala com nota baixa: reescreva mais curta, não insista.
+4. **Voz primeiro.** `npm run produzir -- briefings/<id>.json --preparar`. Leia as notas de clareza. Fala com nota baixa: reescreva mais curta, não insista. O plano grátis dá 10 pedidos por dia: feche o texto antes de narrar.
 5. **Quadros.** Mesmo comando com `--quadros 0.8,3,7`. Olhe cada imagem.
 6. **Prévia** com `--rascunho`, depois **final** sem opção. Outras medidas: `--formatos reels,feed,quadrado,youtube`.
 7. **Auditoria.** Siga `references/revisao.md`. Achou problema, corrija e renderize de novo.
@@ -32,7 +32,7 @@ O usuário só precisa dizer o assunto, por exemplo "faz um vídeo de 20 segundo
 
 - Nada é publicado, agendado ou impulsionado sem o proprietário aprovar aquele vídeo.
 - Não invente depoimento, cliente, resultado, desconto ou recurso. Módulo "Em breve" não aparece.
-- Só vozes sintéticas originais ou gravação autorizada. Nada de imitar pessoa ou copiar voz de vídeo da internet.
+- **Voz única:** toda narração usa `nextmenu` ("Homem comercial 1"). Nunca troque, nem como reserva ou teste A/B. Sem ela, pare e avise. Gravação de pessoa, só se o proprietário pedir.
 - Nenhum serviço pago e nenhuma chave no repositório.
 - Dados sempre da loja fictícia. Não altere o sistema nem a marca para fazer vídeo.
 
@@ -42,7 +42,7 @@ O usuário só precisa dizer o assunto, por exemplo "faz um vídeo de 20 segundo
 |---|---|
 | `references/produto.md` | Antes de escrever qualquer frase |
 | `modelos/roteiros.md` | Para escolher a estrutura |
-| `references/narracao.md` | Vozes, emoção, pronúncia, motor de voz |
+| `references/narracao.md` | Voz oficial, limite diário, emoção, pronúncia |
 | `references/producao.md`, `references/animacoes.md` | Campos e cenas disponíveis |
 | `references/cinema.md`, `references/edicao.md` | Ritmo, câmera, cortes, trilha |
 | `references/identidade.md` | Marca |

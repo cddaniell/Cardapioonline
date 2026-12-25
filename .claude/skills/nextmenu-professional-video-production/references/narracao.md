@@ -1,36 +1,44 @@
 # Narração
 
-Motor de voz da NextMenu, em `video-studio/audio/voz.py`. Roda no computador, sem custo e sem internet depois de instalado.
+**Regra do proprietário (25/12/2026): existe uma só voz, `nextmenu`, o "Homem comercial 1".** Vale para tudo. Não troque, não ofereça outra e não use reserva. Se ela não estiver disponível, pare e avise.
 
-| Voz | Uso | Origem |
-|---|---|---|
-| `nextmenu` | Locutor oficial | Chatterbox pt-BR falando com uma referência sintética feita da voz Faber (CC0) |
-| `nextmenu-ela` | Locutora oficial | Chatterbox pt-BR com referência feita da voz Dora |
-| `faber` | Reserva rápida, masculina | Piper, CC0 |
-| `dora`, `alex`, `santa` | Reserva | Kokoro |
+| Item | Valor |
+|---|---|
+| Voz | `pt-br-commercial-4`, português do Brasil |
+| Modelo | `gemini-3.8-flash-tts` (Google). O modelo Lite não foi aprovado |
+| Onde fica | `video-studio/audio/vozes.json` |
+| Amostra aprovada | `video-studio/interface/vozes/nextmenu.m4a` |
+| Chave | Segredo de rede do ambiente `cardapioonline` (cabeçalho `x-goog-api-key`, sem prefixo). Num computador, variável `GEMINI_API_KEY`. Nunca no repositório |
 
-A referência fixa em `audio/vozes/` é o que mantém a mesma voz em todos os vídeos. Não troque sem aprovação.
+## Limite grátis: 10 pedidos por dia
+
+O motor (`audio/voz.py`) junta várias falas num pedido, corta por cena, confere cada uma com o Faster Whisper e guarda em `audio/narracoes/`. Fala guardada nunca é pedida de novo, e a pasta vai para o repositório.
+
+1. Feche o texto de todos os vídeos antes de narrar. Mudar uma palavra gasta outro pedido.
+2. Veja o custo: `npm run voz -- --adiantar briefings/*.json --contar`.
+3. Narre tudo junto, sem `--contar`. Depois, `npm run produzir` usa o que está guardado.
+4. Acabou o limite: o comando diz em quantas horas libera. Espere. Não ative cobrança.
+
+## Tom
+
+O tom vai no campo `style`, nunca no texto: instrução no texto é lida em voz alta. Os textos de tom ficam em `ESTILOS`, em `voz.py`.
 
 | Estilo | Uso |
 |---|---|
-| `publicitario` | Gancho e chamada, mais emoção |
-| `comercial` | Miolo de anúncio |
+| `publicitario`, `comercial` | Anúncio. É o tom aprovado |
 | `natural` | Tutorial |
 | `institucional` | Marca |
 
-## Como ele escolhe
-
-Para cada fala, grava 2 tentativas, transcreve, descarta a que erra palavra e fica com a mais viva. Sem nenhuma clara, tenta mais 2 com menos emoção. Se ainda falhar, usa a reserva e avisa no terminal.
-
 ## Escrever para esta voz
 
-- Frases de 2 a 6 palavras, com ponto de interrogação e exclamação. É a pontuação que dá a entonação.
-- Valor, número e hora podem ir em algarismo: "R$ 79,99", "14 dias", "23h30". `texto.py` lê por extenso.
-- Palavra dita errado: `audio/pronuncia-falada.json`, escrita como soa.
-- Por cena: `voz`, `estilo`, `velocidade` (1 é o natural, máximo 1,22), `intensidade` em dB, `[pausa 0.3]` no texto.
-- Gravação própria: WAV no campo `arquivo`, com o mesmo texto em `fala`.
-- Uma fala avulsa: `scripts/gerar-voz.sh "Texto" nextmenu publicitario fala.wav` gera WAV e MP3.
+- Frases de 2 a 6 palavras, com interrogação e exclamação. É a pontuação que dá a entonação.
+- Valor, número e hora podem ir em algarismo: "R$ 79,99", "14 dias", "23h30".
+- Palavra dita errado: `audio/pronuncia-falada.json`, escrita como soa. Hoje está vazio, porque a voz acerta "NextMenu".
+- Por cena: `estilo`, `velocidade` (1 é o natural, máximo 1,22; não gasta pedido), `intensidade` em dB, `[pausa 0.3]` no texto.
+- Uma fala avulsa: `scripts/gerar-voz.sh "Texto" publicitario fala.wav` gera WAV e MP3 e gasta um pedido.
 
-## Limites
+## Som
 
-Nunca use a voz de pessoa real sem autorização por escrito, nem a de um vídeo da internet. O Chatterbox grava uma marca d'água inaudível que identifica voz sintética: não tente remover.
+A voz foi aprovada pura. O motor só corta silêncio e acerta o volume. Não acrescente equalização nem compressão.
+
+Nunca imite pessoa nem copie voz de vídeo da internet.

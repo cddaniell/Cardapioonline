@@ -15,11 +15,11 @@ const ENERGIA: Record<Cena['tipo'], number> = { mensagens: 1, problemas: 2, celu
 export async function montar(b: Briefing, pasta: string, avisar: (s: string) => void) {
   const pub = `producoes/${b.id}`, destino = join(RAIZ, 'public', pub), narr = join(pasta, 'narracao'); const ajustes: string[] = [];
   await mkdir(destino, { recursive: true }); await mkdir(narr, { recursive: true });
-  const falas = b.cenas.flatMap((c, i) => c.fala || c.arquivo ? [{ id: `cena-${String(i + 1).padStart(2, '0')}`, texto: c.fala ?? '', voz: c.voz, estilo: c.estilo, velocidade: c.velocidade, intensidade: c.intensidade, arquivo: c.arquivo && join(RAIZ, c.arquivo) }] : []);
+  const falas = b.cenas.flatMap((c, i) => c.fala || c.arquivo ? [{ id: `cena-${String(i + 1).padStart(2, '0')}`, texto: c.fala ?? '', estilo: c.estilo, velocidade: c.velocidade, intensidade: c.intensidade, arquivo: c.arquivo && join(RAIZ, c.arquivo) }] : []);
   // Cada fala tem uma chave (texto + voz + velocidade + pronúncia). Só o que mudou é narrado de novo.
-  const guia = await readFile(join(RAIZ, 'audio/pronuncia.json'), 'utf8') + (await Promise.all(['narrar.py', 'voz.py', 'texto.py', 'pronuncia-falada.json', 'vozes.json', 'legendar.py'].map(a => readFile(join(RAIZ, 'audio', a), 'utf8')))).join('');
+  const guia = (await Promise.all(['voz.py', 'texto.py', 'pronuncia-falada.json', 'vozes.json', 'legendar.py'].map(a => readFile(join(RAIZ, 'audio', a), 'utf8')))).join('');
   const arqCache = join(narr, 'cache.json'), cache: Record<string, Fala> = existsSync(arqCache) ? JSON.parse(await readFile(arqCache, 'utf8')) : {};
-  const chave = async (f: (typeof falas)[number]) => createHash('sha1').update(JSON.stringify({ ...f, id: '', voz: f.voz ?? b.voz, estilo: f.estilo ?? b.estilo }) + guia + (f.arquivo ? (await readFile(f.arquivo)).toString('base64') : '')).digest('hex').slice(0, 12);
+  const chave = async (f: (typeof falas)[number]) => createHash('sha1').update(JSON.stringify({ ...f, id: '', voz: b.voz, estilo: f.estilo ?? b.estilo }) + guia + (f.arquivo ? (await readFile(f.arquivo)).toString('base64') : '')).digest('hex').slice(0, 12);
   let feitas: Fala[] = [];
   for (let volta = 0; falas.length && volta < 3; volta++) {
     const chaves = await Promise.all(falas.map(chave)), novas = falas.filter((_, i) => !cache[chaves[i]] || !existsSync(join(narr, cache[chaves[i]].wav)));
