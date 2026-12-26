@@ -29,6 +29,8 @@
 
 :root { color-scheme: light; }
 .dark { color-scheme: dark; }
+/* Cardápio do cliente no escuro: o destaque da loja usa a versão clara da cor (lê bem sobre preto). */
+.dark .loja-tema { --loja-destaque: var(--loja-destaque-noite) !important; }
 
 body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text-stone-100; }
 

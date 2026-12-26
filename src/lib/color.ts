@@ -18,6 +18,13 @@ export const DARK_TEXT = '#1c1917';
 /** Texto que se lê sobre o fundo informado: branco ou quase preto, o de maior contraste. */
 export const textOn = (bg: string) => (contrast(bg, '#ffffff') >= contrast(bg, DARK_TEXT) ? '#ffffff' : DARK_TEXT);
 /** A mesma cor, escurecida até ser legível como texto sobre `bg` (padrão branco). */
+/** Cor da loja clareada até ler bem sobre o fundo escuro do cardápio (grafite). */
+export function readableOnDark(color: string, bg = '#242424', min = 4.5) {
+  let rgb = hex(color);
+  for (let i = 0; i < 40 && contrast(toHex(rgb), bg) < min; i++) rgb = rgb.map(v => v + (255 - v) * 0.12);
+  return toHex(rgb);
+}
+
 export function readableOn(color: string, bg = '#ffffff', min = 4.5) {
   let rgb = hex(color);
   for (let i = 0; i < 40 && contrast(toHex(rgb), bg) < min; i++) rgb = rgb.map(v => v * 0.9);
