@@ -3,6 +3,175 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
+    "id": "c7-06s-a",
+    "modelo": "campanha",
+    "objetivo": "Curto 6 s, versão A: dor",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:28:25.246Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-15s-b",
+    "modelo": "campanha",
+    "objetivo": "Curto 15 s, versão B: convite",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:26:34.250Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-15s-a",
+    "modelo": "campanha",
+    "objetivo": "Curto 15 s, versão A: correria",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:23:38.700Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-10s-b",
+    "modelo": "campanha",
+    "objetivo": "Curto 10 s, versão B: preço justo",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:20:31.750Z",
+    "conferencia": "com avisos"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-10s-a",
+    "modelo": "campanha",
+    "objetivo": "Curto 10 s, versão A: pergunta",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:18:03.580Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-06s-b",
+    "modelo": "campanha",
+    "objetivo": "Curto 6 s, versão B: benefício",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:15:53.108Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c6-demonstracao-real",
+    "modelo": "demonstracao",
+    "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:13:06.822Z",
+    "conferencia": "com avisos"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c4-gestao-completa",
+    "modelo": "campanha",
+    "objetivo": "Mostrar pedidos, estoque, financeiro e controle",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:04:37.815Z",
+    "conferencia": "com avisos"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c3-whatsapp-automatico",
+    "modelo": "campanha",
+    "objetivo": "Mostrar o atendimento automático no WhatsApp",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T08:58:31.328Z",
+    "conferencia": "com avisos"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c2-problema-solucao",
+    "modelo": "campanha",
+    "objetivo": "Mostrar a dor dos pedidos perdidos e a solução",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T08:53:40.086Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c1-apresentacao",
+    "modelo": "campanha",
+    "objetivo": "Apresentar a NextMenu e o ciclo completo do pedido",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T08:49:08.554Z",
+    "conferencia": "com avisos"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c5-conversao",
+    "modelo": "campanha",
+    "objetivo": "Levar ao teste grátis",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T08:42:04.817Z",
+    "conferencia": "com avisos"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "comercial-30s-v2",
+    "modelo": "campanha",
+    "objetivo": "Vender: mostrar o caminho do pedido e levar ao teste grátis",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T08:38:48.507Z",
+    "conferencia": "com avisos"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
     "id": "comercial-12s",
     "modelo": "campanha",
     "objetivo": "Comercial curto com a voz oficial aprovada",
