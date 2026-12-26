@@ -3,13 +3,26 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
-    "id": "c7-15s-b",
+    "id": "comercial-30s-v2",
     "modelo": "campanha",
-    "objetivo": "Curto 15 s, versão B: convite",
+    "objetivo": "Vender: mostrar o caminho do pedido e levar ao teste grátis",
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T10:26:05.282Z",
+    "em": "2026-12-26T10:58:03.502Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c6-demonstracao-real",
+    "modelo": "demonstracao",
+    "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:51:17.067Z",
     "conferencia": "ok"
   },
   {
@@ -22,8 +35,47 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T10:23:27.459Z",
-    "conferencia": "com avisos"
+    "em": "2026-12-26T10:43:15.575Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "comercial-12s",
+    "modelo": "campanha",
+    "objetivo": "Comercial curto com a voz oficial aprovada",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:40:25.522Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c2-problema-solucao",
+    "modelo": "campanha",
+    "objetivo": "Mostrar a dor dos pedidos perdidos e a solução",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:37:32.949Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-15s-b",
+    "modelo": "campanha",
+    "objetivo": "Curto 15 s, versão B: convite",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:26:05.282Z",
+    "conferencia": "ok"
   },
   {
     "publicado": false,
@@ -68,19 +120,6 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
-    "id": "c6-demonstracao-real",
-    "modelo": "demonstracao",
-    "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa",
-    "formatos": [
-      "reels"
-    ],
-    "em": "2026-12-26T10:15:07.501Z",
-    "conferencia": "com avisos"
-  },
-  {
-    "publicado": false,
-    "aprovacao": "pendente",
-    "resultados": null,
     "id": "c4-gestao-completa",
     "modelo": "campanha",
     "objetivo": "Mostrar pedidos, estoque, financeiro e controle",
@@ -101,19 +140,6 @@
       "reels"
     ],
     "em": "2026-12-26T09:59:49.433Z",
-    "conferencia": "ok"
-  },
-  {
-    "publicado": false,
-    "aprovacao": "pendente",
-    "resultados": null,
-    "id": "c2-problema-solucao",
-    "modelo": "campanha",
-    "objetivo": "Mostrar a dor dos pedidos perdidos e a solução",
-    "formatos": [
-      "reels"
-    ],
-    "em": "2026-12-26T09:54:48.688Z",
     "conferencia": "ok"
   },
   {
@@ -141,32 +167,6 @@
     ],
     "em": "2026-12-26T09:41:43.606Z",
     "conferencia": "com avisos"
-  },
-  {
-    "publicado": false,
-    "aprovacao": "pendente",
-    "resultados": null,
-    "id": "comercial-12s",
-    "modelo": "campanha",
-    "objetivo": "Comercial curto com a voz oficial aprovada",
-    "formatos": [
-      "reels"
-    ],
-    "em": "2026-12-26T09:38:10.455Z",
-    "conferencia": "com avisos"
-  },
-  {
-    "publicado": false,
-    "aprovacao": "pendente",
-    "resultados": null,
-    "id": "comercial-30s-v2",
-    "modelo": "campanha",
-    "objetivo": "Vender: mostrar o caminho do pedido e levar ao teste grátis",
-    "formatos": [
-      "reels"
-    ],
-    "em": "2026-12-26T09:35:08.196Z",
-    "conferencia": "ok"
   },
   {
     "publicado": false,
