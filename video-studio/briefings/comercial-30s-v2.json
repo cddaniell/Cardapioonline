@@ -134,7 +134,7 @@
       "fala": "Mensalidade fixa. Sem taxa por pedido!",
       "legenda": "nao",
       "energia": 4,
-      "atraso": 0.08,
+      "atraso": 0.38,
       "batidas": [
         {
           "texto": "Mensalidade *fixa*",

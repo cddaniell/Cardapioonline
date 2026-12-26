@@ -17,7 +17,7 @@ export const Mensagens: React.FC<PropsCena<CenaDe<'mensagens'>>> = ({ c, q, atra
   const q0 = vai(t, cai, 0.32, 0, 1, EASE.saida), queda = vai(t, cai + 0.3, 0.85, 0, 1, EASE.entrada), linha = 124 * u, larg = q.deitado ? 1100 * u : q.w - 110 * u;
   const chegaram = mensagens.filter((_, i) => t > quando(i)).length, meio = Math.floor(n * 0.42);
   const sobe = mensagens.reduce((s, _, i) => s + vai(t, quando(i), 0.28), 0);
-  const base = q.legenda.y - 40 * u, total = 47 + chegaram * 9;
+  const base = q.legenda.y - 40 * u, total = 40 - (n - chegaram)  /* termina em 40, como na narração */;
   return (
     <AbsoluteFill style={{ perspective: 1500 * u, perspectiveOrigin: '50% 40%' }}>
       <AbsoluteFill style={{ transform: `rotateX(${10 - vai(t, 0, dur, 0, 5, EASE.suave)}deg) rotateZ(-2.5deg) scale(${1.03 + t * 0.022})`, transformStyle: 'preserve-3d' }}>

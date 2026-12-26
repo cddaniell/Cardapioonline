@@ -9,6 +9,7 @@ export const Fiscal: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     const espera = delayRender('Conferindo textos'), rf = requestAnimationFrame(() => {  // depois do desenho, com as medidas finais
     const area = ref.current!.getBoundingClientRect(), k = area.width / width || 1;
     for (const el of ref.current!.querySelectorAll<HTMLElement>('[data-texto]')) {
+      if (el.closest('[data-saindo]')) continue;  // na transição de saída a cena cresce e some de propósito
       const r = el.getBoundingClientRect(); if (!r.width) continue;
       const m = 20, x0 = (r.left - area.left) / k, x1 = (r.right - area.left) / k, y0 = (r.top - area.top) / k, y1 = (r.bottom - area.top) / k;
       if (x0 < m || x1 > width - m || y0 < m || y1 > height - m) console.log(`TEXTO-CORTADO ${(f / fps).toFixed(2)}s [${Math.round(x0)},${Math.round(y0)},${Math.round(x1)},${Math.round(y1)}] ${el.innerText.slice(0, 60).replace(/\s+/g, ' ')}`);

@@ -40,7 +40,7 @@ const UmaCena: React.FC<{ p: Projeto; c: Cena; l: Linha; primeira: boolean; ulti
   // Corte com empurrão de câmera: a cena que sai acelera para a frente e a próxima chega assentando.
   const sai = ultima ? 0 : vai(t, l.duracao - 0.2, 0.2, 0, 1, EASE.entrada), chega = primeira ? 1 : vai(t, -0.04, 0.4);
   return (<>
-    {soLegenda || <AbsoluteFill style={{ transform: `scale(${(1 + sai * 0.16) * (0.9 + chega * 0.1)})`, filter: sai > 0.02 ? `blur(${sai * 7 * q.u}px)` : undefined, opacity: 1 - sai * 0.35 }}><C c={c} q={q} cor={p.cor} dur={l.duracao} atraso={l.atraso} palavras={l.palavras} /></AbsoluteFill>}
+    {soLegenda || <AbsoluteFill data-saindo={sai > 0.02 ? '' : undefined} style={{ transform: `scale(${(1 + sai * 0.16) * (0.9 + chega * 0.1)})`, filter: sai > 0.02 ? `blur(${sai * 7 * q.u}px)` : undefined, opacity: 1 - sai * 0.35 }}><C c={c} q={q} cor={p.cor} dur={l.duracao} atraso={l.atraso} palavras={l.palavras} /></AbsoluteFill>}
     {p.legendas && modo !== 'nao' && l.palavras.length > 0 && <Legendas palavras={l.palavras} atraso={l.atraso} q={q} cor={p.cor} grande={modo === 'grande'} fimCena={l.duracao} />}
     {p.aviso && !soLegenda && COM_TELAS.has(c.tipo) && <div style={{ position: 'absolute', left: 0, right: 0, top: q.legenda.y + q.legenda.h + 14 * q.u, textAlign: 'center', fontFamily: CORPO, fontSize: 23 * q.u, color: 'rgba(255,255,255,.62)', opacity: vai(t, 0.3, 0.4) }}>{p.aviso}</div>}
   </>);
