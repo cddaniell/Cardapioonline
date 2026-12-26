@@ -52,17 +52,30 @@
       "clipes": [
         {
           "src": "gravacoes/painel-recebe.mp4",
-          "de": 16.9,
-          "vel": 0.5,
+          "de": 13.9,
           "aparelho": "janela",
+          "titulo": "Cada *pedido*",
           "foco": {
             "x": 270,
-            "y": 60,
-            "w": 700,
-            "h": 640
+            "y": 0,
+            "w": 660,
+            "h": 420
           },
-          "focoEm": 0.5,
-          "titulo": "Cada *pedido*"
+          "focoEm": 0.35
+        },
+        {
+          "src": "gravacoes/cozinha.mp4",
+          "de": 0.5,
+          "mira": 0.42,
+          "titulo": "Em *preparo*",
+          "palavra": "recebido"
+        },
+        {
+          "src": "gravacoes/entregas.mp4",
+          "de": 1.4,
+          "mira": 0.4,
+          "titulo": "Até *concluir*",
+          "palavra": "concluído"
         }
       ],
       "letreiro": "Pedidos"
@@ -104,7 +117,7 @@
         },
         {
           "src": "gravacoes/pc-tour.mp4",
-          "de": 5.3,
+          "de": 5.25,
           "aparelho": "janela",
           "foco": {
             "x": 265,
@@ -114,7 +127,8 @@
           },
           "focoEm": 0.3,
           "titulo": "Quanto *sobrou*",
-          "palavra": "saiu"
+          "palavra": "saiu",
+          "vel": 0.45
         }
       ],
       "letreiro": "Financeiro"
