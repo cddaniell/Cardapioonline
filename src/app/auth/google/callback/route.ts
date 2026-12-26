@@ -10,6 +10,10 @@ import { createCustomerSession } from '@/server/customers/account';
 import { setCustomerCookie } from '@/server/customers/next';
 import { appUrl } from '@/server/mailer';
 import { safeReturnPath } from '@/lib/legal';
+import { recordError } from '@/server/monitoring';
+
+/** Registra por que o login com Google falhou (sem dados pessoais nem segredos), para o suporte achar a causa. */
+const note = (why: string | unknown) => recordError(typeof why === 'string' ? new Error(why) : why, { source: 'requisicao', route: '/auth/google/callback' });
 
 export async function GET(req: NextRequest) {
   const jar = await cookies();
@@ -20,7 +24,7 @@ export async function GET(req: NextRequest) {
   let back = '/conta';
   const customerFail = (why: string) => redirect(`/conta/entrar?google=${why}&voltar=${encodeURIComponent(back)}`);
   try {
-    if (!raw || !googleConfigured()) return redirect('/login?google=falhou');
+    if (!raw || !googleConfigured()) { await note(!raw ? 'Login Google: cookie do início não voltou (navegador bloqueou ou demorou mais de 10 min)' : 'Login Google: não configurado'); return redirect('/login?google=falhou'); }
     const flow = flowSchema.parse(JSON.parse(raw));
     kind = flow.kind;
     back = safeReturnPath(flow.back);
@@ -29,7 +33,7 @@ export async function GET(req: NextRequest) {
     const code = req.nextUrl.searchParams.get('code') ?? '';
     // Pessoa tocou em "Cancelar" no Google: volta para a tela de onde veio, sem erro assustador.
     if (req.nextUrl.searchParams.get('error')) return kind === 'cliente' ? redirect(`/conta/entrar?voltar=${encodeURIComponent(back)}`) : redirect('/login');
-    if (!equalState(state, flow.state) || !code || code.length > 4096) return fail();
+    if (!equalState(state, flow.state) || !code || code.length > 4096) { await note('Login Google: state diferente ou código ausente'); return fail(); }
     const identity = await googleIdentity(code, flow.verifier);
     const ip = await clientIp();
     const ua = req.headers.get('user-agent');
@@ -66,5 +70,5 @@ export async function GET(req: NextRequest) {
     if ('token' in result) { await setSessionCookie(result.token); return redirect('/dashboard'); }
     if (result.kind === 'novo') { pending(); return redirect('/cadastro/google'); }
     return redirect('/login?google=' + result.kind);
-  } catch { return kind === 'cliente' ? customerFail('falhou') : redirect('/login?google=falhou'); }
+  } catch (e) { await note(e); return kind === 'cliente' ? customerFail('falhou') : redirect('/login?google=falhou'); }
 }

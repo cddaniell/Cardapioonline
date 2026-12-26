@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { currentUser, clientIp } from '@/server/auth/next';
 import { withPlatform } from '@/server/db';
 import { rateLimit } from '@/server/ratelimit';
-import { googleConfigured, googleCallback, oauthCookie, oauthCookieOptions, randomOAuth, challenge } from '@/server/auth/google';
+import { googleClientId, googleConfigured, googleCallback, oauthCookie, oauthCookieOptions, randomOAuth, challenge } from '@/server/auth/google';
 import { appUrl } from '@/server/mailer';
 import { safeReturnPath } from '@/lib/legal';
 
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     await withPlatform(tx => rateLimit(tx, 'google:inicio:' + (ip ?? 'desconhecido'), 30, 900));
     const state = randomOAuth(), verifier = randomOAuth();
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    url.search = new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID!, redirect_uri: googleCallback(), response_type: 'code', scope: 'openid email profile', state, code_challenge: challenge(verifier), code_challenge_method: 'S256', prompt: 'select_account' }).toString();
+    url.search = new URLSearchParams({ client_id: googleClientId(), redirect_uri: googleCallback(), response_type: 'code', scope: 'openid email profile', state, code_challenge: challenge(verifier), code_challenge_method: 'S256', prompt: 'select_account' }).toString();
     const res = NextResponse.redirect(url);
     res.cookies.set(oauthCookie, JSON.stringify({ state, verifier, session: user?.sessionId ?? null, kind, back }), oauthCookieOptions);
     return res;
