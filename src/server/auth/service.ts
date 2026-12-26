@@ -4,7 +4,14 @@ import { audit } from '../audit';
 import { DUMMY_HASH, hashPassword, verifyPassword } from './password';
 import { hashToken, newToken } from './tokens';
 
+/** Sessão do administrador da plataforma: prazo fixo, não se renova (painel sensível). */
 export const SESSION_DAYS = 14;
+/** "Manter conectado" na loja: vale por 60 dias sem uso e se renova a cada acesso. */
+export const REMEMBER_DAYS = 60;
+/** Sem "manter conectado": poucas horas, e o cookie some ao fechar o navegador. */
+export const SHORT_SESSION_HOURS = 12;
+/** O cookie lembrado vive o máximo que os navegadores aceitam; quem manda no prazo é o banco. */
+export const REMEMBER_COOKIE_DAYS = 400;
 export { TERMS_VERSION } from '@/lib/legal';
 import { recordAcceptance } from '../legal/terms';
 
@@ -46,23 +53,32 @@ export async function checkCredentials(tx: Tx, email: string, password: string):
   return u.id;
 }
 
-export async function createSession(tx: Tx, userId: string, userAgent?: string | null) {
+export async function createSession(tx: Tx, userId: string, userAgent?: string | null, remember = true) {
   const { token, hash } = newToken();
   const [m] = await tx`SELECT tenant_id FROM tenant_memberships WHERE user_id = ${userId} AND status = 'ativo' ORDER BY created_at LIMIT 1`;
+  const [u] = await tx`SELECT platform_role FROM users WHERE id = ${userId}`;
+  // Administrador da plataforma nunca ganha sessão longa que se renova.
+  const keep = remember && !u?.platform_role;
+  const ttl = !remember ? `${SHORT_SESSION_HOURS} hours` : keep ? `${REMEMBER_DAYS} days` : `${SESSION_DAYS} days`;
   await tx`
-    INSERT INTO sessions(user_id, token_hash, active_tenant_id, user_agent, expires_at)
-    VALUES (${userId}, ${hash}, ${m?.tenant_id ?? null}, ${userAgent?.slice(0, 200) ?? null}, now() + ${SESSION_DAYS + ' days'}::interval)`;
+    INSERT INTO sessions(user_id, token_hash, active_tenant_id, user_agent, expires_at, remember)
+    VALUES (${userId}, ${hash}, ${m?.tenant_id ?? null}, ${userAgent?.slice(0, 200) ?? null}, now() + ${ttl}::interval, ${keep})`;
   return token;
 }
 
 export async function findSession(tx: Tx, token: string): Promise<SessionUser | null> {
   const [s] = await tx`
-    SELECT s.id, s.mfa_verified, s.active_tenant_id, s.last_seen_at, s.support_tenant_id, s.support_until, s.support_reason, u.id AS user_id, u.full_name, u.email,
+    SELECT s.id, s.mfa_verified, s.active_tenant_id, s.last_seen_at, s.remember, s.support_tenant_id, s.support_until, s.support_reason, u.id AS user_id, u.full_name, u.email,
            u.email_verified_at, u.platform_role, u.mfa_enabled_at, u.terms_version
     FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ${hashToken(token)} AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'ativo'`;
   if (!s) return null;
-  if (Date.now() - new Date(s.last_seen_at).getTime() > 5 * 60_000) await tx`UPDATE sessions SET last_seen_at = now() WHERE id = ${s.id}`;
+  // A cada uso (no máximo uma escrita a cada 5 min): marca o acesso e, se lembrada, empurra o vencimento.
+  if (Date.now() - new Date(s.last_seen_at).getTime() > 5 * 60_000) {
+    await tx`UPDATE sessions SET last_seen_at = now(),
+      expires_at = CASE WHEN remember AND ${!s.platform_role} THEN greatest(expires_at, now() + ${REMEMBER_DAYS + ' days'}::interval) ELSE expires_at END
+      WHERE id = ${s.id}`;
+  }
   return {
     sessionId: s.id, userId: s.user_id, fullName: s.full_name, email: s.email, emailVerified: !!s.email_verified_at,
     platformRole: s.platform_role, mfaEnabled: !!s.mfa_enabled_at, mfaVerified: s.mfa_verified, termsVersion: s.terms_version ?? null, activeTenantId: s.active_tenant_id,

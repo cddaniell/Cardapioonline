@@ -4,7 +4,7 @@ import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { withPlatform } from '../db';
-import { findSession, SESSION_DAYS, type SessionUser } from './service';
+import { findSession, REMEMBER_COOKIE_DAYS, type SessionUser } from './service';
 import { listMemberships, loadSupportAccess, loadTenantAccess, type TenantAccess } from '../authz/access';
 import { needsTermsAcceptance } from '../legal/terms';
 
@@ -12,9 +12,10 @@ const isProd = process.env.NODE_ENV === 'production';
 /** Prefixo __Host- exige HTTPS, path=/ e nenhum domínio: o cookie não vaza para subdomínios. */
 export const SESSION_COOKIE = isProd ? '__Host-sid' : 'sid';
 
-export async function setSessionCookie(token: string) {
+/** Lembrado: cookie de longa duração (o banco decide o vencimento). Sem lembrar: some ao fechar o navegador. */
+export async function setSessionCookie(token: string, remember = true) {
   (await cookies()).set(SESSION_COOKIE, token, {
-    httpOnly: true, secure: isProd, sameSite: 'lax', path: '/', maxAge: SESSION_DAYS * 86_400,
+    httpOnly: true, secure: isProd, sameSite: 'lax', path: '/', ...(remember ? { maxAge: REMEMBER_COOKIE_DAYS * 86_400 } : {}),
   });
 }
 

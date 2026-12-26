@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.48.0] — 2026-12-26 — Manter conectado
+
+- Caixinha **Manter conectado** (já marcada) no login da loja e no entrar do cliente.
+- Marcada: a loja fica conectada e abre direto no painel; a sessão vence só depois de 60 dias sem abrir (cliente: 180 dias) e se renova a cada uso.
+- Desmarcada (celular emprestado, computador público): a sessão dura 12 horas e sai ao fechar o navegador.
+- Login pelo Google e cadastro já entram lembrados. Administrador da plataforma continua com prazo fixo de 14 dias.
+- Migration 0043: `sessions.remember` e `customer_sessions.remember`.
+
 ## [0.47.0] — 2026-12-25 — Capa no topo inteiro
 
 - A capa da loja cobre o topo todo do cardápio: inteira em cima e, por trás da logo e do nome, a mesma imagem escurecida e desfocada.
