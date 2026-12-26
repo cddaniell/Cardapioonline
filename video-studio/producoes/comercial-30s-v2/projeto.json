@@ -137,7 +137,7 @@
     {
       "tipo": "gritos",
       "fala": "Mensalidade fixa. Sem taxa por pedido!",
-      "atraso": 0.08,
+      "atraso": 0.38,
       "legenda": "nao",
       "energia": 4,
       "batidas": [
@@ -388,8 +388,8 @@
     },
     {
       "inicio": 16.866666666666667,
-      "duracao": 3.3,
-      "atraso": 0.08,
+      "duracao": 3.6,
+      "atraso": 0.38,
       "wav": "producoes/comercial-30s-v2/cena-05-58511352eaaf.wav",
       "palavras": [
         {
@@ -425,7 +425,7 @@
       ]
     },
     {
-      "inicio": 20.166666666666668,
+      "inicio": 20.466666666666665,
       "duracao": 3.2333333333333334,
       "atraso": 0.1,
       "wav": "producoes/comercial-30s-v2/cena-06-7db8b2fef43b.wav",

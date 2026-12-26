@@ -2,6 +2,33 @@
 
 Data: 25/12/2026 (UTC). Ambiente de teste: Ubuntu 24.04, 4 núcleos, 15 GB de memória, Node 22.24.0, npm 10.9.9, Python 3.12, FFmpeg 6.1.1. Custo: R$ 0.
 
+## Versão 2.0 (26/12/2026)
+
+Voz oficial `nextmenu` em toda narração, gerada no plano grátis do Google (10 pedidos por dia; as falas ficam guardadas em `audio/narracoes/`). Cada vídeo sai em Reels com e sem legenda, com SRT, capa e conferência.
+
+| Campanha | Duração pedida | Duração real |
+|---|---|---|
+| Comercial, versão 2 | 30 s | 24 s |
+| C1 Apresentação | 30 a 45 s | 31 s |
+| C2 Problema e solução | 20 a 30 s | 20 s |
+| C3 WhatsApp automático | 20 a 35 s | 21 s |
+| C4 Gestão completa | 30 a 45 s | 25 s |
+| C5 Conversão | 15 a 30 s | 14 s |
+| C6 Demonstração real | 45 a 60 s | 36 s |
+| C7 Curtos A/B | 6, 10 e 15 s | 5,5 a 12 s |
+
+A voz é mais rápida que o previsto, e por isso alguns ficaram abaixo do pedido.
+
+Corrigido na revisão: letras gigantes perto da borda, música alta sobre a voz, picos de volume, tela trocada e cena parada no C4, número da tela diferente do falado no C2.
+
+Em aberto:
+
+- Feed, quadrado e YouTube das campanhas ainda não foram renderizados.
+- Os termos do Google não autorizam nem proíbem de forma clara o uso em propaganda da voz feita no plano grátis. A decisão é do proprietário.
+- Ninguém ouviu o áudio na produção: a conferência é por transcrição e medição.
+
+O restante deste relatório é o registro da primeira versão do estúdio.
+
 ## Skills
 
 | Skill | Origem e commit | Situação |
@@ -11,15 +38,13 @@ Data: 25/12/2026 (UTC). Ambiente de teste: Ubuntu 24.04, 4 núcleos, 15 GB de me
 | remocn, add, changelog, setup, video | Remocn/remocn `7a7e03f6` | Reconhecidas |
 | nextmenu-professional-video-production | Deste projeto, com 10 arquivos de referência | Reconhecida |
 
-O reconhecimento foi conferido abrindo uma sessão nova do Claude Code neste repositório: ela listou todas as skills acima e os 8 agentes de `.claude/agents/`.
+O reconhecimento foi conferido abrindo uma sessão nova do Claude Code neste repositório: ela listou todas as skills acima e os agentes de `.claude/agents/` (hoje são 10).
 
 As skills de terceiros não estão gravadas no repositório, que é público: a da Remotion não traz licença de redistribuição e a video-shotcraft tem 65 MB. Num computador ou sessão nova, `bash video-studio/instalar.sh --skills` traz de volta as mesmas versões.
 
 ## Dependências principais
 
 Remotion 4.0.551, React 19.3.1, TypeScript 7.1.2, zod 4.6.7, tsx 4.23.16, Playwright 1.63.0, voz oficial do Google (`pt-br-commercial-4`, desde 25/12/2026), Faster Whisper 1.2.1 com o modelo small. Versões travadas em `package-lock.json` e `audio/requirements.lock` (com hash). Os modelos têm versão fixa e SHA-256 conferido. `npm audit` do estúdio: 0 falhas.
-
-Trocas em relação ao pedido: a voz roda por ONNX em vez de PyTorch, com o mesmo modelo e bem menos espaço em disco.
 
 ## Validação do vídeo `comercial-30s`
 

@@ -3,26 +3,13 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
-    "id": "c7-06s-a",
-    "modelo": "campanha",
-    "objetivo": "Curto 6 s, versão A: dor",
-    "formatos": [
-      "reels"
-    ],
-    "em": "2026-12-26T09:28:25.246Z",
-    "conferencia": "ok"
-  },
-  {
-    "publicado": false,
-    "aprovacao": "pendente",
-    "resultados": null,
     "id": "c7-15s-b",
     "modelo": "campanha",
     "objetivo": "Curto 15 s, versão B: convite",
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T09:26:34.250Z",
+    "em": "2026-12-26T10:26:05.282Z",
     "conferencia": "ok"
   },
   {
@@ -35,8 +22,8 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T09:23:38.700Z",
-    "conferencia": "ok"
+    "em": "2026-12-26T10:23:27.459Z",
+    "conferencia": "com avisos"
   },
   {
     "publicado": false,
@@ -48,8 +35,8 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T09:20:31.750Z",
-    "conferencia": "com avisos"
+    "em": "2026-12-26T10:20:34.641Z",
+    "conferencia": "ok"
   },
   {
     "publicado": false,
@@ -61,7 +48,7 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T09:18:03.580Z",
+    "em": "2026-12-26T10:18:22.254Z",
     "conferencia": "ok"
   },
   {
@@ -74,7 +61,7 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T09:15:53.108Z",
+    "em": "2026-12-26T10:16:25.235Z",
     "conferencia": "ok"
   },
   {
@@ -87,7 +74,7 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T09:13:06.822Z",
+    "em": "2026-12-26T10:15:07.501Z",
     "conferencia": "com avisos"
   },
   {
@@ -100,7 +87,7 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T09:04:37.815Z",
+    "em": "2026-12-26T10:06:19.961Z",
     "conferencia": "com avisos"
   },
   {
@@ -113,8 +100,8 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T08:58:31.328Z",
-    "conferencia": "com avisos"
+    "em": "2026-12-26T09:59:49.433Z",
+    "conferencia": "ok"
   },
   {
     "publicado": false,
@@ -126,7 +113,7 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T08:53:40.086Z",
+    "em": "2026-12-26T09:54:48.688Z",
     "conferencia": "ok"
   },
   {
@@ -139,8 +126,8 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T08:49:08.554Z",
-    "conferencia": "com avisos"
+    "em": "2026-12-26T09:49:36.520Z",
+    "conferencia": "ok"
   },
   {
     "publicado": false,
@@ -152,20 +139,7 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-26T08:42:04.817Z",
-    "conferencia": "com avisos"
-  },
-  {
-    "publicado": false,
-    "aprovacao": "pendente",
-    "resultados": null,
-    "id": "comercial-30s-v2",
-    "modelo": "campanha",
-    "objetivo": "Vender: mostrar o caminho do pedido e levar ao teste grátis",
-    "formatos": [
-      "reels"
-    ],
-    "em": "2026-12-26T08:38:48.507Z",
+    "em": "2026-12-26T09:41:43.606Z",
     "conferencia": "com avisos"
   },
   {
@@ -178,7 +152,33 @@
     "formatos": [
       "reels"
     ],
-    "em": "2026-12-25T17:10:44.906Z",
+    "em": "2026-12-26T09:38:10.455Z",
+    "conferencia": "com avisos"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "comercial-30s-v2",
+    "modelo": "campanha",
+    "objetivo": "Vender: mostrar o caminho do pedido e levar ao teste grátis",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:35:08.196Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-06s-a",
+    "modelo": "campanha",
+    "objetivo": "Curto 6 s, versão A: dor",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:28:25.246Z",
     "conferencia": "ok"
   },
   {

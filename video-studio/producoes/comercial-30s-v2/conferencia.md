@@ -1,6 +1,6 @@
 # Conferência: comercial-30s-v2 (Instagram Reels)
 
-**Há itens para corrigir.** Esta parte é automática. Falta sempre alguém assistir com som e olhar `folha-de-quadros.jpg` e `folha-de-cortes.jpg`.
+Todas as medições passaram. Esta parte é automática. Falta sempre alguém assistir com som e olhar `folha-de-quadros.jpg` e `folha-de-cortes.jpg`.
 
 | Item | Resultado | Medida |
 |---|---|---|
@@ -9,13 +9,13 @@
 | Quadros por segundo | ok | 30/1 |
 | Duração | ok | 23.40 s, planejado 23.40 s |
 | Início rápido no celular | ok | índice no começo do arquivo |
-| Peso do arquivo | ok | 20.3 MB, 6.9 Mbps |
+| Peso do arquivo | ok | 20.2 MB, 6.9 Mbps |
 | Quadros pretos | ok | nenhum |
 | Imagem congelada | ok | nenhuma |
 | Buracos no som | ok | nenhum |
-| Volume | FALHA | -14 LUFS (alvo −14), pico -0.1 dBTP (limite −1) |
-| Texto dentro do quadro | FALHA | 20.00s [18,492,1062,1278] Sem taxa por pedido |
-| Narração entendida com a trilha | ok | menor nota 0.892 (cena-5: "Universalidade fixa, sem taxa por pedido.") |
+| Volume | ok | -14.1 LUFS (alvo −14), pico -0.9 dBTP (limite −1) |
+| Texto dentro do quadro | ok | nenhum texto marcado saiu do quadro |
+| Narração entendida com a trilha | ok | menor nota 0.866 (cena-5: "E uma inicialidade fixa, sem taxa por pedido.") |
 | Legenda no tempo da voz | ok | diferença mediana 0.02 s, 90% das palavras até 0.08 s |
 
 ## Ajustes automáticos
