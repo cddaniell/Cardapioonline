@@ -134,14 +134,23 @@ try {
   ok(!(await again.count()), '"Peça de novo" some com o carrinho cheio');
   ok(!(await c.evaluate(slug => localStorage.getItem(`ultimo-pedido:${slug}`) ?? '', store.slug)).match(/11988887777|Flores/), 'último pedido guardado sem telefone nem endereço');
   await c.evaluate(slug => localStorage.removeItem(`carrinho:${slug}`), store.slug);
-  console.log('Cardápio sempre claro');
-  await c.evaluate(() => localStorage.setItem('tema', 'escuro'));
+  console.log('Cardápio escuro por padrão, claro pelo botão');
+  await c.evaluate(() => { localStorage.setItem('tema', 'claro'); localStorage.removeItem('tema-cliente'); });
   await c.goto(`${BASE}/loja/${store.slug}`);
-  ok(!(await c.evaluate(() => document.documentElement.classList.contains('dark'))), 'cardápio fica claro mesmo com o site no escuro');
+  ok(await c.evaluate(() => document.documentElement.classList.contains('dark')), 'cardápio abre escuro mesmo com o painel no claro');
+  await c.getByRole('button', { name: /^X-Burguer/ }).click();
+  const darkBg = await c.getByRole('dialog').evaluate(d => getComputedStyle(d).backgroundColor);
+  ok(darkBg !== 'rgb(255, 255, 255)', `ficha do produto com fundo escuro (${darkBg})`);
+  await c.keyboard.press('Escape');
+  await c.getByTestId('tema-cliente').click();
+  ok(!(await c.evaluate(() => document.documentElement.classList.contains('dark'))), 'botão de sol/lua troca para o claro');
+  await c.reload();
+  ok(!(await c.evaluate(() => document.documentElement.classList.contains('dark'))), 'escolha do claro fica salva no aparelho');
   await c.getByRole('button', { name: /^X-Burguer/ }).click();
   const sheetBg = await c.getByRole('dialog').evaluate(d => getComputedStyle(d).backgroundColor);
-  ok(sheetBg === 'rgb(255, 255, 255)', `ficha do produto com fundo branco (${sheetBg})`);
+  ok(sheetBg === 'rgb(255, 255, 255)', `no claro a ficha tem fundo branco (${sheetBg})`);
   await c.keyboard.press('Escape');
+  await c.evaluate(() => localStorage.removeItem('tema-cliente'));
 
   console.log('Avaliação depois de concluído');
   await c.goto(trackUrl);

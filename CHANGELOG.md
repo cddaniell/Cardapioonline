@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.49.0] — 2026-12-26 — Cardápio do cliente no escuro
+
+- Cardápio, ficha do produto, finalizar e acompanhar pedido abrem no **tema escuro** (preto e grafite, com a cor da loja), igual ao painel.
+- Botão de **sol/lua** no topo do cardápio para trocar para o claro. A escolha fica salva no aparelho do cliente, separada do tema do painel.
+- No escuro, preços e destaques usam uma versão mais clara da cor da loja, para ler bem sobre o preto.
+
 ## [0.48.0] — 2026-12-26 — Manter conectado
 
 - Caixinha **Manter conectado** (já marcada) no login da loja e no entrar do cliente.
