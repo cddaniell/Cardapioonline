@@ -60,7 +60,7 @@ async function gravar(base: Projeto, ajustes: string[]) {
     await renderMedia({ ...comum, composition: comp, codec: 'h264', crf: op.rascunho ? 26 : 17, pixelFormat: 'yuv420p', colorSpace: 'bt709', imageFormat: 'jpeg', jpegQuality: op.rascunho ? 75 : 95, scale: op.rascunho ? 0.5 : 1, audioCodec: 'aac', audioBitrate: '320k', concurrency: cpus().length, outputLocation: bruto, x264Preset: op.rascunho ? 'veryfast' : 'medium', onProgress: ({ progress }) => void situacao(`Renderizando ${FORMATOS[formato].nome}`, progress) });
     await situacao('Ajustando o volume');
     const alvo = 'loudnorm=I=-14:TP=-1.5:LRA=11', m = JSON.parse((await rodar('ffmpeg', ['-hide_banner', '-nostats', '-i', bruto, '-vn', '-af', `${alvo}:print_format=json`, '-f', 'null', '-'])).err.match(/\{[\s\S]*\}/)![0]);
-    await rodar('ffmpeg', ['-v', 'error', '-y', '-i', bruto, '-t', String(comp.durationInFrames / comp.fps), '-c:v', 'copy', '-af', `${alvo}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', `${final}.tmp.mp4`]);
+    await rodar('ffmpeg', ['-v', 'error', '-y', '-i', bruto, '-t', String(comp.durationInFrames / comp.fps), '-c:v', 'copy', '-af', `volume=${(-14 - Number(m.input_i)).toFixed(2)}dB,aresample=192000,alimiter=limit=0.79:level=false:attack=2:release=60,aresample=48000`, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', `${final}.tmp.mp4`]);
     await rm(bruto, { force: true });
     if (comLegenda) {  // o vídeo limpo é renderizado uma vez; as legendas entram por cima e saem as duas versões
       const cl = { ...comum, inputProps: p };

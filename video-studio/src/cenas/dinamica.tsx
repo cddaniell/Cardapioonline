@@ -29,13 +29,13 @@ export const CenaGritos: React.FC<PropsCena<CenaDe<'gritos'>>> = ({ c, q, cor, a
   const treme = resposta && vida > 0.05 && vida < 0.4 ? Math.sin(vida * 95) * (1 - vida / 0.4) * 11 * q.u : 0;
   const letras = b.texto.replace(/\*/g, ''), maior = Math.max(...letras.split(/\s+/).map(w => w.length)), larg = q.w - 2 * q.lado;
   // O texto é o maior possível: cabe na largura pela palavra mais comprida e na altura pelo número de linhas.
-  const alt = q.h - q.topo - q.base, tam = Math.min(larg / (maior * 0.68), Math.sqrt((larg * alt * (q.deitado ? 0.42 : 0.6)) / (letras.length * 0.72)), (q.deitado ? 230 : 250) * q.u), giro = resposta ? -4 : (i % 2 ? 2.5 : -2.5);
+  const alt = q.h - q.topo - q.base, tam = 0.92 * Math.min(larg / (maior * 0.68), Math.sqrt((larg * alt * (q.deitado ? 0.42 : 0.6)) / (letras.length * 0.72)), (q.deitado ? 230 : 250) * q.u), giro = resposta ? -4 : (i % 2 ? 2.5 : -2.5);
   return (
     <AbsoluteFill>
       {resposta && <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 46%, color-mix(in srgb, ${cor} 86%, #fff), ${cor} 46%, color-mix(in srgb, ${cor} 78%, #000))`, clipPath: `circle(${vai(t, ini, 0.24, 0, 125, EASE.suave)}% at 50% 48%)` }} />}
       <Letreiro texto={(b.letreiro ?? letras).toUpperCase()} q={q} cor={resposta ? COR.preto : cor} opaco={resposta ? 0.1 : 0.13} giro={i % 2 ? 7 : -8} />
       <AbsoluteFill style={{ perspective: 1200 * q.u }}>
-        <div style={{ position: 'absolute', left: q.lado, width: larg, top: q.topo, height: alt, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: `translate(${treme}px, ${-treme * 0.6}px) scale(${(resposta ? 1.9 - 0.9 * p : 0.62 + 0.38 * p) * (1 + vida * 0.028) * (1 + sai * 0.25)}) rotate(${giro * (resposta ? 1 : 1 - p * 0.4)}deg) rotateX(${(1 - p) * (resposta ? 0 : 32)}deg)`, opacity: Math.min(1, p * 2.2) * (1 - sai), filter: p < 0.97 ? `blur(${(1 - p) * 14 * q.u}px)` : undefined }}>
+        <div style={{ position: 'absolute', left: q.lado, width: larg, top: q.topo, height: alt, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: `translate(${treme}px, ${-treme * 0.6}px) scale(${(resposta ? 1.9 - 0.9 * p : 0.62 + 0.38 * p) * (1 + Math.min(vida, 1.6) * 0.022) * (1 + sai * 0.25)}) rotate(${giro * (resposta ? 1 : 1 - p * 0.4)}deg) rotateX(${(1 - p) * (resposta ? 0 : 32)}deg)`, opacity: Math.min(1, p * 2.2) * (1 - sai), filter: p < 0.97 ? `blur(${(1 - p) * 14 * q.u}px)` : undefined }}>
           <div data-texto={p > 0.97 && !sai ? '' : undefined} style={{ fontFamily: TITULO, fontWeight: 800, fontSize: tam, lineHeight: 0.98, letterSpacing: '-0.055em', textAlign: 'center', textWrap: 'balance', color: resposta ? COR.preto : COR.branco, textShadow: resposta ? undefined : `0 ${8 * q.u}px ${60 * q.u}px rgba(0,0,0,.8)` }}>
             {b.texto.split(/(\*[^*]+\*)/).map((s, k) => (s.startsWith('*') ? <span key={k} style={{ color: resposta ? '#fff' : cor }}>{s.slice(1, -1)}</span> : s))}
           </div>

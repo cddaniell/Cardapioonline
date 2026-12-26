@@ -1,9 +1,9 @@
 {
-  "padrao": { "formato": "reels", "fps": 30, "voz": "nextmenu", "estilo": "publicitario", "legendas": true, "trilha": { "usar": true, "clima": "animado", "bpm": 124, "volume": 0.42 } },
+  "padrao": { "formato": "reels", "fps": 30, "voz": "nextmenu", "estilo": "publicitario", "legendas": true, "trilha": { "usar": true, "clima": "animado", "bpm": 124, "volume": 0.3 } },
   "audio": {
-    "anuncio": { "clima": "animado", "bpm": 124, "volume": 0.42 },
-    "curto": { "clima": "animado", "bpm": 130, "volume": 0.42 },
-    "explicativo": { "clima": "animado", "bpm": 116, "volume": 0.34 },
+    "anuncio": { "clima": "animado", "bpm": 124, "volume": 0.3 },
+    "curto": { "clima": "animado", "bpm": 130, "volume": 0.3 },
+    "explicativo": { "clima": "animado", "bpm": 116, "volume": 0.27 },
     "suspense": { "clima": "tensao", "bpm": 120, "volume": 0.45 }
   },
   "animacao": {
