@@ -62,6 +62,7 @@ export async function loginAction(_: ActionState, form: FormData): Promise<Actio
   let target: string | null = null;
   const state = await runAction(form, async () => {
     const { email, password } = loginSchema.parse(Object.fromEntries(form));
+    const remember = form.get('lembrar') === 'on';
     const ip = await clientIp();
     const ua = (await headers()).get('user-agent');
     // Limites por e-mail e por IP: evita força bruta sem bloquear a conta de forma permanente.
@@ -72,13 +73,13 @@ export async function loginAction(_: ActionState, form: FormData): Promise<Actio
     const result = await withPlatform(async tx => {
       const userId = await checkCredentials(tx, email, password);
       if (!userId) return null;
-      const token = await createSession(tx, userId, ua);
+      const token = await createSession(tx, userId, ua, remember);
       await audit(tx, { actorUserId: userId, action: 'usuario.login', ip });
       const [u] = await tx`SELECT platform_role FROM users WHERE id = ${userId}`;
       return { token, admin: !!u.platform_role };
     });
     if (!result) throw new AppError('nao_autenticado', 'E-mail ou senha incorretos.');
-    await setSessionCookie(result.token);
+    await setSessionCookie(result.token, remember);
     const next = String(form.get('next') ?? '');
     target = next.startsWith('/') && !next.startsWith('//') ? next : result.admin ? '/admin' : '/dashboard';
   });

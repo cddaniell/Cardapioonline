@@ -51,6 +51,7 @@ export async function customerLoginAction(_: ActionState, form: FormData): Promi
   let target: string | null = null;
   const state = await runAction(form, async () => {
     const { email, password } = loginSchema.parse(Object.fromEntries(form));
+    const remember = form.get('lembrar') === 'on';
     const ip = await clientIp();
     const ua = (await headers()).get('user-agent');
     await withPlatform(async tx => {
@@ -59,10 +60,10 @@ export async function customerLoginAction(_: ActionState, form: FormData): Promi
     });
     const token = await withPlatform(async tx => {
       const id = await checkCustomerCredentials(tx, email, password);
-      return id ? createCustomerSession(tx, id, ua) : null;
+      return id ? createCustomerSession(tx, id, ua, remember) : null;
     });
     if (!token) throw new AppError('nao_autenticado', 'E-mail ou senha incorretos.');
-    await setCustomerCookie(token);
+    await setCustomerCookie(token, remember);
     target = back(form);
   });
   if (target) redirect(target);

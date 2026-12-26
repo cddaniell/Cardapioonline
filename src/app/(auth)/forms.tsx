@@ -13,6 +13,10 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
       <input type="hidden" name="next" value={next ?? ''} />
       <Field label="E-mail" name="email" type="email" autoComplete="email" required state={state} />
       <Field label="Senha" name="password" type="password" autoComplete="current-password" required state={state} />
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+        <input type="checkbox" name="lembrar" defaultChecked data-testid="manter-conectado" className="size-5 shrink-0 accent-brand-600" />
+        <span>Manter conectado <span className="opacity-70">(abre direto na conta, mesmo dias depois)</span></span>
+      </label>
       <SubmitButton className="w-full" pendingText="Entrando…">Entrar</SubmitButton>
       <div className="flex justify-between text-sm">
         <Link href="/recuperar-senha" className="inline-block py-2.5 text-brand-700 underline dark:text-brand-100">Esqueci a senha</Link>
