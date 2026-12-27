@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { Copy, ImagePlus, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
@@ -64,6 +64,10 @@ export function HoursEditor({ timezone, weekly }: { timezone: string; weekly: We
   const [state, action] = useActionState(saveHoursAction, undefined);
   const [tz, setTz] = useState(timezone);
   const [shifts, setShifts] = useState<Shift[]>(weekly.map(s => ({ ...s, key: k++ })));
+  // Depois de salvar, o React limpa o formulário sozinho e as caixas de seleção voltavam para a
+  // primeira opção (00:00 e Brasília), embora o salvo estivesse certo. Remontar mostra o que está salvo.
+  const [round, setRound] = useState(0);
+  useEffect(() => { if (state) setRound(r => r + 1); }, [state]);
   const set = (key: number, patch: Partial<Shift>) => setShifts(shifts.map(s => s.key === key ? { ...s, ...patch } : s));
   const plain = shifts.map(({ weekday, opens, closes }) => ({ weekday, opens, closes }));
   const problem = weeklyProblem(plain);
@@ -72,7 +76,7 @@ export function HoursEditor({ timezone, weekly }: { timezone: string; weekly: We
     setShifts([...src, ...[0, 1, 2, 3, 4, 5, 6].filter(d => d !== day).flatMap(d => src.map(s => ({ ...s, weekday: d, key: k++ })))].sort((a, b) => a.weekday - b.weekday));
   }
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} className="space-y-5" key={round}>
       <input type="hidden" name="shifts" value={JSON.stringify(plain)} />
       <div>
         <label htmlFor="f-timezone" className="mb-1.5 block text-sm font-medium">Fuso horário da loja</label>

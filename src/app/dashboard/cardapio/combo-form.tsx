@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { formatCents } from '@/lib/money';
@@ -25,6 +25,9 @@ export function ComboForm({ combo, categories, candidates, groups, canChangePric
   groups: { id: string; name: string; min_choices: number; max_choices: number; items: { name: string }[] }[]; canChangePrice: boolean;
 }) {
   const [state, action] = useActionState(saveComboAction, undefined);
+  // O React limpa o formulário depois de enviar; remontar faz as caixas de seleção mostrarem o valor certo.
+  const [round, setRound] = useState(0);
+  useEffect(() => { if (state) setRound(r => r + 1); }, [state]);
   const [steps, setSteps] = useState<Step[]>(combo.steps.length
     ? combo.steps.map(s => ({ key: k++, name: s.name, min: s.min, max: s.max, picked: s.items.map(i => i.productId), extras: Object.fromEntries(s.items.map(i => [i.productId, i.extra])) }))
     : [{ key: k++, name: 'Escolha o lanche', min: 1, max: 1, picked: [], extras: {} }, { key: k++, name: 'Escolha a bebida', min: 1, max: 1, picked: [], extras: {} }]);
@@ -42,7 +45,7 @@ export function ComboForm({ combo, categories, candidates, groups, canChangePric
   const togglePick = (s: Step, id: string) => set(s.key, { picked: s.picked.includes(id) ? s.picked.filter(x => x !== id) : [...s.picked, id] });
 
   return (
-    <form action={action} className="space-y-6" noValidate encType="multipart/form-data">
+    <form action={action} key={round} className="space-y-6" noValidate encType="multipart/form-data">
       {combo.id && <input type="hidden" name="id" value={combo.id} />}
       <FormMessage state={state} />
 

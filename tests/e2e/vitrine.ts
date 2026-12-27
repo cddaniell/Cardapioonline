@@ -101,6 +101,22 @@ try {
   ok(shifts === 7, '7 turnos gravados');
   await a.reload();
   ok(await seen(a.getByTestId('situacao').getByText('Aberta agora')), 'situação: aberta agora');
+  // Depois de salvar, as caixas continuam mostrando o que foi salvo (antes voltavam para 00:00 e Brasília).
+  await a.getByLabel('Fuso horário da loja').selectOption('America/Araguaina');
+  await a.getByLabel('Segunda: abre (turno 1)').selectOption('18:00');
+  await a.getByRole('button', { name: 'Salvar horários' }).click();
+  await seen(a.getByText('Horários salvos.'));
+  await a.waitForTimeout(500);
+  ok(await a.getByLabel('Segunda: abre (turno 1)').inputValue() === '18:00' && await a.getByLabel('Fuso horário da loja').inputValue() === 'America/Araguaina', 'depois de salvar, a tela mostra o horário e o fuso salvos');
+  await a.getByRole('button', { name: 'Salvar horários' }).click();
+  await a.waitForTimeout(1500);
+  const [tzRow] = await platform(tx => tx`SELECT timezone FROM stores WHERE id = ${storeA.id}`);
+  const [mon] = await platform(tx => tx`SELECT to_char(opens_at, 'HH24:MI') AS o FROM business_hours WHERE store_id = ${storeA.id} AND weekday = 1`);
+  ok(tzRow.timezone === 'America/Araguaina' && mon.o === '18:00', 'salvar de novo não apaga o horário nem troca o fuso');
+  await a.getByLabel('Fuso horário da loja').selectOption('America/Sao_Paulo');
+  await a.getByLabel('Segunda: abre (turno 1)').selectOption('00:00');
+  await a.getByRole('button', { name: 'Salvar horários' }).click();
+  await a.waitForTimeout(1500);
 
   await a.getByLabel('Data').fill('2099-12-25');
   await a.getByLabel('Motivo (opcional)').fill('Natal');

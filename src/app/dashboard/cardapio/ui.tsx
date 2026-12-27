@@ -203,6 +203,9 @@ export function ProductForm({ product, categories, groups, canChangePrice }: {
   groups: { id: string; name: string; min_choices: number; max_choices: number; items: { name: string }[] }[]; canChangePrice: boolean;
 }) {
   const [state, action] = useActionState(saveProductAction, undefined);
+  // O React limpa o formulário depois de enviar; remontar faz as caixas de seleção mostrarem o valor certo.
+  const [round, setRound] = useState(0);
+  useEffect(() => { if (state) setRound(r => r + 1); }, [state]);
   const [hasSizes, setHasSizes] = useState(product.sizes.length > 0);
   const [sizes, setSizes] = useState<Row[]>(product.sizes.length ? product.sizes.map(s => ({ ...s, key: rowKey++ })) : [{ key: rowKey++, name: '', price: '' }]);
   const [preview, setPreview] = useState<string | null>(product.imageUrl ?? null);
@@ -216,7 +219,7 @@ export function ProductForm({ product, categories, groups, canChangePrice }: {
   useEffect(() => { if (isPizza) setHasSizes(true); }, [isPizza]);
 
   return (
-    <form action={action} className="space-y-6" noValidate encType="multipart/form-data">
+    <form action={action} key={round} className="space-y-6" noValidate encType="multipart/form-data">
       {product.id && <input type="hidden" name="id" value={product.id} />}
       <FormMessage state={state} />
 
