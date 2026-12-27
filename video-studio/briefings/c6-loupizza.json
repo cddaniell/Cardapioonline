@@ -99,7 +99,7 @@
       "clipes": [
         {
           "src": "gravacoes/loupizza/painel-recebe.mp4",
-          "de": 14.2,
+          "de": 14.02,
           "vel": 0.32,
           "aparelho": "janela",
           "foco": {
@@ -113,7 +113,7 @@
         },
         {
           "src": "gravacoes/loupizza/painel-recebe.mp4",
-          "de": 15.95,
+          "de": 15.77,
           "vel": 0.8,
           "aparelho": "janela",
           "foco": {
