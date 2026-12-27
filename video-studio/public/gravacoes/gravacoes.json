@@ -102,12 +102,99 @@
   "w": 390,
   "h": 844,
   "dpr": 2,
-  "dur": 5.94,
+  "dur": 5.97,
   "marcas": {
    "produto": 1.87,
-   "ponto": 2.87,
-   "bacon": 3.48,
-   "adicionar": 4.25
+   "ponto": 2.89,
+   "bacon": 3.5,
+   "adicionar": 4.26
+  }
+ },
+ "loupizza/cliente-envia": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 4.95,
+  "marcas": {
+   "enviar": 2.37,
+   "recebido": 2.74
+  }
+ },
+ "loupizza/painel-recebe": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 18.58,
+  "marcas": {
+   "novo": 14.34,
+   "confirmar": 15.84
+  }
+ },
+ "loupizza/cozinha": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.33,
+  "marcas": {
+   "pronto": 1.46
+  }
+ },
+ "loupizza/estoque": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "loupizza/financeiro": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "loupizza/relatorios": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "loupizza/clientes": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "loupizza/entregas": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "loupizza/pc-tour": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 7.55,
+  "marcas": {
+   "Pedidos": 0.73,
+   "Cozinha": 2.1,
+   "Estoque": 3.46,
+   "Financeiro": 4.82,
+   "Relatórios": 6.19
+  }
+ },
+ "loupizza/robo-responde": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 5.19,
+  "marcas": {
+   "cardapio": 0.7,
+   "horario": 2.96
   }
  }
 }
