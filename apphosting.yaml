@@ -62,6 +62,16 @@ env:
   - variable: APP_URL
     value: https://cardapio--cardapio-onlinee.us-east4.hosted.app
     availability: [RUNTIME]
+  # Pix online pelo Asaas. O Wallet ID é o identificador público da conta da plataforma (não é segredo).
+  # Ambiente de TESTES (sandbox): nenhum dinheiro de verdade. Para valer, troque para "producao" e use
+  # o Wallet ID da conta real. Cada loja liga a própria conta Asaas em Painel → Pagamentos.
+  # Ver docs/PRODUCAO.md, seção 5.
+  - variable: ASAAS_ENV
+    value: sandbox
+    availability: [RUNTIME]
+  - variable: ASAAS_PLATFORM_WALLET_ID
+    value: 8d8a43a1-13ee-4c74-814e-ddad4b0691fb
+    availability: [RUNTIME]
   - variable: DATABASE_URL
     secret: DATABASE_URL
     availability: [RUNTIME]
