@@ -32,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-      <body className="min-h-dvh">{children}<ConnectionIndicator /></body>
+      <body className="min-h-dvh"><ConnectionIndicator />{children}</body>
     </html>
   );
 }
