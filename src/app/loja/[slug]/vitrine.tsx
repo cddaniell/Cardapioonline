@@ -1,4 +1,5 @@
 'use client';
+import { RollingNumber } from '@/components/rolling-number';
 import { ClientThemeToggle } from '@/components/light-page';
 import { PIZZA_RULES } from '@/lib/cart';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -366,8 +367,8 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
         {cartCount > 0 ? (
           <Link href={`/loja/${store.slug}/finalizar`} style={{ background: colors.primary, color: colors.onPrimary }}
             className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 rounded-2xl px-5 text-lg font-semibold shadow-lg">
-            <span className="flex items-center gap-2"><ShoppingBag className="size-6" aria-hidden />Ver carrinho ({cartCount})</span>
-            <span>{formatCents(cartTotal)}</span>
+            <span className="flex items-center gap-2"><span key={cartCount} className="carrinho-pula inline-flex"><ShoppingBag className="size-6" aria-hidden /></span>Ver carrinho ({cartCount})</span>
+            <RollingNumber value={formatCents(cartTotal)} />
           </Link>
         ) : store.whatsapp ? (
           <a href={whatsappLink(store.whatsapp, `Olá, ${store.name}! Tenho uma dúvida sobre o cardápio.`)} target="_blank" rel="noopener noreferrer"

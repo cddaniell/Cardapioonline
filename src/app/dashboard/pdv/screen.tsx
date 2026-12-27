@@ -6,6 +6,7 @@ import { ItemPicker, linesTotal, toSelections, type PickedLine } from '@/compone
 import { formatCents, parseMoney } from '@/lib/money';
 import { counterSaleAction } from './actions';
 import { enqueue, flushQueue, readQueue, writeQueue, type QueuedSale } from '@/lib/offline-queue';
+import { isOffline, RECONNECTED_EVENT, reportNetworkFailure } from '@/lib/connection';
 
 const input = 'mt-1 block h-12 w-full rounded-xl border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-900 dark:ring-stone-700';
 const radio = 'flex h-12 cursor-pointer items-center justify-center rounded-xl font-medium ring-1 ring-stone-300 has-[:checked]:bg-stone-900 has-[:checked]:text-white dark:ring-stone-700 dark:has-[:checked]:bg-white dark:has-[:checked]:text-stone-900';
@@ -23,7 +24,7 @@ export function PdvScreen({ store, storeId }: { store: PublicStore; storeId: str
   const [queue, setQueue] = useState<QueuedSale[]>([]);
   const [syncing, setSyncing] = useState(false);
   const flush = useCallback(async () => {
-    if (!navigator.onLine || !readQueue(storeId).some(q => !q.error)) { setQueue(readQueue(storeId)); return; }
+    if (!navigator.onLine || isOffline() || !readQueue(storeId).some(q => !q.error)) { setQueue(readQueue(storeId)); return; }
     setSyncing(true);
     const r = await flushQueue(storeId, async p => {
       const x = await counterSaleAction(p);
@@ -37,7 +38,8 @@ export function PdvScreen({ store, storeId }: { store: PublicStore; storeId: str
     flush();
     const t = setInterval(flush, 20_000);
     addEventListener('online', flush);
-    return () => { clearInterval(t); removeEventListener('online', flush); };
+    addEventListener(RECONNECTED_EVENT, flush);
+    return () => { clearInterval(t); removeEventListener('online', flush); removeEventListener(RECONNECTED_EVENT, flush); };
   }, [flush]);
   const total = linesTotal(store, lines);
   const received = parseMoney(f.received);
@@ -58,10 +60,10 @@ export function PdvScreen({ store, storeId }: { store: PublicStore; storeId: str
       setMsg({ ok: true, text: `Sem internet: venda de ${formatCents(total)} salva neste aparelho${change ? ` · troco ${formatCents(change)}` : ''}. Será enviada sozinha quando a internet voltar.` });
       clearSale();
     };
-    if (!navigator.onLine) { saveOffline(); return; }
+    if (!navigator.onLine || isOffline()) { saveOffline(); return; }
     start(async () => {
       let r;
-      try { r = await counterSaleAction(payload); } catch { saveOffline(); return; }
+      try { r = await counterSaleAction(payload); } catch { saveOffline(); reportNetworkFailure(); return; }
       if (r.ok) {
         setMsg({ ok: true, text: `Venda #${r.number} registrada: ${formatCents(r.totalCents)}${change ? ` · troco ${formatCents(change)}` : ''}.` });
         clearSale();
