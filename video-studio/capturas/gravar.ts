@@ -1,7 +1,7 @@
 /**
  * Grava o sistema REAL em movimento (rodando local, com a loja fictícia de demo.ts). Nada toca em produção.
  * Saída: public/gravacoes/*.mp4 (30 fps, H.264) + gravacoes.json (tamanho e marcas de tempo de cada ação).
- * Uso: bash capturas/capturar.sh gravar
+ * Uso: bash capturas/capturar.sh gravar   (com DEMO_LOJA=loupizza grava a pizzaria em public/gravacoes/loupizza)
  */
 import { chromium, type CDPSession, type Locator, type Page } from 'playwright';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,10 @@ import { FakeWhatsapp, incoming } from '../../tests/support/fake-whatsapp';
 
 const BASE = process.env.BASE ?? 'http://localhost:3100';
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(BASE)) throw new Error('As gravações só rodam no sistema local, nunca em produção.');
-const OUT = join(import.meta.dirname, '../public/gravacoes'), LOJA = 'burger-modelo'; mkdirSync(OUT, { recursive: true });
+const LOU = process.env.DEMO_LOJA === 'loupizza', OUT = join(import.meta.dirname, '../public/gravacoes'), SUB = LOU ? 'loupizza/' : '';
+const L = LOU ? { slug: 'loupizza', nome: 'Lou Pizza', secao: 'Pizzas tradicionais', produto: /^Calabresa/, passos: ['M (6 fatias)', 'Borda catupiry'], bairro: 'Taquaralto', pagar: 'Cartão (maquininha)' }
+  : { slug: 'burger-modelo', nome: 'Burger Modelo', secao: 'Hambúrgueres', produto: /^X-Burger da Casa/, passos: ['Ao ponto', 'Bacon'], bairro: 'Centro', pagar: 'Pix' };
+const LOJA = L.slug; mkdirSync(join(OUT, SUB), { recursive: true });
 const mapa: Record<string, { w: number; h: number; dpr: number; dur: number; marcas: Record<string, number> }> = existsSync(join(OUT, 'gravacoes.json')) ? JSON.parse(readFileSync(join(OUT, 'gravacoes.json'), 'utf8')) : {};
 /** Para refazer só algumas: SO=robo-responde,cozinha */
 const SO = process.env.SO?.split(','), quer = (n: string) => !SO || SO.includes(n);
@@ -29,8 +32,8 @@ async function gravar(p: Page, nome: string, dpr: number, acao: (marca: (n: stri
   if (!quer(nome)) { rmSync(dir, { recursive: true, force: true }); return; }
   const lista = q.map((x, i) => `file '${x.f}'\nduration ${Math.max(0.001, (q[i + 1]?.t ?? t1) - (i ? x.t : Math.min(x.t, t0))).toFixed(4)}`).join('\n') + `\nfile '${q.at(-1)!.f}'\n`;
   writeFileSync(join(dir, 'l.txt'), lista);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(dir, 'l.txt'), '-vf', `fps=30,scale=${v.width * dpr}:${v.height * dpr}:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-crf', '17', '-preset', 'fast', '-g', '15', '-movflags', '+faststart', join(OUT, `${nome}.mp4`)]);
-  mapa[nome] = { w: v.width, h: v.height, dpr, dur: Math.round((t1 - t0) * 100) / 100, marcas }; rmSync(dir, { recursive: true, force: true }); console.log(`  ✓ ${nome}: ${(t1 - t0).toFixed(1)} s, ${q.length} quadros`);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(dir, 'l.txt'), '-vf', `fps=30,scale=${v.width * dpr}:${v.height * dpr}:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-crf', '17', '-preset', 'fast', '-g', '15', '-movflags', '+faststart', join(OUT, `${SUB}${nome}.mp4`)]);
+  mapa[SUB + nome] = { w: v.width, h: v.height, dpr, dur: Math.round((t1 - t0) * 100) / 100, marcas }; rmSync(dir, { recursive: true, force: true }); console.log(`  ✓ ${nome}: ${(t1 - t0).toFixed(1)} s, ${q.length} quadros`);
 }
 // O tsx embrulha funções com __name, que não existe dentro da página.
 const limpa = async (p: Page) => { await p.evaluate('globalThis.__name = f => f'); await p.addStyleTag({ content: '*{caret-color:transparent!important} ::-webkit-scrollbar{display:none} nextjs-portal{display:none} .toque-demo{position:fixed;z-index:2147483647;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,100,28,.35);border:2.5px solid #FF641C;pointer-events:none;animation:toque .55s ease-out forwards}@keyframes toque{0%{transform:scale(.4);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(1.5);opacity:0}}' }); };
@@ -61,15 +64,15 @@ try {
   await c.getByRole('checkbox', { name: /li e aceito os termos de uso do cliente/ }).check(); await c.getByRole('button', { name: /^Criar conta/ }).click(); await c.waitForURL(u => !u.pathname.endsWith('/criar'));
 
   await c.goto(`/loja/${LOJA}`); await limpa(c); await espera(600);
-  const alvo = await c.getByRole('heading', { name: 'Hambúrgueres' }).first().evaluate(e => e.getBoundingClientRect().top + scrollY - 190), dlg = c.getByRole('dialog');
+  const alvo = await c.getByRole('heading', { name: L.secao }).first().evaluate(e => e.getBoundingClientRect().top + scrollY - 190), dlg = c.getByRole('dialog');
   await gravar(c, 'cliente-pede', 2, async marca => {
     await espera(500); await rolar(c, alvo, 1100); await espera(250);
-    marca('produto'); await tocar(c, c.getByRole('button', { name: /^X-Burger da Casa/ }).last(), 700);
-    marca('ponto'); await tocar(c, dlg.getByText('Ao ponto'), 350); marca('bacon'); await tocar(c, dlg.getByText('Bacon'), 500);
+    marca('produto'); await tocar(c, c.getByRole('button', { name: L.produto }).last(), 700);
+    marca('ponto'); await tocar(c, dlg.getByText(L.passos[0]), 350); marca('bacon'); await tocar(c, dlg.getByText(L.passos[1], { exact: true }), 500);
     marca('adicionar'); await tocar(c, dlg.getByRole('button', { name: /^Adicionar/ }), 900); await c.getByRole('link', { name: /Ver carrinho/ }).waitFor(); await espera(500);
   });
   await c.getByRole('link', { name: /Ver carrinho/ }).click(); await c.waitForURL(/carrinho|finalizar/); if (!/finalizar/.test(c.url())) await c.goto(`/loja/${LOJA}/finalizar`);
-  const bairro = c.getByLabel('Bairro'); await bairro.waitFor(); await bairro.selectOption((await bairro.locator('option', { hasText: 'Centro' }).getAttribute('value'))!);
+  const bairro = c.getByLabel('Bairro'); await bairro.waitFor(); await bairro.selectOption((await bairro.locator('option', { hasText: L.bairro }).getAttribute('value'))!);
   await c.getByLabel('Rua').fill('Rua Exemplo'); await c.getByLabel('Número').fill('100'); await limpa(c); await c.evaluate(() => scrollTo(0, 0));
 
   await a.goto('/dashboard/pedidos'); await limpa(a); await espera(800);
@@ -77,7 +80,7 @@ try {
   // Os dois lados ao mesmo tempo: o cliente envia no celular e o painel do computador recebe sozinho.
   let enviado!: () => void; const foi = new Promise<void>(r => { enviado = r; });
   await Promise.all([
-    gravar(c, 'cliente-envia', 2, async marca => { await espera(400); await tocar(c, c.getByText('Pix', { exact: true }), 400); const y = await enviar.evaluate(e => e.getBoundingClientRect().bottom + scrollY - innerHeight + 16); await rolar(c, y, 1100); await espera(200); marca('enviar'); await tocar(c, enviar, 0); await c.waitForURL('**/pedido/**?novo=1', { timeout: 20000 }); await c.getByRole('link', { name: 'Enviar pedido no WhatsApp' }).waitFor(); marca('recebido'); enviado(); await espera(2200); }),
+    gravar(c, 'cliente-envia', 2, async marca => { await espera(400); await tocar(c, c.getByText(L.pagar, { exact: true }), 400); const y = await enviar.evaluate(e => e.getBoundingClientRect().bottom + scrollY - innerHeight + 16); await rolar(c, y, 1100); await espera(200); marca('enviar'); await tocar(c, enviar, 0); await c.waitForURL('**/pedido/**?novo=1', { timeout: 20000 }); await c.getByRole('link', { name: 'Enviar pedido no WhatsApp' }).waitFor(); marca('recebido'); enviado(); await espera(2200); }),
     gravar(a, 'painel-recebe', 2, async marca => { await foi; await novo.waitFor({ timeout: 25000 }); marca('novo'); await espera(1500); const card = a.locator('[data-testid^="pedido-"]').first(); marca('confirmar'); await tocar(a, card.getByRole('button', { name: /Confirmar/ }).first(), 1500); await espera(900); }),
   ]);
 
@@ -92,7 +95,7 @@ try {
   });
 
   console.log('Robô do WhatsApp (servidor local no lugar da Meta)');
-  const phoneId = '770000000001', secret = 'abcdef0123456789abcdef0123456789'; fake.addNumber(phoneId, 'token-demo-abcdefghijklmnop', '+55 63 90000-0000', 'Burger Modelo');
+  const phoneId = '770000000001', secret = 'abcdef0123456789abcdef0123456789'; fake.addNumber(phoneId, 'token-demo-abcdefghijklmnop', '+55 63 90000-0000', L.nome);
   await a.goto('/dashboard/whatsapp'); const form = a.getByTestId('form-whatsapp');
   await form.getByLabel('Identificação do número (Phone number ID)').fill(phoneId); await form.getByLabel('Token de acesso permanente').fill('token-demo-abcdefghijklmnop'); await form.getByLabel('Chave secreta do app (App secret)').fill(secret);
   await form.getByRole('button', { name: 'Conectar WhatsApp' }).click(); await a.getByTestId('url-webhook').waitFor();

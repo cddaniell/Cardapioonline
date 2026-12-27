@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.52.0] — 2026-12-27 — Capa inteira, sem cortar o texto
+
+- **Cardápio:** a capa enviada pela loja aparece inteira no topo, sem cortar textos no celular. Atrás do nome continua a própria imagem, desfocada. Lojas sem capa seguem com a ilustração padrão no topo todo.
+
 ## [0.51.0] — 2026-12-27 — Capa nítida no topo inteiro e API da Meta atualizada
 
 - **Topo do cardápio**: a capa da loja aparece nítida no topo inteiro, sem a parte escurecida e desfocada embaixo. O nome fica por cima, com um destaque atrás na cor escolhida pela loja.

@@ -135,12 +135,16 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
 
       <header data-testid="topo-loja" style={{ background: colors.header, color: colors.onHeader }} className="relative overflow-hidden">
         <ClientThemeToggle className="absolute right-3 top-3 z-20" />
-        {/* A capa cobre o topo inteiro. Em tela larga, uma cópia desfocada preenche os lados. */}
+        {/* A imagem cobre o topo todo. A capa enviada pela loja aparece inteira, sem corte (pode ter texto), e a mesma
+            imagem desfocada preenche o resto. A capa padrão não tem texto: preenche o topo nítida. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={cover} alt="" className="absolute inset-0 hidden size-full scale-110 object-cover opacity-70 blur-2xl sm:block" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={cover} alt="" data-testid="capa-loja" className="absolute inset-y-0 left-1/2 h-full w-full max-w-3xl -translate-x-1/2 object-cover" />
-        <div className="relative mx-auto flex min-h-60 max-w-3xl items-end gap-3 px-4 pb-4 pt-28 sm:min-h-72">
+        <img src={cover} alt="" className={`absolute inset-0 size-full scale-150 object-cover blur-3xl ${store.coverUrl ? '' : 'hidden sm:block'}`} />
+        {store.coverUrl
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={cover} alt="" data-testid="capa-loja" className="relative mx-auto aspect-[8/3] w-full max-w-3xl object-cover [mask-image:linear-gradient(to_bottom,#000_88%,transparent)]" />
+          // eslint-disable-next-line @next/next/no-img-element
+          : <img src={cover} alt="" data-testid="capa-loja" className="absolute inset-y-0 left-1/2 h-full w-full max-w-3xl -translate-x-1/2 object-cover" />}
+        <div className={`relative mx-auto flex max-w-3xl items-end gap-3 px-4 pb-4 ${store.coverUrl ? '-mt-5' : 'min-h-60 pt-28 sm:min-h-72'}`}>
           <div data-testid="logo-loja" className="size-24 shrink-0 overflow-hidden rounded-3xl bg-white shadow-xl ring-4 ring-white dark:bg-graphite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {store.logoUrl ? <img src={store.logoUrl} alt={`Logo ${store.name}`} className="size-full object-cover" />

@@ -1,7 +1,9 @@
 /**
  * Loja FICTÍCIA para as capturas do estúdio. Só roda em banco local cujo nome contém "video".
  * Nenhum dado é real: nomes, telefones, endereços e valores são inventados.
+ * DEMO_LOJA=loupizza usa a marca e o cardápio públicos da Lou Pizza (a pedido do dono do NextMenu); clientes, pedidos e valores continuam inventados.
  */
+import { readFileSync } from 'node:fs';
 import postgres from 'postgres';
 import sharp from 'sharp';
 import { join } from 'node:path';
@@ -12,7 +14,9 @@ const url = process.env.DATABASE_URL ?? '';
 if (!/^postgres:\/\/[^@]*@(localhost|127\.0\.0\.1):\d+\/\w*video\w*$/.test(url)) { console.error('Use um banco local com "video" no nome.'); process.exit(1); }
 const sql = postgres(url, { max: 1, onnotice: () => {} });
 const IMG = join(import.meta.dirname, '../../public/img/ilustracoes');
-export const DEMO = { email: 'demo@exemplo.test', senha: 'demo-senha-123', slug: 'burger-modelo', nome: 'Burger Modelo' };
+const LOU = process.env.DEMO_LOJA === 'loupizza', LOJA_IMG = (n: string) => readFileSync(join(import.meta.dirname, 'lojas/loupizza', n));
+export const DEMO = { email: 'demo@exemplo.test', senha: 'demo-senha-123', ...(LOU ? { slug: 'loupizza', nome: 'Lou Pizza' } : { slug: 'burger-modelo', nome: 'Burger Modelo' }) };
+const BAIRRO = LOU ? 'Taquaralto' : 'Centro', TAXA = LOU ? 500 : 600;
 
 // Sorteio com semente fixa: as capturas saem iguais toda vez.
 let s = 7; const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
@@ -32,7 +36,7 @@ await sql.begin(async tx => {
     VALUES ('Dono Demonstração', ${DEMO.email}, '63900000000', '63900000000', ${await hashPassword(DEMO.senha)}, now(), now(), '1') RETURNING id`;
   const [t] = await tx`INSERT INTO tenants (name, created_by) VALUES (${DEMO.nome}, ${u.id}) RETURNING id`;
   const [st] = await tx`INSERT INTO stores (tenant_id, slug, name, segment, description, whatsapp, street, number, district, city, state, is_published, timezone, tables_enabled)
-    VALUES (${t.id}, ${DEMO.slug}, ${DEMO.nome}, 'Hamburgueria', 'Hambúrguer na brasa, batata crocante e entrega rápida.', '63900000000', 'Rua Exemplo', '100', 'Centro', 'Palmas', 'TO', true, 'America/Araguaina', true) RETURNING id`;
+    VALUES (${t.id}, ${DEMO.slug}, ${DEMO.nome}, ${LOU ? 'Pizzaria' : 'Hamburgueria'}, ${LOU ? 'Pizzas tradicionais e especiais, esfihas abertas, sucos naturais e cremes.' : 'Hambúrguer na brasa, batata crocante e entrega rápida.'}, '63900000000', 'Rua Exemplo', '100', ${BAIRRO}, 'Palmas', 'TO', true, 'America/Araguaina', true) RETURNING id`;
   const T = t.id as string, S = st.id as string, U = u.id as string;
   await tx`INSERT INTO tenant_memberships (tenant_id, user_id, role_id) SELECT ${T}, ${U}, id FROM roles WHERE tenant_id IS NULL AND key = 'proprietario'`;
   await tx`INSERT INTO subscriptions (tenant_id, plan_id, status) SELECT ${T}, id, 'cortesia' FROM plans WHERE code = 'completo'`;
@@ -49,12 +53,13 @@ await sql.begin(async tx => {
     burger: await guardar(await foto('hamburguer.webp', '#ff8a3d', '#8a2f06')), escuro: await guardar(await foto('hamburguer.webp', '#5a4636', '#17110d')),
     ambar: await guardar(await foto('hamburguer.webp', '#ffc067', '#b3500d')), bebida: await guardar(await foto('bebida.webp', '#ffd58a', '#c4681a')),
     doce: await guardar(await foto('sobremesa.webp', '#f7c9a0', '#8d4a2a')),
+    pizza: await guardar(await foto('pizza.webp', '#ff8a3d', '#8a2f06')), pizza2: await guardar(await foto('pizza.webp', '#5a4636', '#17110d')), pizza3: await guardar(await foto('pizza.webp', '#ffc067', '#b3500d')),
   };
-  const logo = await guardar(await foto('hamburguer.webp', '#2b2b2b', '#101010'), [512, 512], [192, 192]);
+  const logo = await guardar(LOU ? LOJA_IMG('logo.webp') : await foto('hamburguer.webp', '#2b2b2b', '#101010'), [512, 512], [192, 192]);
+  if (LOU) await tx`UPDATE stores SET cover_image_id = ${await guardar(LOJA_IMG('capa.webp'), [1600, 600], [800, 300])}, pay_pix = false WHERE id = ${S}`;
   await tx`UPDATE stores SET logo_image_id = ${logo} WHERE id = ${S}`;
 
   const cat = async (nome: string, pos: number) => (await tx`INSERT INTO menu_categories (tenant_id, store_id, name, position) VALUES (${T}, ${S}, ${nome}, ${pos}) RETURNING id`)[0].id as string;
-  const [cb, cp, cd] = [await cat('Hambúrgueres', 1), await cat('Bebidas', 2), await cat('Sobremesas', 3)];
   const produtos: { id: string; name: string; cents: number }[] = [];
   const prod = async (c: string, name: string, d: string, cents: number, img: string, pos: number, estoque: [number, number], destaque = false) => {
     const [r] = await tx`INSERT INTO products (tenant_id, store_id, category_id, name, description, price_cents, image_id, position, is_featured, stock_tracked, stock_qty, stock_min)
@@ -62,30 +67,53 @@ await sql.begin(async tx => {
     await tx`INSERT INTO stock_movements (tenant_id, store_id, product_id, kind, quantity, balance_after, note, created_by) VALUES (${T}, ${S}, ${r.id}, 'entrada', ${estoque[0]}, ${estoque[0]}, 'Compra da semana', ${U})`;
     produtos.push({ id: r.id, name, cents }); return r.id as string;
   };
-  const xb = await prod(cb, 'X-Burger da Casa', 'Pão brioche, carne na brasa, queijo, alface e tomate.', 2890, f.burger, 1, [42, 10], true);
-  const xc = await prod(cb, 'Duplo Cheddar', 'Duas carnes, cheddar cremoso e cebola crocante.', 3690, f.ambar, 2, [28, 10], true);
-  const xs = await prod(cb, 'Smash da Brasa', 'Carne prensada na chapa, queijo e molho da casa.', 2490, f.escuro, 3, [8, 10]);
-  await prod(cp, 'Refrigerante 350 ml', 'Lata bem gelada.', 700, f.bebida, 1, [60, 24]);
-  await prod(cp, 'Suco de laranja', 'Natural, feito na hora.', 990, f.bebida, 2, [18, 6]);
-  await prod(cd, 'Bolo de chocolate', 'Fatia com calda.', 1490, f.doce, 1, [5, 6]);
   const grupo = async (n: string, min: number, max: number) => (await tx`INSERT INTO option_groups (tenant_id, store_id, name, min_choices, max_choices) VALUES (${T}, ${S}, ${n}, ${min}, ${max}) RETURNING id`)[0].id as string;
-  const [ponto, extra] = [await grupo('Ponto da carne', 1, 1), await grupo('Turbine seu lanche', 0, 3)];
-  for (const [g, n, c, p] of [[ponto, 'Ao ponto', 0, 1], [ponto, 'Bem passado', 0, 2], [extra, 'Bacon', 500, 1], [extra, 'Cheddar extra', 400, 2], [extra, 'Ovo', 300, 3]] as const)
-    await tx`INSERT INTO option_items (tenant_id, store_id, group_id, name, price_cents, position) VALUES (${T}, ${S}, ${g}, ${n}, ${c}, ${p})`;
-  for (const p of [xb, xc, xs]) await tx`INSERT INTO product_option_groups (tenant_id, store_id, product_id, group_id, position) VALUES (${T}, ${S}, ${p}, ${ponto}, 1), (${T}, ${S}, ${p}, ${extra}, 2)`;
-  const [area] = await tx`INSERT INTO delivery_areas (tenant_id, store_id, name, fee_cents, min_order_cents, eta_minutes) VALUES (${T}, ${S}, 'Centro', 600, 0, 40) RETURNING id`;
-  await tx`INSERT INTO delivery_areas (tenant_id, store_id, name, fee_cents, min_order_cents, eta_minutes) VALUES (${T}, ${S}, 'Plano Diretor Sul', 800, 0, 50)`;
+  if (LOU) {
+    const [ct, ce, cs, cb] = [await cat('Pizzas tradicionais', 1), await cat('Pizzas especiais', 2), await cat('Esfihas abertas', 3), await cat('Bebidas', 4)];
+    await tx`UPDATE menu_categories SET kind = 'pizza', pizza_max_flavors = 2 WHERE id IN (${ct}, ${ce})`;
+    const pizzas = [
+      await prod(ct, 'Calabresa', 'Molho de tomate, mussarela, calabresa, cebola, orégano e azeitona.', 3500, f.pizza, 1, [42, 10], true),
+      await prod(ct, 'Frango catupiry', 'Molho de tomate, frango, catupiry, mussarela, orégano e azeitona.', 3500, f.pizza3, 2, [28, 10], true),
+      await prod(ct, 'Portuguesa', 'Molho de tomate, mussarela, presunto, ovo, cebola, ervilha, orégano e azeitona.', 3500, f.pizza2, 3, [8, 10]),
+      await prod(ct, 'Marguerita', 'Molho de tomate, mussarela, tomate, parmesão, manjericão, orégano e azeitona.', 3500, f.pizza, 4, [19, 10]),
+      await prod(ct, 'Quatro queijos', 'Molho de tomate, mussarela, catupiry, parmesão, cheddar, orégano e azeitona.', 3500, f.pizza3, 5, [24, 10])];
+    const especial = await prod(ce, 'Carne de sol', 'Molho de tomate, mussarela, carne de sol, tomate, cebola, bacon, orégano e azeitona.', 4000, f.pizza2, 1, [16, 8]);
+    await prod(cs, 'Esfiha de calabresa', '', 450, f.pizza, 1, [60, 20]);
+    await prod(cb, 'Coca-Cola lata', '', 650, f.bebida, 1, [60, 24]);
+    await prod(cb, 'Suco de laranja', 'Natural.', 1300, f.bebida, 2, [18, 6]);
+    const borda = await grupo('Borda', 0, 1);
+    for (const [n, c, p] of [['Borda catupiry', 0, 1], ['Borda cheddar', 300, 2], ['Borda chocolate', 700, 3]] as const) await tx`INSERT INTO option_items (tenant_id, store_id, group_id, name, price_cents, position) VALUES (${T}, ${S}, ${borda}, ${n}, ${c}, ${p})`;
+    for (const p of [...pizzas, especial]) {
+      const mais = p === especial ? 500 : 0;
+      for (const [n, c, i] of [['P (4 fatias)', 3500, 1], ['M (6 fatias)', 4500, 2], ['G (8 fatias)', 5000, 3]] as const) await tx`INSERT INTO product_sizes (tenant_id, store_id, product_id, name, price_cents, position) VALUES (${T}, ${S}, ${p}, ${n}, ${c + mais}, ${i})`;
+      await tx`INSERT INTO product_option_groups (tenant_id, store_id, product_id, group_id, position) VALUES (${T}, ${S}, ${p}, ${borda}, 1)`;
+    }
+  } else {
+    const [cb, cp, cd] = [await cat('Hambúrgueres', 1), await cat('Bebidas', 2), await cat('Sobremesas', 3)];
+    const xb = await prod(cb, 'X-Burger da Casa', 'Pão brioche, carne na brasa, queijo, alface e tomate.', 2890, f.burger, 1, [42, 10], true);
+    const xc = await prod(cb, 'Duplo Cheddar', 'Duas carnes, cheddar cremoso e cebola crocante.', 3690, f.ambar, 2, [28, 10], true);
+    const xs = await prod(cb, 'Smash da Brasa', 'Carne prensada na chapa, queijo e molho da casa.', 2490, f.escuro, 3, [8, 10]);
+    await prod(cp, 'Refrigerante 350 ml', 'Lata bem gelada.', 700, f.bebida, 1, [60, 24]);
+    await prod(cp, 'Suco de laranja', 'Natural, feito na hora.', 990, f.bebida, 2, [18, 6]);
+    await prod(cd, 'Bolo de chocolate', 'Fatia com calda.', 1490, f.doce, 1, [5, 6]);
+    const [ponto, extra] = [await grupo('Ponto da carne', 1, 1), await grupo('Turbine seu lanche', 0, 3)];
+    for (const [g, n, c, p] of [[ponto, 'Ao ponto', 0, 1], [ponto, 'Bem passado', 0, 2], [extra, 'Bacon', 500, 1], [extra, 'Cheddar extra', 400, 2], [extra, 'Ovo', 300, 3]] as const)
+      await tx`INSERT INTO option_items (tenant_id, store_id, group_id, name, price_cents, position) VALUES (${T}, ${S}, ${g}, ${n}, ${c}, ${p})`;
+    for (const p of [xb, xc, xs]) await tx`INSERT INTO product_option_groups (tenant_id, store_id, product_id, group_id, position) VALUES (${T}, ${S}, ${p}, ${ponto}, 1), (${T}, ${S}, ${p}, ${extra}, 2)`;
+  }
+  const [area] = await tx`INSERT INTO delivery_areas (tenant_id, store_id, name, fee_cents, min_order_cents, eta_minutes) VALUES (${T}, ${S}, ${BAIRRO}, ${TAXA}, 0, ${LOU ? 45 : 40}) RETURNING id`;
+  if (!LOU) await tx`INSERT INTO delivery_areas (tenant_id, store_id, name, fee_cents, min_order_cents, eta_minutes) VALUES (${T}, ${S}, 'Plano Diretor Sul', 800, 0, 50)`;
   for (let i = 1; i <= 6; i++) await tx`INSERT INTO store_tables (tenant_id, store_id, name, position) VALUES (${T}, ${S}, ${`Mesa ${i}`}, ${i})`;
 
   let numero = 0;
   const nomes = ['Ana (demo)', 'Bruno (demo)', 'Carla (demo)', 'Diego (demo)', 'Elisa (demo)', 'Fábio (demo)', 'Gabi (demo)', 'Hugo (demo)'];
   const pedido = async (quando: Date, status: string, canal: 'online' | 'balcao', entrega: boolean, idx: number) => {
-    const itens = [pick(produtos.slice(0, 3)), pick(produtos.slice(3))].map((p, i) => ({ ...p, q: i ? 1 : 1 + Math.floor(rnd() * 2) }));
-    const sub = itens.reduce((a, i) => a + i.cents * i.q, 0), taxa = entrega ? 600 : 0;
+    const itens = [pick(produtos.slice(0, LOU ? 5 : 3)), pick(produtos.slice(LOU ? 7 : 3))].map((p, i) => ({ ...p, q: i ? 1 : 1 + Math.floor(rnd() * 2) }));
+    const sub = itens.reduce((a, i) => a + i.cents * i.q, 0), taxa = entrega ? TAXA : 0;
     const [o] = await tx`INSERT INTO orders (tenant_id, store_id, number, channel, status, fulfillment, customer_name, customer_phone, delivery_area_id, area_name, street, street_number, payment_method, subtotal_cents, delivery_fee_cents, total_cents, eta_minutes, idempotency_key, request_hash, created_at, updated_at)
-      VALUES (${T}, ${S}, ${++numero}, ${canal}, ${status}, ${entrega ? 'entrega' : 'retirada'}, ${nomes[idx % nomes.length]}, ${'639000000' + String(10 + (idx % 8))}, ${entrega ? area.id : null}, ${entrega ? 'Centro' : null}, ${entrega ? 'Rua Exemplo' : null}, ${entrega ? String(100 + idx) : null},
-        ${pick(['pix', 'cartao', 'dinheiro'] as const)}, ${sub}, ${taxa}, ${sub + taxa}, 40, ${randomUUID()}, 'demo', ${quando}, ${quando}) RETURNING id`;
-    for (const [i, it] of itens.entries()) await tx`INSERT INTO order_items (tenant_id, store_id, order_id, product_id, name, unit_price_cents, quantity, line_total_cents, position) VALUES (${T}, ${S}, ${o.id}, ${it.id}, ${it.name}, ${it.cents}, ${it.q}, ${it.cents * it.q}, ${i + 1})`;
+      VALUES (${T}, ${S}, ${++numero}, ${canal}, ${status}, ${entrega ? 'entrega' : 'retirada'}, ${nomes[idx % nomes.length]}, ${'639000000' + String(10 + (idx % 8))}, ${entrega ? area.id : null}, ${entrega ? BAIRRO : null}, ${entrega ? 'Rua Exemplo' : null}, ${entrega ? String(100 + idx) : null},
+        ${pick(LOU ? ['cartao', 'dinheiro'] as const : ['pix', 'cartao', 'dinheiro'] as const)}, ${sub}, ${taxa}, ${sub + taxa}, 40, ${randomUUID()}, 'demo', ${quando}, ${quando}) RETURNING id`;
+    for (const [i, it] of itens.entries()) await tx`INSERT INTO order_items (tenant_id, store_id, order_id, product_id, name, size_name, unit_price_cents, quantity, line_total_cents, position) VALUES (${T}, ${S}, ${o.id}, ${it.id}, ${it.name}, ${LOU && !i ? 'P (4 fatias)' : null}, ${it.cents}, ${it.q}, ${it.cents * it.q}, ${i + 1})`;
     const caminho = ['novo', 'confirmado', 'em_preparo', 'pronto', ...(entrega ? ['saiu_entrega'] : []), 'concluido'];
     const ate = caminho.indexOf(status);
     for (let i = 0; i <= ate; i++) await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, actor_user_id, created_at) VALUES (${T}, ${S}, ${o.id}, ${i ? caminho[i - 1] : null}, ${caminho[i]}, ${U}, ${new Date(quando.getTime() + i * 6 * 60_000)})`;
