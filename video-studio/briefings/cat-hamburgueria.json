@@ -1,0 +1,181 @@
+{
+  "id": "cat-hamburgueria",
+  "modelo": "categoria",
+  "objetivo": "Mostrar o NextMenu para donos de hamburgueria",
+  "publico": "donos de hamburgueria",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "comercial",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 118,
+    "volume": 0.3
+  },
+  "capa": {
+    "titulo": "Pra sua *hamburgueria*",
+    "src": "telas/hamburgueria-topo.png"
+  },
+  "publicacao": {
+    "legenda": "Ponto da carne, bacon, cheddar: o cliente escolhe tudo e o pedido chega certo na cozinha.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.\n\nGravação do sistema com loja e dados de demonstração.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#hamburgueria",
+      "#burger"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Sua hamburgueria ainda anota pedido no papel? Olha isso aqui!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Sua hamburgueria ainda anota *no papel?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Olha isso *aqui!*",
+          "modo": "resposta",
+          "palavra": "Olha"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O cliente abre o cardápio e escolhe o burger.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Cardápio",
+      "clipes": [
+        {
+          "src": "gravacoes/hamburgueria/cliente-pede.mp4",
+          "de": 0,
+          "mira": 0.2,
+          "vel": 0.62,
+          "titulo": "*Abre* o cardápio"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Escolhe o ponto da carne, coloca bacon e adiciona no carrinho.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Do seu jeito",
+      "clipes": [
+        {
+          "src": "gravacoes/hamburgueria/cliente-pede.mp4",
+          "de": 2.36,
+          "mira": 0.6,
+          "vel": 0.75,
+          "titulo": "*Monta* o burger"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Escolhe como vai pagar e envia. Pronto, pedido recebido!",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Pedido",
+      "clipes": [
+        {
+          "src": "gravacoes/hamburgueria/cliente-envia.mp4",
+          "de": 0.3,
+          "vel": 0.85,
+          "mira": 0.45,
+          "titulo": "*Envia* o pedido"
+        },
+        {
+          "src": "gravacoes/hamburgueria/cliente-envia.mp4",
+          "de": 2.9,
+          "vel": 0.8,
+          "mira": 0.35,
+          "titulo": "Pedido *recebido!*",
+          "palavra": "Pronto"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Agora do lado da loja. O painel avisa que chegou pedido novo, e você confirma com um toque.",
+      "energia": 4,
+      "atraso": 0.12,
+      "letreiro": "Na loja",
+      "clipes": [
+        {
+          "src": "gravacoes/hamburgueria/painel-recebe.mp4",
+          "de": 14.06,
+          "vel": 0.32,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.9,
+          "titulo": "O painel *avisa*"
+        },
+        {
+          "src": "gravacoes/hamburgueria/painel-recebe.mp4",
+          "de": 15.81,
+          "vel": 0.8,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 60,
+            "w": 700,
+            "h": 640
+          },
+          "focoEm": 0.1,
+          "titulo": "E você *confirma*",
+          "palavra": "você"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "A cozinha vê o que preparar, sem papel e sem gritaria.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Cozinha",
+      "clipes": [
+        {
+          "src": "gravacoes/hamburgueria/cozinha.mp4",
+          "de": 0.4,
+          "mira": 0.42,
+          "vel": 0.7,
+          "titulo": "Na *cozinha*"
+        }
+      ]
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Sua hamburgueria no próximo nível!",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Sua hamburgueria no *próximo nível*",
+          "modo": "resposta"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "Teste o NextMenu grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

@@ -9,6 +9,25 @@ JANELA = {'aparelho': 'janela', 'foco': {'x': 270, 'y': 0, 'w': 660, 'h': 420}, 
 CLIPES = {'cliente-escolhe': {'src': 'gravacoes/cliente-pede.mp4', 'de': 1.2, 'mira': 0.46}, 'cliente-envia': {'src': 'gravacoes/cliente-envia.mp4', 'de': 0.2, 'mira': 0.4}, 'painel-pedido-novo': {'src': 'gravacoes/painel-recebe.mp4', 'de': 13.9, **JANELA},
           'cozinha': {'src': 'gravacoes/cozinha.mp4', 'de': 0.2, 'mira': 0.42}, 'entregas': {'src': 'gravacoes/entregas.mp4', 'de': 0.2, 'mira': 0.4}, 'estoque': {'src': 'gravacoes/estoque.mp4', 'de': 0.2, 'mira': 0.3},
           'financeiro': {'src': 'gravacoes/financeiro.mp4', 'de': 0.2, 'mira': 0.3}, 'relatorios': {'src': 'gravacoes/relatorios.mp4', 'de': 0.3, 'mira': 0.35}, 'clientes': {'src': 'gravacoes/clientes.mp4', 'de': 0.2, 'mira': 0.3}, 'whatsapp': {'src': 'gravacoes/robo-responde.mp4', 'de': 0.3, 'mira': 0.6}}
+# Regra do proprietário (27/12/2026): cada vídeo fala com um ramo, e o próximo usa outro. Pasta das gravações, quem assiste e a loja que aparece na tela.
+CATEGORIAS = {'pizzaria': ('loupizza', 'donos de pizzaria', 'Lou Pizza: pizza com tamanho, dois sabores e borda; paga com cartão', r'pizz'),
+              'hamburgueria': ('hamburgueria', 'donos de hamburgueria', 'Burger Modelo: ponto da carne e bacon', r'hamb[uú]rg|burg'),
+              'acaiteria': ('acaiteria', 'donos de açaíteria', 'Açaí Modelo: copo de 500 ml com leite em pó e granola', r'a[cç]a[ií]'),
+              'marmitaria': ('marmitaria', 'donos de marmitaria', 'Marmita Modelo: marmita média com frango grelhado', r'marmit'),
+              'cafeteria': ('cafeteria', 'donos de cafeteria e doceria', 'Café Modelo: bolo de chocolate com calda', r'cafeteria|caf[eé]\b|doceria|confeitaria')}
+
+
+def escolher_categoria(tarefa, usadas=()):
+    """A categoria citada no pedido vale. Sem citar, a que está há mais tempo sem vídeo. `usadas`: da mais recente para a mais antiga."""
+    citadas = [c for c, x in CATEGORIAS.items() if re.search(x[3], tarefa or '', re.I)]
+    if len(citadas) == 1: return citadas[0]
+    usadas = list(usadas); return max(citadas or CATEGORIAS, key=lambda c: usadas.index(c) if c in usadas else len(usadas))
+
+
+def direcao_categoria(c):
+    _, publico, loja, _ = CATEGORIAS[c]
+    return f'CATEGORIA DESTE VÍDEO: {c}. Fale só com {publico}: cite o ramo na primeira frase e use exemplos dele. As telas mostram a loja {loja}. Não cite comida de outro ramo.'
+
 
 FORMATO_ARTE = '''Responda SÓ com um JSON válido, sem comentários, neste formato:
 {"titulo":"nome interno curto","legenda":"legenda do Instagram, até 900 caracteres","hashtags":["#nextmenu"],"slides":[
@@ -95,8 +114,10 @@ def arte(d, formato='feed', fundo=None, processo=None):
     finally: shutil.rmtree(tmp, ignore_errors=True)
 
 
-def roteiro_video(d, nome):
-    """Converte o roteiro simples do agente no briefing completo do estúdio."""
+def roteiro_video(d, nome, categoria=None):
+    """Converte o roteiro simples do agente no briefing completo do estúdio, com as gravações da categoria."""
+    loja = CATEGORIAS[categoria][0] if categoria else ''
+    def clipe(k): x = dict(CLIPES[k]); x['src'] = x['src'].replace('gravacoes/', f'gravacoes/{loja}/') if loja else x['src']; return x
     cenas, saida, palavras = d.get('cenas'), [], 0
     if not isinstance(cenas, list) or not 3 <= len(cenas) <= 9 or not all(isinstance(c, dict) for c in cenas): raise Aviso('São de 3 a 9 cenas.')
     for i, c in enumerate(cenas):
@@ -104,7 +125,7 @@ def roteiro_video(d, nome):
         if t == 'grito': saida.append({'tipo': 'gritos', 'fala': fala, 'legenda': 'nao', 'energia': 3, 'atraso': 0.1 if not i else 0.3, 'batidas': [{'texto': _t(c, 'texto', 40), 'modo': 'resposta' if c.get('modo') == 'resposta' else 'pergunta'}]})
         elif t == 'tela':
             if c.get('clipe') not in CLIPES: raise Aviso(f'Clipe desconhecido: {c.get("clipe")}')
-            saida.append({'tipo': 'gravacao', 'fala': fala, 'energia': 4, 'atraso': 0.15, 'letreiro': 'NextMenu', 'clipes': [{**CLIPES[c['clipe']], 'titulo': _t(c, 'titulo', 28)}]})
+            saida.append({'tipo': 'gravacao', 'fala': fala, 'energia': 4, 'atraso': 0.15, 'letreiro': 'NextMenu', 'clipes': [{**clipe(c['clipe']), 'titulo': _t(c, 'titulo', 28)}]})
         elif t == 'marca': saida.append({'tipo': 'marca', 'fala': fala, 'cta': _t(c, 'cta', 30), 'contato': '@nextmenu_web', 'energia': 6, 'legenda': 'nao', 'atraso': 0.12})
         else: raise Aviso(f'Tipo de cena desconhecido: {t}')
     if saida[-1]['tipo'] != 'marca' or sum(c['tipo'] == 'marca' for c in saida) != 1: raise Aviso('A última cena, e só ela, precisa ser a marca.')
@@ -112,13 +133,13 @@ def roteiro_video(d, nome):
     titulo, legenda = _t(d, 'titulo', 120), str(d.get('legenda') or '').strip()
     if re.search('349', json.dumps(d)): raise Aviso('Preço diferente do site no roteiro.')
     return {'id': nome, 'modelo': 'campanha', 'objetivo': titulo, 'formato': 'reels', 'voz': 'nextmenu', 'estilo': 'publicitario', 'trilha': {'clima': 'animado', 'bpm': 124, 'volume': 0.3},
-            'capa': {'titulo': _t(d, 'capa', 45), 'src': 'telas/cardapio-produtos.png'}, 'publicacao': {'legenda': legenda, 'hashtags': pecas.limpar_tags(d.get('hashtags'))}, 'cenas': saida}
+            'capa': {'titulo': _t(d, 'capa', 45), 'src': f'telas/{loja}-topo.png' if loja else 'telas/cardapio-produtos.png'}, 'publicacao': {'legenda': legenda, 'hashtags': pecas.limpar_tags(d.get('hashtags'))}, 'cenas': saida}
 
 
-def video(d, nome, processo=None):
+def video(d, nome, processo=None, categoria=None):
     """Narração oficial, gravações reais, trilha, legendas e conferência pelo video-studio. Sem trocar de voz se faltar cota."""
     if not (VIDEO / 'node_modules').exists(): raise Aviso('O estúdio de vídeo não está instalado (video-studio/instalar.sh).')
-    b = roteiro_video(d, nome); arq = VIDEO / 'briefings' / f'{nome}.json'
+    b = roteiro_video(d, nome, categoria); arq = VIDEO / 'briefings' / f'{nome}.json'
     arq.write_text(json.dumps(b, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     saida = rodar(['node', '--import', 'tsx', 'scripts/produzir.ts', f'briefings/{nome}.json'], cwd=VIDEO, tempo=3600, processo=processo)
     p = pecas.importar_video(nome); falhas = re.findall(r'FALHA\s+(.+)', saida)

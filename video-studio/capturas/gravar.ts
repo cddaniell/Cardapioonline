@@ -1,19 +1,20 @@
 /**
  * Grava o sistema REAL em movimento (rodando local, com a loja fictícia de demo.ts). Nada toca em produção.
  * Saída: public/gravacoes/*.mp4 (30 fps, H.264) + gravacoes.json (tamanho e marcas de tempo de cada ação).
- * Uso: bash capturas/capturar.sh gravar   (com DEMO_LOJA=loupizza grava a pizzaria em public/gravacoes/loupizza)
+ * Uso: bash capturas/capturar.sh gravar   (DEMO_LOJA=loupizza, hamburgueria, acaiteria… grava em public/gravacoes/<loja>)
  */
 import { chromium, type CDPSession, type Locator, type Page } from 'playwright';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { LOJAS } from './lojas/lojas';
 import { FakeWhatsapp, incoming } from '../../tests/support/fake-whatsapp';
 
 const BASE = process.env.BASE ?? 'http://localhost:3100';
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(BASE)) throw new Error('As gravações só rodam no sistema local, nunca em produção.');
-const LOU = process.env.DEMO_LOJA === 'loupizza', OUT = join(import.meta.dirname, '../public/gravacoes'), SUB = LOU ? 'loupizza/' : '';
-const L = LOU ? { slug: 'loupizza', nome: 'Lou Pizza', secao: 'Pizzas tradicionais', produto: /^Calabresa/, passos: ['M (6 fatias)', 'Borda catupiry'], bairro: 'Taquaralto', pagar: 'Cartão (maquininha)' }
+const LOU = process.env.DEMO_LOJA === 'loupizza', OUT = join(import.meta.dirname, '../public/gravacoes'), DE = process.env.DEMO_LOJA, SUB = DE ? `${DE}/` : '', X = LOJAS[DE ?? ''];
+const L = X ? { slug: X.slug, nome: X.nome, ...X.gravar, bairro: 'Centro', pagar: 'Pix' } : LOU ? { slug: 'loupizza', nome: 'Lou Pizza', secao: 'Pizzas tradicionais', produto: /^Calabresa/, passos: ['M (6 fatias)', 'Borda catupiry'], bairro: 'Taquaralto', pagar: 'Cartão (maquininha)' }
   : { slug: 'burger-modelo', nome: 'Burger Modelo', secao: 'Hambúrgueres', produto: /^X-Burger da Casa/, passos: ['Ao ponto', 'Bacon'], bairro: 'Centro', pagar: 'Pix' };
 const LOJA = L.slug; mkdirSync(join(OUT, SUB), { recursive: true });
 const mapa: Record<string, { w: number; h: number; dpr: number; dur: number; marcas: Record<string, number> }> = existsSync(join(OUT, 'gravacoes.json')) ? JSON.parse(readFileSync(join(OUT, 'gravacoes.json'), 'utf8')) : {};
@@ -68,7 +69,7 @@ try {
   await gravar(c, 'cliente-pede', 2, async marca => {
     await espera(500); await rolar(c, alvo, 1100); await espera(250);
     marca('produto'); await tocar(c, c.getByRole('button', { name: L.produto }).last(), 700);
-    marca('ponto'); await tocar(c, dlg.getByText(L.passos[0]), 350); marca('bacon'); await tocar(c, dlg.getByText(L.passos[1], { exact: true }), 500);
+    for (const [i, passo] of L.passos.entries()) { marca(['ponto', 'bacon', 'extra'][i]); await tocar(c, dlg.getByText(passo, { exact: true }), i ? 500 : 350); }
     marca('adicionar'); await tocar(c, dlg.getByRole('button', { name: /^Adicionar/ }), 900); await c.getByRole('link', { name: /Ver carrinho/ }).waitFor(); await espera(500);
   });
   await c.getByRole('link', { name: /Ver carrinho/ }).click(); await c.waitForURL(/carrinho|finalizar/); if (!/finalizar/.test(c.url())) await c.goto(`/loja/${LOJA}/finalizar`);

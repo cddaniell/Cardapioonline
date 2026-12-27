@@ -295,6 +295,26 @@
  "loupizza-topo": {
   "w": 390,
   "h": 844,
-  "dpr": 3
+  "dpr": 2
+ },
+ "hamburgueria-topo": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2
+ },
+ "acaiteria-topo": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2
+ },
+ "marmitaria-topo": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2
+ },
+ "cafeteria-topo": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2
  }
 }
