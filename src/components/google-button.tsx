@@ -14,9 +14,9 @@ export function GoogleButton({ href, children }: { href: string; children: React
   );
 }
 
-export function OrDivider({ children }: { children: React.ReactNode }) {
+export function OrDivider({ children, compacto }: { children: React.ReactNode; compacto?: boolean }) {
   return (
-    <div className="my-5 flex items-center gap-3 text-xs text-stone-600 dark:text-stone-400">
+    <div className={`${compacto ? '!my-0 py-1' : 'my-5'} flex items-center justify-center gap-3 text-center text-sm text-stone-600 dark:text-stone-400`}>
       <span className="h-px flex-1 bg-stone-200 dark:bg-stone-700" />{children}<span className="h-px flex-1 bg-stone-200 dark:bg-stone-700" />
     </div>
   );

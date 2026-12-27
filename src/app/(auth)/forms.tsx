@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { FormDraft } from '@/components/form-draft';
 import { Field, FormMessage, SubmitButton } from '@/components/ui/form';
 import { googleOwnerSignupAction, loginAction, requestResetAction, resetPasswordAction, signupAction } from './actions';
 
-export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
+export function LoginForm({ next, notice, alternativa }: { next?: string; notice?: string; alternativa?: React.ReactNode }) {
   const [state, action] = useActionState(loginAction, undefined);
   return (
     <form action={action} className="space-y-4" noValidate>
@@ -18,10 +19,12 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
         <span>Manter conectado <span className="opacity-70">(abre direto na conta, mesmo dias depois)</span></span>
       </label>
       <SubmitButton className="w-full" pendingText="Entrando…">Entrar</SubmitButton>
+      {alternativa}
       <div className="flex justify-between text-sm">
         <Link href="/recuperar-senha" className="inline-block py-2.5 text-brand-700 underline dark:text-brand-100">Esqueci a senha</Link>
         <Link href="/cadastro" className="inline-block py-2.5 text-brand-700 underline dark:text-brand-100">Criar conta</Link>
       </div>
+      <FormDraft id="entrar-loja" again={state} />
     </form>
   );
 }
@@ -47,6 +50,7 @@ export function SignupForm({ plan }: { plan?: string }) {
       {state?.fields?.acceptTerms && <p className="text-sm text-red-600">{state.fields.acceptTerms}</p>}
       <SubmitButton className="w-full" pendingText="Criando conta…">Criar conta</SubmitButton>
       <p className="text-center text-sm">Já tem conta? <Link href="/login" className="text-brand-700 underline dark:text-brand-100">Entrar</Link></p>
+      <FormDraft id="cadastro-loja" again={state} />
     </form>
   );
 }
@@ -59,6 +63,7 @@ export function RequestResetForm() {
       <Field label="E-mail da conta" name="email" type="email" autoComplete="email" required state={state} />
       <SubmitButton className="w-full">Enviar link</SubmitButton>
       <p className="text-center text-sm"><Link href="/login" className="text-brand-700 underline dark:text-brand-100">Voltar ao login</Link></p>
+      <FormDraft id="recuperar-loja" again={state} />
     </form>
   );
 }
@@ -92,6 +97,7 @@ export function GoogleOwnerSignupForm({ name }: { name: string }) {
       </label>
       {state?.fields?.acceptTerms && <p className="text-sm text-red-600">{state.fields.acceptTerms}</p>}
       <SubmitButton className="w-full" pendingText="Criando conta…">Criar conta</SubmitButton>
+      <FormDraft id="cadastro-loja-google" again={state} />
     </form>
   );
 }

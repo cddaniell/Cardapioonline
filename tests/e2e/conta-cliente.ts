@@ -94,6 +94,13 @@ try {
   await c.getByLabel('WhatsApp (com DDD)').fill('(11) 95555-4444');
   await c.getByLabel('Senha', { exact: true }).fill('senha-cliente-123');
   await c.getByLabel('Confirme a senha').fill('senha-cliente-123');
+  // Saiu para o WhatsApp e a página recarregou: o que foi digitado continua, menos a senha.
+  await c.reload();
+  ok(await c.getByLabel('Seu nome').inputValue() === 'Joana Cliente' && await c.getByLabel('E-mail').inputValue() === email, 'cadastro: o que foi digitado continua depois de recarregar');
+  ok(await c.getByLabel('Senha', { exact: true }).inputValue() === '', 'cadastro: a senha nunca fica guardada no aparelho');
+  ok(!(await c.getByRole('checkbox', { name: /li e aceito os termos de uso do cliente/ }).isChecked()), 'cadastro: o aceite dos termos não é marcado sozinho');
+  await c.getByLabel('Senha', { exact: true }).fill('senha-cliente-123');
+  await c.getByLabel('Confirme a senha').fill('senha-cliente-123');
   // Burla a trava do navegador: o servidor também recusa sem o aceite.
   await c.locator('input[name="aceite"]').evaluate(e => e.removeAttribute('required'));
   await c.getByRole('button', { name: 'Criar conta e continuar' }).click();
@@ -109,6 +116,11 @@ try {
   await c.waitForURL('**/finalizar');
   ok(await c.getByLabel('Seu nome').inputValue() === 'Joana Cliente', 'nome vem preenchido pela conta');
   ok(await seen(c.getByTestId('conta-cliente').getByText(email, { exact: false })), 'finalizar mostra a conta em uso');
+  await c.getByLabel('Observações do pedido', { exact: false }).fill('Sem cebola, por favor');
+  await c.waitForTimeout(300);
+  await c.reload();
+  ok(await c.getByLabel('Observações do pedido', { exact: false }).inputValue() === 'Sem cebola, por favor', 'finalizar: a observação digitada continua depois de recarregar');
+  await c.getByLabel('Observações do pedido', { exact: false }).fill('');
   const [acc] = await platform(tx => tx`SELECT a.id, a.terms_version, p.context, host(p.ip) AS ip FROM customer_accounts a JOIN customer_term_acceptances p ON p.account_id = a.id WHERE a.email = ${email}`);
   ok(acc && acc.context === 'cadastro' && !!acc.terms_version, 'prova do aceite gravada (versão, contexto e IP)');
   await shot(c, 'finalizar');

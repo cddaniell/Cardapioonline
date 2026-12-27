@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { FormDraft } from '@/components/form-draft';
 import { Field, FormMessage, SubmitButton } from '@/components/ui/form';
 import {
   customerAcceptTermsAction, customerDeleteAction, googleCustomerSignupAction, customerLoginAction, customerResetAction, customerResetRequestAction, customerSignupAction,
@@ -37,11 +38,12 @@ export function CustomerSignupForm({ voltar }: { voltar: string }) {
       <TermsCheckbox error={state?.fields?.aceite} />
       <SubmitButton className="w-full" pendingText="Criando…">Criar conta e continuar</SubmitButton>
       <p className="text-center text-sm">Já tem conta? <Link href={`/conta/entrar${q(voltar)}`} className={link}>Entrar</Link></p>
+      <FormDraft id="cadastro-cliente" again={state} />
     </form>
   );
 }
 
-export function CustomerLoginForm({ voltar, notice }: { voltar: string; notice?: string }) {
+export function CustomerLoginForm({ voltar, notice, alternativa }: { voltar: string; notice?: string; alternativa?: React.ReactNode }) {
   const [state, action] = useActionState(customerLoginAction, undefined);
   return (
     <form action={action} className="space-y-4" noValidate>
@@ -55,10 +57,12 @@ export function CustomerLoginForm({ voltar, notice }: { voltar: string; notice?:
         <span>Manter conectado <span className="opacity-70">(abre direto na conta, mesmo dias depois)</span></span>
       </label>
       <SubmitButton className="w-full" pendingText="Entrando…">Entrar</SubmitButton>
+      {alternativa}
       <div className="flex justify-between text-sm">
         <Link href="/conta/recuperar-senha" className={link}>Esqueci a senha</Link>
         <Link href={`/conta/criar${q(voltar)}`} className={link}>Criar conta</Link>
       </div>
+      <FormDraft id="entrar-cliente" again={state} />
     </form>
   );
 }
@@ -82,6 +86,7 @@ export function CustomerResetRequestForm() {
       <FormMessage state={state} />
       <Field label="E-mail da conta" name="email" type="email" autoComplete="email" required state={state} />
       <SubmitButton className="w-full" pendingText="Enviando…">Enviar link</SubmitButton>
+      <FormDraft id="recuperar-cliente" again={state} />
     </form>
   );
 }
@@ -124,6 +129,7 @@ export function GoogleCustomerSignupForm({ name }: { name: string }) {
       <Field label="WhatsApp (com DDD)" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(11) 98888-7777" required state={state} hint="A loja usa para falar sobre o seu pedido." />
       <TermsCheckbox error={state?.fields?.aceite} />
       <SubmitButton className="w-full" pendingText="Criando…">Criar conta e continuar</SubmitButton>
+      <FormDraft id="cadastro-cliente-google" again={state} />
     </form>
   );
 }
