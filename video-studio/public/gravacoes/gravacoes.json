@@ -97,5 +97,17 @@
    "cardapio": 0.7,
    "horario": 3
   }
+ },
+ "loupizza/cliente-pede": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 5.94,
+  "marcas": {
+   "produto": 1.87,
+   "ponto": 2.87,
+   "bacon": 3.48,
+   "adicionar": 4.25
+  }
  }
 }
