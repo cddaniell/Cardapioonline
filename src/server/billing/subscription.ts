@@ -78,6 +78,8 @@ export async function aiPlanDailyLimit(tx: Tx, tenantId: string, envCap: number 
   const sub = await loadSubscription(tx, tenantId);
   const phase = phaseOf(sub, now);
   let limit: number;
+  // Sem plano ou com a mensalidade atrasada, a IA para (o robô de botões continua respondendo).
+  if (phase === 'assinar' || phase === 'inadimplente') return 0;
   if (phase === 'teste' || phase === 'cortesia') limit = TRIAL_AI_DAILY;
   else limit = (await monthUsage(tx, tenantId, sub, now)).plan.aiDaily;
   return envCap === null ? limit : Math.min(limit, envCap);

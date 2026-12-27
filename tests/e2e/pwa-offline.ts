@@ -73,7 +73,7 @@ try {
 
   // Sem internet
   await ctx.setOffline(true);
-  ok(await seen(a.getByTestId('faixa-offline')), 'faixa "Sem internet" aparece');
+  ok(await seen(a.getByTestId('aviso-sem-internet')), 'aviso "Sem internet" com o sinal de Wi-Fi aparece no canto');
   await sell();
   ok(await seen(a.getByText(/Sem internet: venda de R\$\s25,00 salva neste aparelho/)), 'venda salva no aparelho');
   await sell();
@@ -90,6 +90,7 @@ try {
   // Internet volta: envia sozinho, sem duplicar
   await ctx.setOffline(false);
   ok(await seen(a.getByText('2 vendas salvas no aparelho foram enviadas.'), 30000), 'internet voltou: as 2 vendas foram enviadas sozinhas');
+  ok(await seen(a.getByTestId('aviso-internet-voltou'), 15000), 'aviso verde "Internet voltou" aparece');
   ok(await count() === 2, 'servidor recebeu exatamente 2 vendas');
   ok(await a.getByTestId('fila-offline').count() === 0, 'fila vazia');
 
@@ -103,6 +104,17 @@ try {
   await shot(a, 'recusada');
   await a.getByTestId('venda-recusada').getByRole('button', { name: 'Descartar' }).click();
   ok(await a.getByTestId('fila-offline').count() === 0, 'descartada');
+  // Wi-Fi ligado, mas a internet da operadora caiu: o navegador continua "online".
+  // A página percebe porque o servidor não responde e mostra o mesmo aviso.
+  await a.route('**/api/ping', r => r.abort('internetdisconnected'));
+  await a.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await a.waitForTimeout(500);
+  await a.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  ok(await a.evaluate(() => navigator.onLine), 'navegador continua achando que está online (rede local)');
+  ok(await seen(a.getByTestId('aviso-sem-internet'), 15000), 'rede local sem internet: aviso aparece mesmo com o Wi-Fi ligado');
+  await a.unroute('**/api/ping');
+  await a.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  ok(await seen(a.getByTestId('aviso-internet-voltou'), 15000), 'internet voltou na rede local: aviso verde');
   console.log('pwa-offline: tudo certo');
 } finally {
   await browser.close();

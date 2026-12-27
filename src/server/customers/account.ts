@@ -16,7 +16,9 @@ import { CUSTOMER_TERMS_VERSION } from '@/lib/legal';
  * - Conta bloqueada pela plataforma não entra nem pede; conta bloqueada por uma loja não pede nela.
  * - Até 3 pedidos em andamento por conta em cada loja (contra trote em série).
  */
-export const CUSTOMER_SESSION_DAYS = 90;
+/** "Manter conectado" do cliente: vale por 180 dias sem uso e se renova a cada acesso. */
+export const CUSTOMER_SESSION_DAYS = 180;
+export const CUSTOMER_SHORT_HOURS = 12;
 export const MAX_OPEN_ORDERS_PER_STORE = 3;
 
 export interface CustomerSession {
@@ -56,10 +58,11 @@ export async function checkCustomerCredentials(tx: Tx, email: string, password: 
   return a.id;
 }
 
-export async function createCustomerSession(tx: Tx, accountId: string, userAgent?: string | null) {
+export async function createCustomerSession(tx: Tx, accountId: string, userAgent?: string | null, remember = true) {
   const { token, hash } = newToken();
-  await tx`INSERT INTO customer_sessions (account_id, token_hash, user_agent, expires_at)
-    VALUES (${accountId}, ${hash}, ${userAgent?.slice(0, 300) ?? null}, now() + ${CUSTOMER_SESSION_DAYS + ' days'}::interval)`;
+  const ttl = remember ? `${CUSTOMER_SESSION_DAYS} days` : `${CUSTOMER_SHORT_HOURS} hours`;
+  await tx`INSERT INTO customer_sessions (account_id, token_hash, user_agent, expires_at, remember)
+    VALUES (${accountId}, ${hash}, ${userAgent?.slice(0, 300) ?? null}, now() + ${ttl}::interval, ${remember})`;
   return token;
 }
 
@@ -70,7 +73,11 @@ export async function findCustomerSession(tx: Tx, token: string): Promise<Custom
     WHERE s.token_hash = ${hashToken(token)} AND s.revoked_at IS NULL AND s.expires_at > now()
       AND a.status = 'ativo' AND a.deleted_at IS NULL`;
   if (!s) return null;
-  if (Date.now() - new Date(s.last_seen_at).getTime() > 5 * 60_000) await tx`UPDATE customer_sessions SET last_seen_at = now() WHERE id = ${s.id}`;
+  if (Date.now() - new Date(s.last_seen_at).getTime() > 5 * 60_000) {
+    await tx`UPDATE customer_sessions SET last_seen_at = now(),
+      expires_at = CASE WHEN remember THEN greatest(expires_at, now() + ${CUSTOMER_SESSION_DAYS + ' days'}::interval) ELSE expires_at END
+      WHERE id = ${s.id}`;
+  }
   return { sessionId: s.id, accountId: s.account_id, name: s.name, email: s.email, phone: s.phone ?? null, termsVersion: s.terms_version ?? null };
 }
 
@@ -104,10 +111,13 @@ export async function resetCustomerPassword(tx: Tx, token: string, password: str
  * A prova do aceite dos termos é mantida.
  */
 export async function deleteCustomerAccount(tx: Tx, accountId: string, password: string, ip?: string | null) {
-  const [a] = await tx<{ password_hash: string | null }[]>`SELECT password_hash FROM customer_accounts WHERE id = ${accountId} AND deleted_at IS NULL FOR UPDATE`;
-  if (!a || !(await verifyPassword(password, a.password_hash ?? DUMMY_HASH))) throw new AppError('invalido', 'A senha não confere.');
+  const [a] = await tx<{ password_hash: string | null; google_subject: string | null }[]>`SELECT password_hash, google_subject FROM customer_accounts WHERE id = ${accountId} AND deleted_at IS NULL FOR UPDATE`;
+  if (!a) throw new AppError('invalido', 'A senha não confere.');
+  // Conta só com Google (sem senha): a sessão aberta e o "EXCLUIR" bastam.
+  const googleOnly = !a.password_hash && !!a.google_subject;
+  if (!googleOnly && !(await verifyPassword(password, a.password_hash ?? DUMMY_HASH))) throw new AppError('invalido', 'A senha não confere.');
   await tx`UPDATE customer_accounts SET name = 'Conta excluída', email = ${`excluida-${accountId}@contas.invalid`}, phone = NULL,
-    password_hash = NULL, deleted_at = now() WHERE id = ${accountId}`;
+    password_hash = NULL, google_subject = NULL, deleted_at = now() WHERE id = ${accountId}`;
   await tx`UPDATE customer_sessions SET revoked_at = now() WHERE account_id = ${accountId} AND revoked_at IS NULL`;
   await audit(tx, { action: 'cliente.conta_excluida', targetType: 'customer_account', targetId: accountId, ip });
 }

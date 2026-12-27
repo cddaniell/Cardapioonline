@@ -5,7 +5,7 @@ import { withPlatform } from '@/server/db';
 import { currentUser } from '@/server/auth/next';
 import { loadStorefront } from '@/server/storefront/service';
 import { SLUG_PATTERN } from '@/lib/slug';
-import { readableOn, textOn } from '@/lib/color';
+import { readableOn, readableOnDark, textOn } from '@/lib/color';
 import { stateLabel } from '@/lib/hours';
 import { Vitrine } from './vitrine';
 import { redirectIfMoved } from './moved';
@@ -76,7 +76,7 @@ export default async function StorePage({ params, searchParams }: Params) {
   const now = new Date();
   const colors = {
     primary: store.primaryColor, onPrimary: textOn(store.primaryColor),
-    accent: readableOn(store.primaryColor), header: store.secondaryColor, onHeader: textOn(store.secondaryColor),
+    accent: readableOn(store.primaryColor), accentDark: readableOnDark(store.primaryColor), header: store.secondaryColor, onHeader: textOn(store.secondaryColor),
   };
   const status = store.status ? { kind: store.status.state, ...stateLabel(store.status, now, store.timezone) } : null;
   return <>

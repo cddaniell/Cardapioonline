@@ -26,7 +26,7 @@ export function periodBounds(period: Period, now: Date, tz: string) {
   }
 }
 
-const SOLD = (alias: string) => `NOT ${alias}.is_test AND ${alias}.status NOT IN ('cancelado', 'aguardando_pagamento') AND NOT ${alias}.tab_open`;
+export const SOLD = (alias: string) => `NOT ${alias}.is_test AND ${alias}.status NOT IN ('cancelado', 'aguardando_pagamento') AND NOT ${alias}.tab_open`;
 
 export interface SalesReport {
   orders: number; revenueCents: number; averageCents: number; deliveryFeesCents: number; canceled: number; platformFeesCents: number;

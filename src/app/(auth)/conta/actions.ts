@@ -1,6 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { withPlatform } from '@/server/db';
 import { runAction, type ActionState } from '@/server/action';
@@ -9,12 +10,16 @@ import { rateLimit } from '@/server/ratelimit';
 import { clientIp } from '@/server/auth/next';
 import { appUrl, emailDeliveryActive, sendMail } from '@/server/mailer';
 import { recordError } from '@/server/monitoring';
+import { customerReset, customerWelcome } from '@/server/mail/templates';
 import {
   checkCustomerCredentials, createCustomerSession, deleteCustomerAccount, issueCustomerReset, recordCustomerAcceptance,
   registerCustomer, resetCustomerPassword, revokeCustomerSession,
 } from '@/server/customers/account';
 import { clearCustomerCookie, currentCustomer, setCustomerCookie } from '@/server/customers/next';
-import { customerSignupSchema, loginSchema, passwordSchema } from '@/lib/validation';
+import { customerSignupSchema, googleCustomerSchema, loginSchema, passwordSchema } from '@/lib/validation';
+import { cookies } from 'next/headers';
+import { openPending, pendingCookie } from '@/server/auth/google';
+import { createGoogleCustomer } from '@/server/auth/google-accounts';
 import { safeReturnPath } from '@/lib/legal';
 
 const back = (form: FormData) => safeReturnPath(form.get('voltar'));
@@ -31,6 +36,11 @@ export async function customerSignupAction(_: ActionState, form: FormData): Prom
       return createCustomerSession(tx, id, ua);
     });
     await setCustomerCookie(token);
+    // Boas-vindas por e-mail depois da resposta (não atrasa o pedido). Também avisa se a conta foi criada por outra pessoa.
+    if (emailDeliveryActive()) {
+      const { email, name } = data;
+      after(() => customerWelcome(name, `${appUrl()}/conta`).then(m => sendMail({ to: email, ...m })).catch(e => recordError(e, { source: 'mailer', route: 'cliente_boas_vindas' })));
+    }
     target = back(form);
   });
   if (target) redirect(target);
@@ -41,6 +51,7 @@ export async function customerLoginAction(_: ActionState, form: FormData): Promi
   let target: string | null = null;
   const state = await runAction(form, async () => {
     const { email, password } = loginSchema.parse(Object.fromEntries(form));
+    const remember = form.get('lembrar') === 'on';
     const ip = await clientIp();
     const ua = (await headers()).get('user-agent');
     await withPlatform(async tx => {
@@ -49,10 +60,10 @@ export async function customerLoginAction(_: ActionState, form: FormData): Promi
     });
     const token = await withPlatform(async tx => {
       const id = await checkCustomerCredentials(tx, email, password);
-      return id ? createCustomerSession(tx, id, ua) : null;
+      return id ? createCustomerSession(tx, id, ua, remember) : null;
     });
     if (!token) throw new AppError('nao_autenticado', 'E-mail ou senha incorretos.');
-    await setCustomerCookie(token);
+    await setCustomerCookie(token, remember);
     target = back(form);
   });
   if (target) redirect(target);
@@ -94,7 +105,7 @@ export async function customerResetRequestAction(_: ActionState, form: FormData)
       await rateLimit(tx, `cliente:reset:email:${email}`, 3, 3600);
       return issueCustomerReset(tx, email);
     });
-    if (token) await sendMail({ to: email, subject: 'Criar nova senha', text: `Para criar uma nova senha da sua conta de cliente, abra:\n${appUrl()}/conta/redefinir-senha/${token}\n\nO link vale por 30 minutos. Se você não pediu, ignore este e-mail.` })
+    if (token) await customerReset(`${appUrl()}/conta/redefinir-senha/${token}`).then(m => sendMail({ to: email, ...m }))
       .catch(e => recordError(e, { source: 'mailer', route: 'cliente_redefinir_senha' }));
     // Mesma resposta com e sem conta: não revela quais e-mails estão cadastrados.
     return { message: 'Se houver uma conta com este e-mail, enviamos um link para criar uma nova senha.' };
@@ -129,5 +140,32 @@ export async function customerDeleteAction(_: ActionState, form: FormData): Prom
     ok = true;
   });
   if (ok) redirect('/conta/entrar?conta=excluida');
+  return state;
+}
+
+/** Completa a conta do cliente que entrou com Google: falta o WhatsApp e o aceite dos termos. */
+export async function googleCustomerSignupAction(_: ActionState, form: FormData): Promise<ActionState> {
+  let target: string | null = null;
+  const state = await runAction(form, async () => {
+    const jar = await cookies();
+    const g = openPending(jar.get(pendingCookie)?.value, 'cliente');
+    if (!g) throw new AppError('invalido', 'O tempo para completar a conta acabou. Toque em "Continuar com Google" de novo.');
+    const data = googleCustomerSchema.parse(Object.fromEntries(form));
+    const ip = await clientIp();
+    const ua = (await headers()).get('user-agent');
+    const token = await withPlatform(async tx => {
+      await rateLimit(tx, `cliente:cadastro:${ip ?? 'desconhecido'}`, 8, 3600);
+      const id = await createGoogleCustomer(tx, g, data, { ip, userAgent: ua });
+      return createCustomerSession(tx, id, ua);
+    });
+    jar.delete(pendingCookie);
+    await setCustomerCookie(token);
+    if (emailDeliveryActive()) {
+      const { name } = data; const email = g.email;
+      after(() => customerWelcome(name, `${appUrl()}/conta`).then(m => sendMail({ to: email, ...m })).catch(e => recordError(e, { source: 'mailer', route: 'cliente_boas_vindas' })));
+    }
+    target = safeReturnPath(g.back);
+  });
+  if (target) redirect(target);
   return state;
 }

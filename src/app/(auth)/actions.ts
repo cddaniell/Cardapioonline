@@ -8,10 +8,14 @@ import { AppError } from '@/server/errors';
 import { rateLimit } from '@/server/ratelimit';
 import { audit } from '@/server/audit';
 import { sendMail, appUrl, emailConfirmationRequired, emailDeliveryActive } from '@/server/mailer';
+import { ownerReset, verifyEmail as verifyEmailMail } from '@/server/mail/templates';
 import { recordError } from '@/server/monitoring';
 import { checkCredentials, consumeToken, createSession, issueToken, registerUser, resetPassword, revokeSession } from '@/server/auth/service';
 import { clearSessionCookie, clientIp, currentUser, setSessionCookie } from '@/server/auth/next';
-import { loginSchema, passwordSchema, signupSchema } from '@/lib/validation';
+import { googleOwnerSchema, loginSchema, passwordSchema, signupSchema } from '@/lib/validation';
+import { cookies } from 'next/headers';
+import { openPending, pendingCookie } from '@/server/auth/google';
+import { createGoogleOwner } from '@/server/auth/google-accounts';
 import { z } from 'zod';
 
 /** Envia o link de confirmação. Não lança: devolve o resultado para a tela explicar o que houve. */
@@ -19,7 +23,7 @@ async function sendVerification(userId: string, email: string): Promise<'enviado
   if (!emailConfirmationRequired()) return 'desligado';
   try {
     const token = await withPlatform(tx => issueToken(tx, userId, 'verificar_email', 60 * 24));
-    await sendMail({ to: email, subject: 'Confirme seu e-mail', text: `Olá! Para confirmar seu e-mail, abra o link abaixo:\n${appUrl()}/verificar-email/${token}\n\nO link vale por 24 horas. Se você não criou uma conta, ignore esta mensagem.` });
+    await sendMail({ to: email, ...(await verifyEmailMail(`${appUrl()}/verificar-email/${token}`)) });
     return 'enviado';
   } catch (e) {
     await recordError(e, { source: 'mailer', route: 'verificacao_email' });
@@ -58,6 +62,7 @@ export async function loginAction(_: ActionState, form: FormData): Promise<Actio
   let target: string | null = null;
   const state = await runAction(form, async () => {
     const { email, password } = loginSchema.parse(Object.fromEntries(form));
+    const remember = form.get('lembrar') === 'on';
     const ip = await clientIp();
     const ua = (await headers()).get('user-agent');
     // Limites por e-mail e por IP: evita força bruta sem bloquear a conta de forma permanente.
@@ -68,13 +73,13 @@ export async function loginAction(_: ActionState, form: FormData): Promise<Actio
     const result = await withPlatform(async tx => {
       const userId = await checkCredentials(tx, email, password);
       if (!userId) return null;
-      const token = await createSession(tx, userId, ua);
+      const token = await createSession(tx, userId, ua, remember);
       await audit(tx, { actorUserId: userId, action: 'usuario.login', ip });
       const [u] = await tx`SELECT platform_role FROM users WHERE id = ${userId}`;
       return { token, admin: !!u.platform_role };
     });
     if (!result) throw new AppError('nao_autenticado', 'E-mail ou senha incorretos.');
-    await setSessionCookie(result.token);
+    await setSessionCookie(result.token, remember);
     const next = String(form.get('next') ?? '');
     target = next.startsWith('/') && !next.startsWith('//') ? next : result.admin ? '/admin' : '/dashboard';
   });
@@ -101,7 +106,7 @@ export async function requestResetAction(_: ActionState, form: FormData): Promis
       return u ? { id: u.id as string, token: await issueToken(tx, u.id, 'redefinir_senha', 30) } : null;
     });
     // Falha de envio fica no monitoramento, mas a resposta é a mesma: mostrar o erro revelaria que a conta existe.
-    if (target) await sendMail({ to: email, subject: 'Redefinição de senha', text: `Para criar uma nova senha, abra:\n${appUrl()}/redefinir-senha/${target.token}\n\nO link vale por 30 minutos. Se você não pediu, ignore este e-mail.` })
+    if (target) await ownerReset(`${appUrl()}/redefinir-senha/${target.token}`).then(m => sendMail({ to: email, ...m }))
       .catch(e => recordError(e, { source: 'mailer', route: 'redefinir_senha' }));
     // Mesma resposta com e sem conta: não revela quais e-mails estão cadastrados.
     return { message: 'Se houver uma conta com este e-mail, enviamos um link para redefinir a senha.' };
@@ -145,4 +150,27 @@ export async function resendVerificationAction(): Promise<ActionState> {
   return r === 'enviado'
     ? { message: `Enviamos um novo link para ${user.email}. Veja também a caixa de spam.` }
     : { error: 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.' };
+}
+
+/** Completa o cadastro do dono que entrou com Google (e-mail já confirmado pelo Google). */
+export async function googleOwnerSignupAction(_: ActionState, form: FormData): Promise<ActionState> {
+  let ok = false;
+  const state = await runAction(form, async () => {
+    const jar = await cookies();
+    const g = openPending(jar.get(pendingCookie)?.value, 'loja');
+    if (!g) throw new AppError('invalido', 'O tempo para completar o cadastro acabou. Toque em "Continuar com Google" de novo.');
+    const data = googleOwnerSchema.parse(Object.fromEntries(form));
+    const ip = await clientIp();
+    const ua = (await headers()).get('user-agent');
+    const token = await withPlatform(async tx => {
+      await rateLimit(tx, `cadastro:${ip ?? 'desconhecido'}`, 10, 3600);
+      const id = await createGoogleOwner(tx, g, data, { ip, userAgent: ua });
+      return createSession(tx, id, ua);
+    });
+    jar.delete(pendingCookie);
+    await setSessionCookie(token);
+    ok = true;
+  });
+  if (ok) redirect('/onboarding');
+  return state;
 }

@@ -153,6 +153,16 @@ try {
   ok(await seen(a.getByTestId('pedido-parado').getByText('1 pedido está esperando confirmação há mais de 10 minutos.'), 20000), 'alerta de pedido parado no painel');
   ok(await seen(a.getByTestId('vendas-hoje')), 'visão geral mostra as vendas de hoje');
   await shot(a, 'pedido-parado');
+  ok(await seen(a.getByTestId('ultimos-pedidos').getByText('#2')) && await seen(a.getByTestId('ultimos-pedidos').getByText('#1')), 'visão geral lista os últimos pedidos');
+  const vendido = (await a.getByTestId('vendas-hoje').locator('dd').first().innerText()).trim();
+  ok(await a.getByTestId('qr-cardapio').count() === 0, 'QR Code não é gerado ao abrir o painel');
+  await a.getByRole('button', { name: 'Mostrar QR Code' }).click();
+  ok(await seen(a.getByTestId('qr-cardapio').locator('svg')), 'QR Code aparece quando a pessoa pede');
+  await a.getByRole('navigation', { name: 'Período' }).getByRole('link', { name: '7 dias' }).click();
+  await a.waitForURL('**/dashboard?periodo=7d');
+  ok(await seen(a.getByText('Vendas por dia · 7 dias')), 'filtro de período troca o gráfico');
+  await a.goto(`${BASE}/dashboard/relatorios?periodo=hoje`);
+  ok(await seen(a.getByText(vendido, { exact: true })), `relatório de hoje bate com a visão geral (${vendido})`);
   await a.goto(`${BASE}/dashboard/pedidos`);
   await a.getByTestId('pedido-2').getByRole('link').first().click();
   await a.waitForURL('**/dashboard/pedidos/*');

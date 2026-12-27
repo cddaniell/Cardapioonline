@@ -1,9 +1,70 @@
 # Changelog
 
-## [Não publicado]
+## [0.51.0] — 2026-12-27 — Capa nítida no topo inteiro e API da Meta atualizada
 
-- **Topo do cardápio**: a capa da loja agora cobre o fundo inteiro, sem a faixa de cor embaixo. O nome fica por cima, com um destaque atrás na cor escolhida pela loja.
+- **Topo do cardápio**: a capa da loja aparece nítida no topo inteiro, sem a parte escurecida e desfocada embaixo. O nome fica por cima, com um destaque atrás na cor escolhida pela loja.
+- **WhatsApp**: versão da API da Meta atualizada de v21.0 (deixa de funcionar em 21/01/2027) para v26.0.
 - **AI Studio** (`ai-studio/`, módulo à parte, não entra no site): painel com produção de artes e vídeos, edição automática, aprovação, agenda, Instagram e WhatsApp pelas APIs oficiais (dependem das chaves da Meta), memória da marca e pacote para rodar na nuvem.
+
+## [0.50.0] — 2026-12-27 — Visão geral do turno
+
+- Nova **Visão geral**: cabeçalho com a loja, a situação (aberta, fechada ou pausada) e o período (**Hoje, 7 dias e 30 dias**). Ao lado ficam os botões Pedidos e Compartilhar.
+- **Avisos que pedem ação**, um por motivo e com o botão certo: pedido novo, atendente no WhatsApp, cardápio fora do ar, estoque baixo, caixa esquecido aberto de outro dia e pedidos de privacidade. Aparecem até 3; os outros ficam em "Ver avisos".
+- **Quatro números** (vendas, pedidos, ticket médio e novos agora, com a hora da atualização), na mesma regra dos Relatórios: não entram pedido de teste, cancelado, Pix não pago nem comanda ainda aberta. A comparação com o período anterior só aparece quando há base de verdade.
+- **Gráfico de vendas** por hora (hoje) ou por dia, com versão em tabela, e **últimos pedidos**.
+- Atalhos conforme a permissão (Pedidos, PDV, Cozinha, Editar cardápio e Atendimento).
+- QR Code gerado **só quando a pessoa pede** (Mostrar ou Baixar QR Code): o painel abre mais leve.
+- Primeiros passos recolhe sozinho quando a loja fica pronta. O plano vira uma linha (o detalhe fica em Plano e cobrança).
+- Menu lateral: transição de 150 ms, com o mesmo destaque no foco do teclado. Respeita "reduzir movimento".
+- "Pedidos hoje" da tela de Pedidos usa a mesma regra dos Relatórios: comanda de mesa ainda aberta fica de fora até fechar a conta.
+- Migration 0044, só com índices: o pedido online e o aviso de pedido novo não ficam mais lentos com o volume. Na simulação, a baixa de estoque por pedido caiu de 66 ms para 1,2 ms e o aviso de pedido novo de 28 ms para 4 ms.
+- Simulador de noite cheia (`tests/sim/simulacao-noite.ts`, só para banco local) e relatório em `docs/SIMULACAO-NOITE.md`: 190 mil tentativas e 125 mil pedidos em 15 lojas, sem erro inesperado e sem regra quebrada.
+
+## [0.49.0] — 2026-12-26 — Cardápio do cliente no escuro
+
+- Cardápio, ficha do produto, finalizar e acompanhar pedido abrem no **tema escuro** (preto e grafite, com a cor da loja), igual ao painel.
+- Botão de **sol/lua** no topo do cardápio para trocar para o claro. A escolha fica salva no aparelho do cliente, separada do tema do painel.
+- No escuro, preços e destaques usam uma versão mais clara da cor da loja, para ler bem sobre o preto.
+
+## [0.48.0] — 2026-12-26 — Manter conectado
+
+- Caixinha **Manter conectado** (já marcada) no login da loja e no entrar do cliente.
+- Marcada: a loja fica conectada e abre direto no painel; a sessão vence só depois de 60 dias sem abrir (cliente: 180 dias) e se renova a cada uso.
+- Desmarcada (celular emprestado, computador público): a sessão dura 12 horas e sai ao fechar o navegador.
+- Login pelo Google e cadastro já entram lembrados. Administrador da plataforma continua com prazo fixo de 14 dias.
+- Migration 0043: `sessions.remember` e `customer_sessions.remember`.
+
+## [0.47.0] — 2026-12-25 — Capa no topo inteiro
+
+- A capa da loja cobre o topo todo do cardápio: inteira em cima e, por trás da logo e do nome, a mesma imagem escurecida e desfocada.
+
+## [0.46.0] — 2026-12-25 — IA do WhatsApp com o plano
+
+- A IA do robô do WhatsApp responde para lojas com plano (teste grátis, ativo ou cortesia), com o limite diário do plano (Essencial 100, Pro 300, Premium 800).
+- Mensalidade em atraso: a IA pausa e o robô de botões continua; o painel avisa e volta sozinho ao regularizar.
+- A IA já vem ligada quando a loja conecta o número do WhatsApp.
+- O painel mostra o limite do plano (antes mostrava o limite geral do servidor).
+- Produção: `ANTHROPIC_API_KEY` ligado ao segredo no `apphosting.yaml`.
+
+## [0.45.0] — 2026-12-25 — Login com Google
+
+- **Continuar com Google** no login e no cadastro da loja e no entrar e criar conta do cliente.
+- Conta nova pelo Google: tela "Falta pouco" com WhatsApp e aceite dos termos (gravado como prova).
+- Conta existente com o mesmo e-mail: loja liga sozinha só com e-mail já confirmado; cliente liga e perde a senha antiga e as sessões (contra quem criou a conta com o e-mail de outra pessoa).
+- Administrador da plataforma continua só com senha e código do celular. Detalhes em `docs/GOOGLE-LOGIN.md`.
+- Migration 0042: `customer_accounts.google_subject`.
+
+## [0.44.0] — 2026-12-25 — Contador no cardápio
+
+- Produto simples: depois do **+**, o cartão mostra **− quantidade +**. O − tira uma; em zero o contador some e volta só o +.
+- Toques repetidos somam na mesma linha do carrinho (não criam linhas separadas). Máximo de 99 por toque.
+
+## [0.43.0] — 2026-12-24 — E-mails com a marca
+
+- E-mails enviados pelo Gmail da empresa (`nextgencentrali@gmail.com`, remetente **NextMenu**).
+- Novo visual: logo da NextMenu dentro do e-mail (anexado, aparece sem baixar imagens), cartão branco, faixa e botão laranja, aviso de segurança e rodapé com suporte, empresa, termos e privacidade. Sempre com versão em texto puro.
+- Confirmação de e-mail, nova senha do painel e nova senha do cliente com o visual novo.
+- **Boas-vindas do cliente:** ao criar a conta, o cliente recebe um e-mail confirmando, com aviso se não foi ele.
 
 ## [0.42.0] — 2026-12-23 — Conta do cliente, termos do cliente e proteção contra fraude
 
@@ -99,6 +160,7 @@
 - Planos com os nomes NextMenu Essencial, Pro e Premium (mesmos preços). Produtos NextMenu Digital, Pay e Gestão em Funcionalidades.
 - Migration 0035 troca o nome salvo da marca (só se ainda for o antigo) e mantém e-mail e WhatsApp de suporte.
 - Guia da marca em `docs/MARCA.md`.
+
 ## [0.35.1] — 2026-12-22 — Link curto do cardápio
 
 ### Novo
@@ -116,6 +178,7 @@
 
 ### Corrigido
 - O site abre no tema escuro por padrão e isso vazava para o cardápio do cliente: na ficha do produto, o tamanho escolhido ficava branco sobre branco (invisível) e o botão de baixo aparecia vazio. Cardápio, finalizar e acompanhar pedido agora ficam sempre no tema claro, com as cores da loja, também ao navegar sem recarregar. O painel e o site continuam com o tema escolhido.
+
 ## [0.34.0] — 2026-12-22 — Peça de novo
 
 ### Novo
@@ -130,6 +193,7 @@
 
 ### Melhorado
 - Links do rodapé do site e da tela de login com área de toque maior no celular.
+
 ## [0.32.2] — 2026-12-22 — Banco: caminho fixo nas funções de gatilho
 
 ### Segurança

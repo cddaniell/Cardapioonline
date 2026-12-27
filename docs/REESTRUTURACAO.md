@@ -9,7 +9,7 @@ Auditoria da Fase 0 feita em 21/12/2026 sobre o código `50892518` (main). Resul
 - Nada de cobrança real, exclusão ou contratação sem autorização do dono.
 
 ## Fase 1: planos fixos, Asaas e login Google
-Três planos mensais fixos (R$ 79,99, R$ 149,99, R$ 349,99), sem comissão por pedido. Planos **não aparecem na página inicial**.
+Três planos mensais fixos (R$ 79,99, R$ 149,99, R$ 229,99), sem comissão por pedido. Planos **não aparecem na página inicial**.
 
 | Parte | Entrega | Situação |
 |---|---|---|

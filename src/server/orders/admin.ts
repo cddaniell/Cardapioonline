@@ -125,19 +125,23 @@ export async function cancelOrder(tx: Tx, storeId: string, a: Actor, id: string,
   return { number: o.number };
 }
 
-/** Resumo de hoje no fuso da loja. Cancelados e pedidos de teste não entram nas vendas. */
+/**
+ * Resumo de hoje no fuso da loja, na MESMA regra dos Relatórios e da Visão geral: não entram teste,
+ * cancelado, Pix aguardando pagamento nem comanda ainda aberta (ela entra quando a mesa fecha a conta).
+ */
 export async function daySummary(tx: Tx, storeId: string, tz: string, now: Date) {
   const { start, end } = dayBounds(now, tz);
   const [r] = await tx`
-    SELECT count(*) FILTER (WHERE status <> 'cancelado')::int AS orders,
-           coalesce(sum(total_cents) FILTER (WHERE status <> 'cancelado'), 0)::int AS total,
+    SELECT count(*) FILTER (WHERE status <> 'cancelado' AND NOT tab_open)::int AS orders,
+           coalesce(sum(total_cents) FILTER (WHERE status <> 'cancelado' AND NOT tab_open), 0)::bigint AS total,
            count(*) FILTER (WHERE status = 'cancelado')::int AS canceled
     FROM orders WHERE store_id = ${storeId} AND NOT is_test AND status <> 'aguardando_pagamento' AND created_at >= ${start} AND created_at < ${end}`;
   const top = await tx<{ name: string; qty: number }[]>`
     SELECT i.name, sum(i.quantity)::int AS qty FROM order_items i JOIN orders o ON o.id = i.order_id AND o.store_id = i.store_id
-    WHERE o.store_id = ${storeId} AND NOT o.is_test AND o.status NOT IN ('cancelado', 'aguardando_pagamento') AND o.created_at >= ${start} AND o.created_at < ${end}
+    WHERE o.store_id = ${storeId} AND NOT o.is_test AND o.status NOT IN ('cancelado', 'aguardando_pagamento') AND NOT o.tab_open AND o.created_at >= ${start} AND o.created_at < ${end}
     GROUP BY i.name ORDER BY qty DESC, i.name LIMIT 5`;
-  return { orders: r.orders as number, totalCents: r.total as number, averageCents: r.orders ? Math.round(r.total / r.orders) : 0, canceled: r.canceled as number, top };
+  const total = Number(r.total);
+  return { orders: r.orders as number, totalCents: total, averageCents: r.orders ? Math.round(total / r.orders) : 0, canceled: r.canceled as number, top };
 }
 
 /**

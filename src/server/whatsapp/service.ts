@@ -78,8 +78,8 @@ export async function connectAccount(w: Who, storeId: string, d: { phoneNumberId
     const verify = randomBytes(18).toString('base64url');
     try {
       await tx`
-        INSERT INTO whatsapp_accounts (tenant_id, store_id, phone_number_id, display_phone, verified_name, access_token_enc, app_secret_enc, verify_token_enc, connected_by)
-        VALUES (${w.tenantId}, ${storeId}, ${d.phoneNumberId}, ${info.displayPhone}, ${info.verifiedName}, ${encrypt(d.token)}, ${encrypt(d.appSecret)}, ${encrypt(verify)}, ${w.userId})
+        INSERT INTO whatsapp_accounts (tenant_id, store_id, phone_number_id, display_phone, verified_name, access_token_enc, app_secret_enc, verify_token_enc, connected_by, ai_enabled)
+        VALUES (${w.tenantId}, ${storeId}, ${d.phoneNumberId}, ${info.displayPhone}, ${info.verifiedName}, ${encrypt(d.token)}, ${encrypt(d.appSecret)}, ${encrypt(verify)}, ${w.userId}, true)
         ON CONFLICT (store_id) DO UPDATE SET phone_number_id = EXCLUDED.phone_number_id, display_phone = EXCLUDED.display_phone,
           verified_name = EXCLUDED.verified_name, access_token_enc = EXCLUDED.access_token_enc, app_secret_enc = EXCLUDED.app_secret_enc,
           connected_by = EXCLUDED.connected_by, last_error = NULL,

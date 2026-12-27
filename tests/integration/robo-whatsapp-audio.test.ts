@@ -4,6 +4,7 @@ import { withPlatform, withTenant } from '@/server/db';
 import * as wa from '@/server/whatsapp/service';
 import { resetTranscriptionCache } from '@/server/whatsapp/transcribe';
 import { newOwnerWithStore } from '../support/factory';
+import { setCourtesy } from '@/server/billing/subscription';
 import { FakeWhatsapp, incoming } from '../support/fake-whatsapp';
 import { FakeAnthropic } from '../support/fake-anthropic';
 import { FakeGoogleSpeech } from '../support/fake-google-speech';
@@ -41,7 +42,9 @@ async function shop(label: string, aiOn = true) {
   fakeWa.addNumber(phoneId, token);
   const who = { tenantId: s.tenantId, userId: s.userId, ip: null };
   await wa.connectAccount(who, s.storeId, { phoneNumberId: phoneId, token, appSecret: SECRET });
-  if (aiOn) await withTenant(s.tenantId, tx => wa.setAiEnabled(tx, s.storeId, who, true));
+  // A IA só responde para loja com plano (aqui, cortesia). Ao conectar, ela já vem ligada.
+  await withPlatform(tx => setCourtesy(tx, { userId: s.userId }, s.tenantId, true));
+  if (!aiOn) await withTenant(s.tenantId, tx => wa.setAiEnabled(tx, s.storeId, who, false));
   const [row] = await withPlatform(tx => tx`SELECT hook_id FROM whatsapp_accounts WHERE store_id = ${s.storeId}`);
   return { ...s, who, phoneId, token, hookId: row.hook_id as string };
 }

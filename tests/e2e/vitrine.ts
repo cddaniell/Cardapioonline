@@ -173,7 +173,17 @@ try {
   ok(!(await c.getByRole('button', { name: 'Pôr Açaí 1 litro no carrinho' }).count()), 'produto esgotado não tem o botão +');
   await c.getByRole('button', { name: 'Pôr Água mineral no carrinho' }).click();
   ok(await seen(c.getByRole('link', { name: /Ver carrinho \(1\)/ })), 'botão + põe produto simples direto no carrinho');
-  ok(await seen(c.getByText('1 no carrinho')), 'cartão do produto mostra quantos já estão no carrinho');
+  const contador = c.getByRole('group', { name: 'Quantidade de Água mineral' });
+  ok(await seen(contador.getByText('1', { exact: true })), 'depois do +, aparece o contador com a quantidade');
+  await c.getByRole('button', { name: 'Pôr mais uma Água mineral' }).click();
+  ok(await seen(c.getByRole('link', { name: /Ver carrinho \(2\)/ })) && await seen(contador.getByText('2', { exact: true })), 'o + do contador soma mais uma');
+  if (process.env.E2E_SCREENSHOTS) await contador.locator('xpath=ancestor::li').screenshot({ path: `${process.env.E2E_SCREENSHOTS}/vitrine-contador.png` });
+  await c.getByRole('button', { name: 'Tirar uma Água mineral' }).click();
+  ok(await seen(contador.getByText('1', { exact: true })), 'o − tira uma');
+  await c.getByRole('button', { name: 'Tirar Água mineral do carrinho' }).click();
+  ok(await seen(c.getByRole('button', { name: 'Pôr Água mineral no carrinho' })) && !(await contador.count()) && !(await c.getByRole('link', { name: /Ver carrinho/ }).count()), 'em zero, o contador some e volta só o +');
+  await c.getByRole('button', { name: 'Pôr Água mineral no carrinho' }).click();
+  ok(await seen(c.getByRole('link', { name: /Ver carrinho \(1\)/ })), 'pôr de novo volta para 1');
   ok(!(await c.getByTestId('dica-como-pedir').count()), 'dica some depois do primeiro item');
   await c.getByText(/Bairros atendidos e taxas/).click();
   ok(await seen(c.getByText('R$ 8,50 · 60 min · mínimo R$ 30,00')), 'bairros com taxa, tempo e mínimo');

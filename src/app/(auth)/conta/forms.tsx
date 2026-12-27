@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { FormDraft } from '@/components/form-draft';
 import { Field, FormMessage, SubmitButton } from '@/components/ui/form';
 import {
-  customerAcceptTermsAction, customerDeleteAction, customerLoginAction, customerResetAction, customerResetRequestAction, customerSignupAction,
+  customerAcceptTermsAction, customerDeleteAction, googleCustomerSignupAction, customerLoginAction, customerResetAction, customerResetRequestAction, customerSignupAction,
 } from './actions';
 
 const link = 'inline-block py-2.5 text-brand-700 underline dark:text-brand-100';
@@ -37,11 +38,12 @@ export function CustomerSignupForm({ voltar }: { voltar: string }) {
       <TermsCheckbox error={state?.fields?.aceite} />
       <SubmitButton className="w-full" pendingText="Criando…">Criar conta e continuar</SubmitButton>
       <p className="text-center text-sm">Já tem conta? <Link href={`/conta/entrar${q(voltar)}`} className={link}>Entrar</Link></p>
+      <FormDraft id="cadastro-cliente" again={state} />
     </form>
   );
 }
 
-export function CustomerLoginForm({ voltar, notice }: { voltar: string; notice?: string }) {
+export function CustomerLoginForm({ voltar, notice, alternativa }: { voltar: string; notice?: string; alternativa?: React.ReactNode }) {
   const [state, action] = useActionState(customerLoginAction, undefined);
   return (
     <form action={action} className="space-y-4" noValidate>
@@ -50,11 +52,17 @@ export function CustomerLoginForm({ voltar, notice }: { voltar: string; notice?:
       <input type="hidden" name="voltar" value={voltar} />
       <Field label="E-mail" name="email" type="email" autoComplete="email" required state={state} />
       <Field label="Senha" name="password" type="password" autoComplete="current-password" required state={state} />
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+        <input type="checkbox" name="lembrar" defaultChecked data-testid="manter-conectado" className="size-5 shrink-0 accent-brand-600" />
+        <span>Manter conectado <span className="opacity-70">(abre direto na conta, mesmo dias depois)</span></span>
+      </label>
       <SubmitButton className="w-full" pendingText="Entrando…">Entrar</SubmitButton>
+      {alternativa}
       <div className="flex justify-between text-sm">
         <Link href="/conta/recuperar-senha" className={link}>Esqueci a senha</Link>
         <Link href={`/conta/criar${q(voltar)}`} className={link}>Criar conta</Link>
       </div>
+      <FormDraft id="entrar-cliente" again={state} />
     </form>
   );
 }
@@ -78,6 +86,7 @@ export function CustomerResetRequestForm() {
       <FormMessage state={state} />
       <Field label="E-mail da conta" name="email" type="email" autoComplete="email" required state={state} />
       <SubmitButton className="w-full" pendingText="Enviando…">Enviar link</SubmitButton>
+      <FormDraft id="recuperar-cliente" again={state} />
     </form>
   );
 }
@@ -95,7 +104,7 @@ export function CustomerResetForm({ token }: { token: string }) {
   );
 }
 
-export function CustomerDeleteForm() {
+export function CustomerDeleteForm({ askPassword = true }: { askPassword?: boolean }) {
   const [state, action] = useActionState(customerDeleteAction, undefined);
   return (
     <details className="text-sm" data-testid="excluir-conta-cliente">
@@ -103,10 +112,24 @@ export function CustomerDeleteForm() {
       <form action={action} className="mt-3 space-y-3" noValidate>
         <p className="text-stone-600 dark:text-stone-400">Seu nome, e-mail, telefone e senha são apagados e você sai de todos os aparelhos. Os pedidos já feitos continuam com as lojas, que precisam deles por lei.</p>
         <FormMessage state={state} />
-        <Field label="Sua senha" name="senha" type="password" autoComplete="current-password" required state={state} />
+        {askPassword && <Field label="Sua senha" name="senha" type="password" autoComplete="current-password" required state={state} />}
         <Field label="Digite EXCLUIR para confirmar" name="confirmar" autoComplete="off" required state={state} />
         <SubmitButton variant="danger" pendingText="Excluindo…">Excluir minha conta</SubmitButton>
       </form>
     </details>
+  );
+}
+
+export function GoogleCustomerSignupForm({ name }: { name: string }) {
+  const [state, action] = useActionState(googleCustomerSignupAction, undefined);
+  return (
+    <form action={action} className="space-y-4" noValidate data-testid="form-google-cliente">
+      <FormMessage state={state} />
+      <Field label="Seu nome" name="name" autoComplete="name" required maxLength={80} defaultValue={name} state={state} />
+      <Field label="WhatsApp (com DDD)" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(11) 98888-7777" required state={state} hint="A loja usa para falar sobre o seu pedido." />
+      <TermsCheckbox error={state?.fields?.aceite} />
+      <SubmitButton className="w-full" pendingText="Criando…">Criar conta e continuar</SubmitButton>
+      <FormDraft id="cadastro-cliente-google" again={state} />
+    </form>
   );
 }

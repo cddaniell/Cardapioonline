@@ -1,3 +1,4 @@
+import { ConnectionIndicator } from '@/components/connection-indicator';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { ACCENTS } from '@/lib/appearance';
@@ -25,13 +26,13 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 
 // Aplica o tema salvo antes da pintura para evitar flash. As páginas do cliente final (cardápio,
 // finalizar e acompanhar pedido) são sempre claras: foram desenhadas para as cores da loja.
-const themeScript = `try{var r=document.documentElement,t=localStorage.getItem('tema'),a=localStorage.getItem('acento');r.classList.toggle('dark',t!=='claro'&&!/^\\/(loja|pedido)\\//.test(location.pathname));if(${JSON.stringify(ACCENTS.map(accent => accent.id))}.includes(a))r.dataset.accent=a}catch(e){}`;
+const themeScript = `try{var r=document.documentElement,t=localStorage.getItem('tema'),a=localStorage.getItem('acento'),c=/^\\/(loja|pedido)\\//.test(location.pathname);r.classList.toggle('dark',c?localStorage.getItem('tema-cliente')!=='claro':t!=='claro');if(${JSON.stringify(ACCENTS.map(accent => accent.id))}.includes(a))r.dataset.accent=a}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh"><ConnectionIndicator />{children}</body>
     </html>
   );
 }

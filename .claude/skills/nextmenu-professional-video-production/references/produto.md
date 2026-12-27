@@ -31,4 +31,4 @@ Conferido em 24/12/2026 no site e no código. **Confira de novo antes de usar**:
 
 ## Divergência aberta
 
-`docs/MARCA.md` e a skill `nextmenu-marketing` ainda citam o Premium a R$ 349,99. O site e o código cobram R$ 229,99. Vale o site.
+O Premium custa R$ 229,99, como no site (decisão do dono, 27/12/2026). A skill `nextmenu-marketing` ainda cita R$ 349,99: ignore.
