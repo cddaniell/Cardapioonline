@@ -1,3 +1,4 @@
+import { ConnectionIndicator } from '@/components/connection-indicator';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { ACCENTS } from '@/lib/appearance';
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh"><ConnectionIndicator />{children}</body>
     </html>
   );
 }

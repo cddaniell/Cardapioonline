@@ -78,6 +78,21 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text
 .nav-motion > svg:first-child { transition: transform 150ms cubic-bezier(.2,.75,.25,1); }
 .nav-motion:focus-visible > svg:first-child { transform: translateX(2px); }
 @media (hover: hover) { .nav-motion:hover > svg:first-child { transform: translateX(2px); } }
+.numero-rola { display: inline-flex; overflow: hidden; vertical-align: bottom; }
+.numero-casa { display: inline-block; white-space: pre; }
+.numero-casa::before { content: attr(data-c); display: inline-block; }
+@keyframes numero-entra { from { transform: translateY(85%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes onda-acende { 0%, 100% { opacity: .25; } 40%, 60% { opacity: 1; } }
+@keyframes risco-desenha { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+@keyframes aviso-entra { from { opacity: 0; transform: translateY(-8px) scale(.94); } to { opacity: 1; transform: none; } }
+/* Pontinha do balão, apontando para cima no canto direito. */
+.balao-aviso::before { content: ''; position: absolute; top: -6px; right: 22px; width: 12px; height: 12px; background: var(--balao); transform: rotate(45deg); border-radius: 2px; }
+@keyframes check-desenha { from { stroke-dashoffset: 18; } to { stroke-dashoffset: 0; } }
+.wifi-procurando .wifi-risco { stroke-dasharray: 26; }
+.check-desenha { stroke-dasharray: 18; }
+@keyframes carrinho-pula { 0% { transform: scale(1); } 35% { transform: scale(1.28) rotate(-8deg); } 70% { transform: scale(.94); } 100% { transform: none; } }
+@keyframes faixa-desce { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+@keyframes sino-balanca { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
 .management-drawer::backdrop { background: rgb(0 0 0 / .52); }
 .auth-surface { background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--color-neon) 13%, transparent), transparent 58%); }
 @keyframes drawer-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
@@ -85,6 +100,16 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text
   .management-drawer[open] { animation: drawer-in 200ms cubic-bezier(.2,.75,.25,1) both; }
   .auth-card { animation: subir 260ms cubic-bezier(.2,.75,.25,1) both; }
   .feedback-in { animation: subir 180ms ease-out both; }
+  .conexao-aviso { transform-origin: top right; animation: aviso-entra 240ms cubic-bezier(.2,.75,.25,1) both; }
+  .wifi-procurando .onda { animation: onda-acende 1.8s ease-in-out infinite; }
+  .wifi-procurando .onda-2 { animation-delay: .3s; }
+  .wifi-procurando .onda-3 { animation-delay: .6s; }
+  .wifi-procurando .wifi-risco { animation: risco-desenha 400ms 200ms ease-out both; }
+  .check-desenha { animation: check-desenha 360ms 120ms ease-out both; }
+  .carrinho-pula { animation: carrinho-pula 420ms cubic-bezier(.2,.75,.25,1); }
+  .pedido-novo-entra { animation: faixa-desce 260ms cubic-bezier(.2,.75,.25,1) both; }
+  .sino-balanca { transform-origin: 50% 10%; animation: sino-balanca 900ms ease-in-out 3; }
+  .numero-casa::before { animation: numero-entra 220ms cubic-bezier(.2,.75,.25,1) both; animation-delay: calc(var(--i, 0) * 35ms); }
 }
 @media (prefers-reduced-motion: reduce) {
   .action-motion:hover:not(:disabled), .action-motion:active:not(:disabled) { transform: none; }

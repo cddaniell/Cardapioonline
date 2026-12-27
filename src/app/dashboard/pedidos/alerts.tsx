@@ -114,8 +114,8 @@ export function OrderAlerts() {
   return (
     <div data-testid="avisos-pedidos" data-toques={rings} className="space-y-0">
       {fresh !== null && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 bg-emerald-600 px-4 py-3 text-white sm:px-6">
-          <BellRing className="size-6 shrink-0" aria-hidden />
+        <div role="alert" key={fresh} className="pedido-novo-entra flex flex-wrap items-center gap-3 bg-emerald-600 px-4 py-3 text-white sm:px-6">
+          <BellRing className="sino-balanca size-6 shrink-0" aria-hidden />
           <p className="flex-1 text-lg font-semibold">Pedido novo! #{fresh}</p>
           <Link href="/dashboard/pedidos" onClick={() => setFresh(null)} className="rounded-lg bg-white px-4 py-2 font-semibold text-emerald-800">Ver pedidos</Link>
           <button onClick={() => setFresh(null)} className="px-2 py-2 text-sm underline">Fechar</button>

@@ -11,7 +11,7 @@ import { emailConfirmationRequired } from '@/server/mailer';
 import { can } from '@/server/authz/access';
 import { OrderAlerts } from './pedidos/alerts';
 import type { Metadata } from 'next';
-import { OfflineBar, PwaRegister } from '@/components/pwa/register';
+import { PwaRegister } from '@/components/pwa/register';
 
 export const metadata: Metadata = { manifest: '/painel.webmanifest' };
 import { endSupportAction } from '@/app/admin/(painel)/actions';
@@ -77,7 +77,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         )}
         {!access.support && !user.emailVerified && emailConfirmationRequired() && <VerifyEmailBanner />}
         {can(access, 'pedidos.visualizar') && !access.entitlements.restricted && <OrderAlerts />}
-        <OfflineBar /><PwaRegister />
+        <PwaRegister />
         <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>
     </div>
