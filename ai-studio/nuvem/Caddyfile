@@ -1,0 +1,7 @@
+{$STUDIO_DOMINIO} {
+	request_body {
+		max_size 520MB
+	}
+	reverse_proxy studio:8765
+	header Strict-Transport-Security "max-age=31536000"
+}

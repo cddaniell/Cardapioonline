@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.51.0] — 2026-12-27 — Capa nítida no topo inteiro e API da Meta atualizada
+
+- **Topo do cardápio**: a capa da loja aparece nítida no topo inteiro, sem a parte escurecida e desfocada embaixo. O nome fica por cima, com um destaque atrás na cor escolhida pela loja.
+- **WhatsApp**: versão da API da Meta atualizada de v21.0 (deixa de funcionar em 21/01/2027) para v26.0.
+- **AI Studio** (`ai-studio/`, módulo à parte, não entra no site): painel com produção de artes e vídeos, edição automática, aprovação, agenda, Instagram e WhatsApp pelas APIs oficiais (dependem das chaves da Meta), memória da marca e pacote para rodar na nuvem.
+
 ## [0.50.0] — 2026-12-27 — Visão geral do turno
 
 - Nova **Visão geral**: cabeçalho com a loja, a situação (aberta, fechada ou pausada) e o período (**Hoje, 7 dias e 30 dias**). Ao lado ficam os botões Pedidos e Compartilhar.

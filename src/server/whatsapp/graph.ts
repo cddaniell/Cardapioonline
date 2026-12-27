@@ -5,7 +5,7 @@ import { BUTTONS, type Reply } from '@/lib/whatsapp-bot';
  * Cliente mínimo da WhatsApp Cloud API (Graph API da Meta). Em testes, WHATSAPP_GRAPH_URL
  * aponta para um servidor falso (tests/support/fake-whatsapp.ts).
  */
-const base = () => (process.env.WHATSAPP_GRAPH_URL ?? 'https://graph.facebook.com/v21.0').replace(/\/$/, '');
+const base = () => (process.env.WHATSAPP_GRAPH_URL ?? 'https://graph.facebook.com/v26.0').replace(/\/$/, '');
 
 export class WhatsappSendError extends Error {
   constructor(public outcome: 'retry' | 'failed' | 'unknown') {

@@ -1,0 +1,30 @@
+{
+  "bpm": 120,
+  "duracao": 30,
+  "secoes": [
+    {
+      "inicio": 0,
+      "energia": 1
+    },
+    {
+      "inicio": 3,
+      "energia": 2
+    },
+    {
+      "inicio": 8,
+      "energia": 3
+    },
+    {
+      "inicio": 15,
+      "energia": 4
+    },
+    {
+      "inicio": 23,
+      "energia": 5
+    },
+    {
+      "inicio": 27,
+      "energia": 6
+    }
+  ]
+}

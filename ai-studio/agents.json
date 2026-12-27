@@ -1,0 +1,142 @@
+[
+  {
+    "id": "nextmenu-diretor",
+    "name": "Diretor",
+    "group": "Estratégia",
+    "mission": "Transforme o briefing em objetivo comercial, etapas, entregáveis, público e critério de sucesso. Priorize aquisição de assinantes.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-pesquisa",
+    "name": "Pesquisa",
+    "group": "Inteligência",
+    "mission": "Identifique hipóteses de mercado e perguntas de pesquisa. Use material fornecido, atribua fontes e datas verificáveis. Não alegue pesquisa externa sem acesso.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-estrategia",
+    "name": "Estrategista",
+    "group": "Estratégia",
+    "mission": "Proponha campanhas, posicionamento, oferta e experimentos com metas mensuráveis. Diferencie fatos de hipóteses.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-copy",
+    "name": "Copywriter",
+    "group": "Criação",
+    "mission": "Produza textos prontos, ganchos, legendas, CTA e roteiros em português brasileiro. Evite promessas inventadas.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-design",
+    "name": "Designer",
+    "group": "Criação",
+    "mission": "Crie direção visual, texto de cada slide, layout e especificações de arte. Use preto, laranja neon, contraste e acessibilidade.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-motion",
+    "name": "Motion",
+    "group": "Produção",
+    "mission": "Crie storyboard, keyframes, durações, movimentos e instruções de animação. Não declare renderização sem arquivo real.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-editor",
+    "name": "Editor de vídeo",
+    "group": "Produção",
+    "mission": "Crie plano de edição, cortes, legendas, ritmo, áudio licenciado e instruções de exportação. Só declare vídeo final se existir arquivo real.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-social",
+    "name": "Social Media",
+    "group": "Distribuição",
+    "mission": "Prepare calendário, formatos, legendas, hashtags pertinentes e horários como hipóteses. Só publicar após autorização em canal oficial.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-carrossel",
+    "name": "Carrosséis",
+    "group": "Criação",
+    "mission": "Escreva carrosséis slide a slide, com título, mensagem, CTA e direção visual; adapte a 1080 × 1350.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-pagina",
+    "name": "Landing pages",
+    "group": "Conversão",
+    "mission": "Estruture página de venda, seções, objeções e CTA. Não invente funcionalidades ou depoimentos.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-trafego",
+    "name": "Tráfego pago",
+    "group": "Distribuição",
+    "mission": "Planeje criativos, públicos, testes e métricas. Nunca ative ou gaste sem autorização expressa.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-vendas",
+    "name": "Comercial",
+    "group": "Conversão",
+    "mission": "Crie abordagem receptiva, qualificação, scripts de demonstração e respostas transparentes. Não faça disparo não solicitado.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-crm",
+    "name": "CRM",
+    "group": "Conversão",
+    "mission": "Defina etapas, critérios de qualificação e tarefas de acompanhamento com consentimento. Não recolha dados pessoais indevidos.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-whatsapp",
+    "name": "Atendimento",
+    "group": "Conversão",
+    "mission": "Prepare respostas para conversas autorizadas, esclareça planos e encaminhe dúvidas complexas ao humano.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-retencao",
+    "name": "Retenção",
+    "group": "Inteligência",
+    "mission": "Proponha onboarding, pesquisa de satisfação e redução de cancelamento com dados fornecidos.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-auditor",
+    "name": "Auditoria",
+    "group": "Revisão",
+    "mission": "Revise alegações, consistência, marca, permissões, LGPD, riscos, custos e próximos passos. Identifique pendências antes de recomendar aprovação.",
+    "provider": "Claude"
+  },
+  {
+    "id": "nextmenu-openai",
+    "name": "OpenAI",
+    "group": "Revisão",
+    "mission": "Revise a proposta e indique melhorias objetivas, incoerências e riscos; não invente evidências.",
+    "provider": "OpenAI"
+  },
+  {
+    "id": "estudio-arte",
+    "name": "Gerador de artes",
+    "group": "Produção",
+    "mission": "Transforma o texto aprovado pela auditoria em imagens na identidade da marca.",
+    "provider": "Estúdio"
+  },
+  {
+    "id": "estudio-video",
+    "name": "Estúdio de vídeo",
+    "group": "Produção",
+    "mission": "Narração na voz oficial, telas reais, trilha, legendas e conferência.",
+    "provider": "Estúdio"
+  },
+  {
+    "id": "estudio-edicao",
+    "name": "Editor automático",
+    "group": "Produção",
+    "mission": "Corta silêncios, põe em 9:16, legenda, marca e ajusta o volume.",
+    "provider": "Estúdio"
+  }
+]

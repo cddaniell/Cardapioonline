@@ -1,0 +1,17 @@
+**
+!ai-studio
+!video-studio
+!src/lib
+!public/brand
+**/node_modules
+**/.venv
+**/__pycache__
+**/.env
+**/.env.*
+ai-studio/data
+ai-studio/nuvem
+ai-studio/.claude/settings.local.json
+video-studio/producoes
+video-studio/entrega
+video-studio/originais
+video-studio/out

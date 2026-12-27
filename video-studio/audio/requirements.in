@@ -1,0 +1,5 @@
+# Narração (voz do Google, por HTTPS) e legendas (Faster Whisper)
+numpy
+soundfile
+scipy
+faster-whisper

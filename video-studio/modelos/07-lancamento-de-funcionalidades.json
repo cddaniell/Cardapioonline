@@ -1,0 +1,36 @@
+{
+  "id": "07-lancamento-de-funcionalidades",
+  "modelo": "07-lancamento-de-funcionalidades",
+  "objetivo": "Anunciar um recurso novo, só depois de ele estar no ar",
+  "formato": "reels",
+  "capa": {"titulo": "Cozinha cheia? *Pausa*"},
+  "cenas": [
+    {
+      "tipo": "oferta",
+      "duracao": 3,
+      "energia": 2,
+      "selo": "Novidade",
+      "valor": "Pausa",
+      "depois": "nos pedidos por um tempo",
+      "fala": "Cozinha cheia? Agora dá pra pausar.",
+      "legenda": "nao"
+    },
+    {
+      "tipo": "paineis",
+      "energia": 3,
+      "fala": "Você escolhe trinta minutos, uma ou duas horas, ou até reabrir. O cardápio volta sozinho na hora marcada.",
+      "itens": [{"titulo": "*Pausar* pedidos", "src": "telas/cel-inicio.png", "recorte": {"x": 8, "y": 1128, "w": 374, "h": 308}}]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

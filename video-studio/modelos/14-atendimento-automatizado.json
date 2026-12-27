@@ -1,0 +1,43 @@
+{
+  "id": "14-atendimento-automatizado",
+  "modelo": "14-atendimento-automatizado",
+  "objetivo": "Mostrar o robô de atendimento. Ele depende da conta Meta da loja",
+  "formato": "reels",
+  "aviso": "Tela real com dados de demonstração. Precisa da conta da loja no WhatsApp Business",
+  "capa": {"titulo": "Resposta *na hora*"},
+  "cenas": [
+    {
+      "tipo": "mensagens",
+      "energia": 1,
+      "legenda": "grande",
+      "fala": "Onze da noite, e o cliente pergunta se tá aberto.",
+      "palavra": "aberto",
+      "mensagens": ["Oi, tá aberto?", "Me manda o cardápio?", "Quanto tá a entrega?", "Tem opção sem cebola?", "Cadê meu pedido?", "Aceita Pix?", "Alguém me responde?"],
+      "perdida": "Vocês tão abertos?"
+    },
+    {
+      "tipo": "paineis",
+      "energia": 3,
+      "fala": "O atendimento automático responde horário, endereço e cardápio, e manda o link pra pedir.",
+      "itens": [{"titulo": "Resposta *na hora*", "src": "telas/cel-atendimento-inteiro.png", "recorte": {"x": 8, "y": 620, "w": 374, "h": 235}}]
+    },
+    {
+      "tipo": "lista",
+      "energia": 4,
+      "titulo": "Você *decide*",
+      "fala": "Se o cliente quer falar com alguém, a conversa passa pra sua equipe.",
+      "itens": [{"texto": "Responde dúvidas comuns", "em": 0.2}, {"texto": "Passa pra equipe quando precisa", "palavra": "equipe"}]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

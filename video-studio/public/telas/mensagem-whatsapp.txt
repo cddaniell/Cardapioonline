@@ -1,0 +1,16 @@
+*Pedido #117* – Burger Modelo
+
+1x X-Burger da Casa – R$ 33,90
+   + Ao ponto
+   + Bacon (R$ 5,00)
+1x Refrigerante 350 ml – R$ 7,00
+
+Subtotal: R$ 40,90
+Entrega (Centro): R$ 6,00
+*Total: R$ 46,90*
+
+Pagamento: Pix (na entrega)
+Entregar em: Rua Exemplo, 100 – Centro
+Nome: Marina (demo)
+
+Acompanhar o pedido: http://localhost:3105/pedido/c3b9b103-99ba-47aa-9321-1473d880d0ba.DkiOQK78LRez4kbPw_H6s6kjTeKDDU5D

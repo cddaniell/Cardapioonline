@@ -1,0 +1,59 @@
+{
+  "id": "01-cinematografico-15s",
+  "modelo": "01-cinematografico-15s",
+  "objetivo": "Marca forte em 15 segundos, só com trilha e texto",
+  "formato": "reels",
+  "capa": {"titulo": "O próximo nível do seu *negócio*"},
+  "cenas": [
+    {"tipo": "texto", "duracao": 2.5, "energia": 1, "linhas": ["Sexta à noite.", "Casa *cheia*."]},
+    {
+      "tipo": "mensagens",
+      "duracao": 2.5,
+      "energia": 2,
+      "em": 1.6,
+      "mensagens": [
+        "Oi, tá aberto?",
+        "Me manda o cardápio?",
+        "Quanto tá a entrega?",
+        "Tem opção sem cebola?",
+        "Cadê meu pedido?",
+        "Aceita Pix?",
+        "Alguém me responde?",
+        "Oi???"
+      ],
+      "perdida": "2 X-Burger e 1 suco, por favor"
+    },
+    {
+      "tipo": "celular",
+      "duracao": 4,
+      "energia": 3,
+      "titulo": "O pedido chega *pronto*",
+      "telas": [{"src": "telas/cardapio-produtos.png", "em": 0, "toque": [195, 300], "toqueEm": 1.0}, {"src": "telas/pedido-recebido.png", "em": 1.6}],
+      "cartoes": [{"rotulo": "Pedido novo no painel", "em": 2.4, "src": "telas/cel-pedidos-novo-inteiro.png", "recorte": {"x": 8, "y": 1125, "w": 374, "h": 218}}]
+    },
+    {
+      "tipo": "reuniao",
+      "duracao": 3,
+      "energia": 4,
+      "titulo": "Tudo num *lugar só*",
+      "em": 1.8,
+      "itens": [
+        {"src": "telas/cardapio-produtos.png", "recorte": {"x": 0, "y": 60, "w": 390, "h": 480}},
+        {"src": "telas/cel-pedidos-novo-inteiro.png", "recorte": {"x": 8, "y": 1125, "w": 374, "h": 218}},
+        {"src": "telas/cel-caixa.png", "recorte": {"x": 8, "y": 188, "w": 374, "h": 508}},
+        {"src": "telas/cel-relatorios.png", "recorte": {"x": 8, "y": 838, "w": 374, "h": 300}},
+        {"src": "telas/cel-cozinha.png", "recorte": {"x": 4, "y": 618, "w": 382, "h": 215}},
+        {"src": "telas/cel-estoque.png", "recorte": {"x": 14, "y": 655, "w": 362, "h": 510}}
+      ]
+    },
+    {
+      "tipo": "marca",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3
+    }
+  ]
+}

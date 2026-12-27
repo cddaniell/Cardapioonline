@@ -1,0 +1,467 @@
+{
+  "id": "comercial-30s-v2",
+  "modelo": "campanha",
+  "objetivo": "Vender: mostrar o caminho do pedido e levar ao teste grátis",
+  "publico": "Donos de restaurantes, lanchonetes, pizzarias, hamburguerias, cafeterias, açaíterias e delivery",
+  "formato": "reels",
+  "fps": 30,
+  "voz": "nextmenu",
+  "estilo": "publicitario",
+  "cor": "#FF641C",
+  "legendas": true,
+  "aviso": "Telas reais do sistema com dados de demonstração",
+  "trilha": {
+    "usar": true,
+    "clima": "animado",
+    "bpm": 124,
+    "volume": 0.3
+  },
+  "capa": {
+    "titulo": "Seu WhatsApp *não para?*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Pedido no meio de 40 mensagens some mesmo.\n\nNa NextMenu, o cliente pede pelo cardápio digital e o pedido aparece no seu painel, pronto pra cozinha.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#restaurante",
+      "#lanchonete"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Seu WhatsApp não para? Pedido se perdeu? Chega disso!",
+      "atraso": 0.08,
+      "legenda": "nao",
+      "energia": 2,
+      "batidas": [
+        {
+          "texto": "Seu WhatsApp *não para?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Pedido se *perdeu?*",
+          "modo": "pergunta",
+          "palavra": "Pedido"
+        },
+        {
+          "texto": "Chega disso!",
+          "modo": "resposta",
+          "palavra": "Chega"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Com o cardápio digital, o cliente escolhe, monta e pede pelo celular!",
+      "atraso": 0.12,
+      "energia": 3,
+      "letreiro": "Cardápio digital",
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 1.2,
+          "titulo": "Cardápio *digital*",
+          "mira": 0.46
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "E o pedido cai direto no seu painel!",
+      "atraso": 0.12,
+      "energia": 4,
+      "letreiro": "Pedido novo",
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-envia.mp4",
+          "de": 1.5,
+          "aparelho": "duo",
+          "titulo": "Cai no *painel*",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.9,
+          "src2": "gravacoes/painel-recebe.mp4",
+          "de2": 13.2,
+          "rotulos": [
+            "Cliente envia",
+            "Painel recebe"
+          ]
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Cozinha, estoque, entregas e financeiro? Tudo num lugar só!",
+      "atraso": 0.12,
+      "energia": 4,
+      "letreiro": "NextMenu",
+      "clipes": [
+        {
+          "src": "gravacoes/cozinha.mp4",
+          "de": 0.5,
+          "titulo": "*Cozinha*",
+          "mira": 0.42
+        },
+        {
+          "src": "gravacoes/estoque.mp4",
+          "de": 0.3,
+          "titulo": "*Estoque*",
+          "mira": 0.3,
+          "palavra": "estoque"
+        },
+        {
+          "src": "gravacoes/entregas.mp4",
+          "de": 0.3,
+          "titulo": "*Entregas*",
+          "mira": 0.4,
+          "palavra": "entregas"
+        },
+        {
+          "src": "gravacoes/financeiro.mp4",
+          "de": 0.1,
+          "vel": 0.8,
+          "titulo": "*Financeiro*",
+          "mira": 0.35,
+          "palavra": "financeiro"
+        }
+      ]
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Mensalidade fixa. Sem taxa por pedido!",
+      "atraso": 0.38,
+      "legenda": "nao",
+      "energia": 4,
+      "batidas": [
+        {
+          "texto": "Mensalidade *fixa*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Sem taxa por pedido",
+          "modo": "resposta",
+          "palavra": "Sem"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu! Teste grátis por 14 dias!",
+      "atraso": 0.1,
+      "legenda": "nao",
+      "energia": 6,
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste"
+    }
+  ],
+  "linha": [
+    {
+      "inicio": 0,
+      "duracao": 4.566666666666666,
+      "atraso": 0.08,
+      "wav": "producoes/comercial-30s-v2/cena-01-3269d53ad0f5.wav",
+      "palavras": [
+        {
+          "p": "Seu",
+          "i": 0,
+          "f": 0.2
+        },
+        {
+          "p": "WhatsApp",
+          "i": 0.2,
+          "f": 0.48
+        },
+        {
+          "p": "não",
+          "i": 0.48,
+          "f": 0.76
+        },
+        {
+          "p": "para?",
+          "i": 0.76,
+          "f": 1.14
+        },
+        {
+          "p": "Pedido",
+          "i": 1.4,
+          "f": 1.88
+        },
+        {
+          "p": "se",
+          "i": 1.88,
+          "f": 2.02
+        },
+        {
+          "p": "perdeu?",
+          "i": 2.02,
+          "f": 2.5
+        },
+        {
+          "p": "Chega",
+          "i": 2.74,
+          "f": 3.18
+        },
+        {
+          "p": "disso!",
+          "i": 3.18,
+          "f": 3.6
+        }
+      ]
+    },
+    {
+      "inicio": 4.566666666666666,
+      "duracao": 4.566666666666666,
+      "atraso": 0.12,
+      "wav": "producoes/comercial-30s-v2/cena-02-4f8b776503b4.wav",
+      "palavras": [
+        {
+          "p": "Com",
+          "i": 0,
+          "f": 0.08
+        },
+        {
+          "p": "o",
+          "i": 0.08,
+          "f": 0.16
+        },
+        {
+          "p": "cardápio",
+          "i": 0.16,
+          "f": 0.58
+        },
+        {
+          "p": "digital,",
+          "i": 0.58,
+          "f": 1.02
+        },
+        {
+          "p": "o",
+          "i": 1.24,
+          "f": 1.29
+        },
+        {
+          "p": "cliente",
+          "i": 1.29,
+          "f": 1.62
+        },
+        {
+          "p": "escolhe,",
+          "i": 1.62,
+          "f": 2.14
+        },
+        {
+          "p": "monta",
+          "i": 2.22,
+          "f": 2.8
+        },
+        {
+          "p": "e",
+          "i": 2.8,
+          "f": 2.96
+        },
+        {
+          "p": "pede",
+          "i": 2.96,
+          "f": 3.22
+        },
+        {
+          "p": "pelo",
+          "i": 3.22,
+          "f": 3.4
+        },
+        {
+          "p": "celular!",
+          "i": 3.4,
+          "f": 3.74
+        }
+      ]
+    },
+    {
+      "inicio": 9.133333333333333,
+      "duracao": 2.6666666666666665,
+      "atraso": 0.12,
+      "wav": "producoes/comercial-30s-v2/cena-03-9132d6ba0c81.wav",
+      "palavras": [
+        {
+          "p": "E",
+          "i": 0,
+          "f": 0.26
+        },
+        {
+          "p": "o",
+          "i": 0.26,
+          "f": 0.31
+        },
+        {
+          "p": "pedido",
+          "i": 0.31,
+          "f": 0.62
+        },
+        {
+          "p": "cai",
+          "i": 0.62,
+          "f": 0.8
+        },
+        {
+          "p": "direto",
+          "i": 0.8,
+          "f": 1.38
+        },
+        {
+          "p": "no",
+          "i": 1.38,
+          "f": 1.5
+        },
+        {
+          "p": "seu",
+          "i": 1.5,
+          "f": 1.62
+        },
+        {
+          "p": "painel!",
+          "i": 1.62,
+          "f": 1.96
+        }
+      ]
+    },
+    {
+      "inicio": 11.8,
+      "duracao": 5.066666666666666,
+      "atraso": 0.12,
+      "wav": "producoes/comercial-30s-v2/cena-04-f304e01b116f.wav",
+      "palavras": [
+        {
+          "p": "Cozinha,",
+          "i": 0,
+          "f": 0.84
+        },
+        {
+          "p": "estoque,",
+          "i": 1.04,
+          "f": 1.64
+        },
+        {
+          "p": "entregas",
+          "i": 1.82,
+          "f": 2.42
+        },
+        {
+          "p": "e",
+          "i": 2.42,
+          "f": 2.52
+        },
+        {
+          "p": "financeiro?",
+          "i": 2.52,
+          "f": 3.04
+        },
+        {
+          "p": "Tudo",
+          "i": 3.28,
+          "f": 3.54
+        },
+        {
+          "p": "num",
+          "i": 3.54,
+          "f": 3.8
+        },
+        {
+          "p": "lugar",
+          "i": 3.8,
+          "f": 4.1
+        },
+        {
+          "p": "só!",
+          "i": 4.1,
+          "f": 4.36
+        }
+      ]
+    },
+    {
+      "inicio": 16.866666666666667,
+      "duracao": 3.6,
+      "atraso": 0.38,
+      "wav": "producoes/comercial-30s-v2/cena-05-58511352eaaf.wav",
+      "palavras": [
+        {
+          "p": "Mensalidade",
+          "i": 0,
+          "f": 0.82
+        },
+        {
+          "p": "fixa.",
+          "i": 0.82,
+          "f": 1.44
+        },
+        {
+          "p": "Sem",
+          "i": 1.5,
+          "f": 1.78
+        },
+        {
+          "p": "taxa",
+          "i": 1.78,
+          "f": 2.18
+        },
+        {
+          "p": "por",
+          "i": 2.18,
+          "f": 2.3
+        },
+        {
+          "p": "pedido!",
+          "i": 2.3,
+          "f": 2.66
+        }
+      ]
+    },
+    {
+      "inicio": 20.466666666666665,
+      "duracao": 3.2333333333333334,
+      "atraso": 0.1,
+      "wav": "producoes/comercial-30s-v2/cena-06-7db8b2fef43b.wav",
+      "palavras": [
+        {
+          "p": "NextMenu!",
+          "i": 0,
+          "f": 0.96
+        },
+        {
+          "p": "Teste",
+          "i": 0.96,
+          "f": 1.24
+        },
+        {
+          "p": "grátis",
+          "i": 1.24,
+          "f": 1.62
+        },
+        {
+          "p": "por",
+          "i": 1.62,
+          "f": 1.74
+        },
+        {
+          "p": "14",
+          "i": 1.74,
+          "f": 2.12
+        },
+        {
+          "p": "dias!",
+          "i": 2.12,
+          "f": 2.42
+        }
+      ]
+    }
+  ],
+  "musica": "producoes/comercial-30s-v2/trilha.wav"
+}

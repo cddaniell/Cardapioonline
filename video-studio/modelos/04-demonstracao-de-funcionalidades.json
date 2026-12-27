@@ -1,0 +1,43 @@
+{
+  "id": "04-demonstracao-de-funcionalidades",
+  "modelo": "04-demonstracao-de-funcionalidades",
+  "objetivo": "Mostrar um caminho completo no sistema",
+  "formato": "reels",
+  "capa": {"titulo": "Um pedido, do *começo ao fim*"},
+  "cenas": [
+    {"tipo": "texto", "energia": 1, "fala": "Olha como um pedido entra na NextMenu.", "linhas": ["Um pedido, do", "*começo ao fim*"]},
+    {
+      "tipo": "celular",
+      "energia": 3,
+      "titulo": "O cliente *pede*",
+      "fala": "O cliente abre o cardápio, escolhe o lanche, põe o bacon, e envia.",
+      "telas": [
+        {"src": "telas/cardapio-produtos.png", "em": 0, "toque": [195, 300], "toqueEm": 1.0},
+        {"src": "telas/produto.png", "em": 1.4, "entrada": "baixo", "toque": [195, 748], "toqueEm": 1.0},
+        {"src": "telas/finalizar-fim.png", "em": 2.8, "toque": [195, 804], "toqueEm": 0.85},
+        {"src": "telas/pedido-recebido.png", "em": 4.0}
+      ]
+    },
+    {
+      "tipo": "paineis",
+      "energia": 3,
+      "fala": "Na loja, o pedido aparece no painel com aviso sonoro. A cozinha recebe a comanda. E a entrega já sai com o endereço.",
+      "itens": [
+        {"titulo": "Chega no *painel*", "src": "telas/cel-pedidos-novo-inteiro.png", "recorte": {"x": 8, "y": 1125, "w": 374, "h": 218}},
+        {"titulo": "Vai pra *cozinha*", "palavra": "cozinha", "src": "telas/cel-cozinha.png", "recorte": {"x": 4, "y": 588, "w": 382, "h": 452}},
+        {"titulo": "Sai pra *entrega*", "palavra": "entrega", "src": "telas/cel-entregas.png", "recorte": {"x": 8, "y": 480, "w": 374, "h": 322}}
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

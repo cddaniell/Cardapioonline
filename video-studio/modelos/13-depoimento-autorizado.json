@@ -1,0 +1,30 @@
+{
+  "id": "13-depoimento-autorizado",
+  "modelo": "13-depoimento-autorizado",
+  "objetivo": "Fala real de um cliente, com autorização por escrito",
+  "formato": "reels",
+  "trilha": {"usar": true, "bpm": 100, "volume": 0.35},
+  "capa": {"titulo": "Quem usa *conta*"},
+  "cenas": [
+    {
+      "tipo": "depoimento",
+      "duracao": 8,
+      "energia": 5,
+      "citacao": "[preencher com a fala real do cliente]",
+      "autor": "[preencher nome]",
+      "loja": "[preencher loja e cidade]",
+      "autorizado": false
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

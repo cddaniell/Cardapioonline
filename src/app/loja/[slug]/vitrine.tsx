@@ -126,29 +126,27 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
   const dot = status?.kind === 'aberta' ? 'bg-emerald-500' : status?.kind === 'pausada' ? 'bg-amber-400' : 'bg-stone-400';
   const statusBox = status?.kind === 'aberta' ? 'bg-emerald-50 text-emerald-950 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-100 dark:ring-emerald-800'
     : status?.kind === 'pausada' ? 'bg-amber-50 text-amber-950 ring-amber-300 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-800' : 'bg-stone-100 text-stone-900 ring-stone-300 dark:bg-stone-800 dark:text-stone-100 dark:ring-stone-700';
+  const cover = store.coverUrl ?? '/img/ilustracoes/capa-padrao.webp';
 
   return (
     <div style={style} className="loja-tema min-h-dvh bg-stone-50 text-[17px] text-stone-900 dark:bg-ink dark:text-stone-100">
       {store.preview && <p className="bg-amber-400 px-4 py-2 text-center text-sm text-stone-950">Prévia: este cardápio ainda não está publicado. Só você e sua equipe podem vê-lo.</p>}
       {store.demo && <p data-testid="aviso-demonstracao" className="bg-sky-700 px-4 py-2 text-center text-sm text-white">Cardápio de demonstração: veja como fica a sua loja. Ele não recebe pedidos. <Link href="/cadastro" className="font-semibold underline">Criar o meu cardápio</Link></p>}
 
-      {/* A capa cobre o topo todo: inteira em cima e, por trás da logo e do nome, a mesma imagem escurecida e desfocada. */}
-      <header data-testid="topo-loja" className="relative isolate overflow-hidden text-white" style={{ background: colors.header }}>
+      <header data-testid="topo-loja" style={{ background: colors.header, color: colors.onHeader }} className="relative overflow-hidden">
         <ClientThemeToggle className="absolute right-3 top-3 z-20" />
+        {/* A capa cobre o topo inteiro. Em tela larga, uma cópia desfocada preenche os lados. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img aria-hidden src={store.coverUrl ?? '/img/ilustracoes/capa-padrao.webp'} alt="" className="absolute inset-0 -z-10 size-full scale-125 object-cover blur-2xl brightness-[.45]" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-black/20 to-black/55" />
-        <div className="relative mx-auto max-w-3xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={store.coverUrl ?? '/img/ilustracoes/capa-padrao.webp'} alt="" className="aspect-[8/3] w-full object-cover [mask-image:linear-gradient(to_bottom,#000_70%,transparent)]" />
-        </div>
-        <div className="mx-auto flex max-w-3xl items-end gap-4 px-4 pb-5 [text-shadow:0_1px_3px_rgb(0_0_0/.45)]">
-          <div data-testid="logo-loja" className="relative z-10 -mt-12 size-24 shrink-0 overflow-hidden rounded-3xl bg-white shadow-xl ring-4 ring-white dark:bg-graphite">
+        <img src={cover} alt="" className="absolute inset-0 hidden size-full scale-110 object-cover opacity-70 blur-2xl sm:block" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={cover} alt="" data-testid="capa-loja" className="absolute inset-y-0 left-1/2 h-full w-full max-w-3xl -translate-x-1/2 object-cover" />
+        <div className="relative mx-auto flex min-h-60 max-w-3xl items-end gap-3 px-4 pb-4 pt-28 sm:min-h-72">
+          <div data-testid="logo-loja" className="size-24 shrink-0 overflow-hidden rounded-3xl bg-white shadow-xl ring-4 ring-white dark:bg-graphite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {store.logoUrl ? <img src={store.logoUrl} alt={`Logo ${store.name}`} className="size-full object-cover" />
               : <span aria-hidden style={{ background: colors.primary, color: colors.onPrimary }} className="grid size-full place-items-center text-4xl font-bold">{store.name[0]}</span>}
           </div>
-          <div className="relative z-10 min-w-0 pt-3">
+          <div data-testid="nome-loja" style={{ background: `color-mix(in srgb, ${colors.header} 88%, transparent)` }} className="min-w-0 rounded-2xl px-4 py-2.5 shadow-lg backdrop-blur-sm">
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{store.name}</h1>
             <p className="opacity-85">{store.segment}{store.city ? ` · ${store.city}` : ''}</p>
             {store.rating && (

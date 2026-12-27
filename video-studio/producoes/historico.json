@@ -1,0 +1,212 @@
+[
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c6-demonstracao-real",
+    "modelo": "demonstracao",
+    "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T18:02:56.872Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "ai-e65d1f7f4df9",
+    "modelo": "campanha",
+    "objetivo": "Hamburgueria: cozinha sem papel",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T17:47:01.526Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "comercial-30s-v2",
+    "modelo": "campanha",
+    "objetivo": "Vender: mostrar o caminho do pedido e levar ao teste grátis",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:58:03.502Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-15s-a",
+    "modelo": "campanha",
+    "objetivo": "Curto 15 s, versão A: correria",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:43:15.575Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "comercial-12s",
+    "modelo": "campanha",
+    "objetivo": "Comercial curto com a voz oficial aprovada",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:40:25.522Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c2-problema-solucao",
+    "modelo": "campanha",
+    "objetivo": "Mostrar a dor dos pedidos perdidos e a solução",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:37:32.949Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-15s-b",
+    "modelo": "campanha",
+    "objetivo": "Curto 15 s, versão B: convite",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:26:05.282Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-10s-b",
+    "modelo": "campanha",
+    "objetivo": "Curto 10 s, versão B: preço justo",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:20:34.641Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-10s-a",
+    "modelo": "campanha",
+    "objetivo": "Curto 10 s, versão A: pergunta",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:18:22.254Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-06s-b",
+    "modelo": "campanha",
+    "objetivo": "Curto 6 s, versão B: benefício",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:16:25.235Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c4-gestao-completa",
+    "modelo": "campanha",
+    "objetivo": "Mostrar pedidos, estoque, financeiro e controle",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T10:06:19.961Z",
+    "conferencia": "com avisos"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c3-whatsapp-automatico",
+    "modelo": "campanha",
+    "objetivo": "Mostrar o atendimento automático no WhatsApp",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:59:49.433Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c1-apresentacao",
+    "modelo": "campanha",
+    "objetivo": "Apresentar a NextMenu e o ciclo completo do pedido",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:49:36.520Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c5-conversao",
+    "modelo": "campanha",
+    "objetivo": "Levar ao teste grátis",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:41:43.606Z",
+    "conferencia": "com avisos"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c7-06s-a",
+    "modelo": "campanha",
+    "objetivo": "Curto 6 s, versão A: dor",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-26T09:28:25.246Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "comercial-30s",
+    "modelo": "02-comercial-narrado-30s",
+    "objetivo": "Levar donos de restaurante a testar a NextMenu grátis por 14 dias",
+    "formatos": [
+      "reels",
+      "feed",
+      "youtube"
+    ],
+    "em": "2026-12-25T00:47:53.327Z",
+    "conferencia": "ok"
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "id": "12-apresentacao-de-cardapio",
+  "modelo": "12-apresentacao-de-cardapio",
+  "objetivo": "Mostrar o cardápio digital de uma loja (com autorização, se for de cliente)",
+  "formato": "reels",
+  "capa": {"titulo": "Seu cardápio no *celular*"},
+  "cenas": [
+    {"tipo": "texto", "energia": 1, "fala": "Esse é o cardápio que o seu cliente vê.", "linhas": ["O cardápio que", "o *cliente* vê"]},
+    {
+      "tipo": "celular",
+      "energia": 3,
+      "titulo": "Fotos e *preços*",
+      "fala": "Fotos, preços e categorias, tudo no celular, sem baixar aplicativo.",
+      "telas": [{"src": "telas/cardapio-inteiro.png", "em": 0, "rolar": [0, 1500]}]
+    },
+    {
+      "tipo": "celular",
+      "energia": 4,
+      "titulo": "Do jeito *dele*",
+      "fala": "Ele escolhe o ponto da carne, os adicionais, e vê o total antes de enviar.",
+      "telas": [{"src": "telas/produto.png", "em": 0, "toque": [195, 748], "toqueEm": 2.0}, {"src": "telas/finalizar-fim.png", "palavra": "total"}]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "legenda": "nao",
+      "palavra": "Teste",
+      "estilo": "publicitario",
+      "duracao": 3.4,
+      "energia": 6
+    }
+  ]
+}

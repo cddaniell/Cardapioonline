@@ -1,0 +1,759 @@
+{
+  "id": "comercial-30s",
+  "modelo": "02-comercial-narrado-30s",
+  "objetivo": "Levar donos de restaurante a testar a NextMenu grátis por 14 dias",
+  "publico": "Donos de lanchonete, hamburgueria, pizzaria e restaurante que recebem pedido pelo WhatsApp",
+  "formato": "reels",
+  "fps": 30,
+  "voz": "alex",
+  "estilo": "comercial",
+  "cor": "#FF641C",
+  "legendas": true,
+  "aviso": "Telas reais do sistema com dados de demonstração",
+  "trilha": {
+    "usar": true,
+    "bpm": 120,
+    "volume": 0.5
+  },
+  "capa": {
+    "titulo": "Seu WhatsApp *não para?*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Sexta à noite, WhatsApp apitando sem parar, e um pedido fica pra trás.\n\nCom a NextMenu o cliente monta o pedido no cardápio digital, e ele chega pronto pra loja. Cozinha, estoque, caixa, entregas e financeiro no mesmo painel.\n\nTeste grátis por 14 dias. O link tá na bio.",
+    "hashtags": [
+      "#cardapiodigital",
+      "#restaurante",
+      "#hamburgueria",
+      "#delivery",
+      "#donoderestaurante"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "mensagens",
+      "duracao": 3,
+      "fala": "Seu WhatsApp não para. E um pedido se perdeu.",
+      "atraso": 0.05,
+      "estilo": "publicitario",
+      "legenda": "grande",
+      "energia": 1,
+      "mensagens": [
+        "Oi, tá aberto?",
+        "Me manda o cardápio?",
+        "Quanto tá a entrega?",
+        "Tem opção sem cebola?",
+        "Cadê meu pedido?",
+        "Aceita Pix?",
+        "Alguém me responde?",
+        "Oi???",
+        "Quero fazer um pedido",
+        "Ainda dá tempo de pedir?"
+      ],
+      "perdida": "2 X-Burger e 1 suco, por favor",
+      "palavra": "perdeu"
+    },
+    {
+      "tipo": "problemas",
+      "duracao": 5,
+      "fala": "É cliente esperando, comanda sumida, e o caixa que nunca bate no fim da noite.",
+      "atraso": 0.15,
+      "energia": 2,
+      "cartoes": [
+        {
+          "desenho": "espera",
+          "texto": "E o meu pedido?",
+          "detalhe": "esperando"
+        },
+        {
+          "desenho": "comanda",
+          "texto": "Mesa 7",
+          "detalhe": "Cadê a comanda?",
+          "palavra": "comanda"
+        },
+        {
+          "desenho": "caixa",
+          "texto": "Fechamento do caixa",
+          "palavra": "caixa"
+        }
+      ]
+    },
+    {
+      "tipo": "celular",
+      "duracao": 7,
+      "fala": "Com a NextMenu, o cliente monta o pedido no seu cardápio digital. E ele chega pronto: no painel e no WhatsApp da loja.",
+      "atraso": 0.2,
+      "titulo": "Cardápio *digital*",
+      "energia": 3,
+      "telas": [
+        {
+          "src": "telas/cardapio-produtos.png",
+          "em": 0,
+          "toque": [
+            195,
+            300
+          ],
+          "toqueEm": 1
+        },
+        {
+          "src": "telas/produto.png",
+          "em": 1.3,
+          "toque": [
+            195,
+            748
+          ],
+          "toqueEm": 1.05,
+          "entrada": "baixo"
+        },
+        {
+          "src": "telas/finalizar-fim.png",
+          "em": 2.7,
+          "toque": [
+            195,
+            804
+          ],
+          "toqueEm": 0.85
+        },
+        {
+          "src": "telas/pedido-recebido.png",
+          "em": 3.9
+        }
+      ],
+      "cartoes": [
+        {
+          "src": "telas/cel-pedidos-novo-inteiro.png",
+          "recorte": {
+            "x": 8,
+            "y": 1125,
+            "w": 374,
+            "h": 218
+          },
+          "rotulo": "Pedido novo no painel",
+          "palavra": "painel"
+        },
+        {
+          "src": "",
+          "rotulo": "No WhatsApp da loja",
+          "texto": "*Pedido #117*\n1x X-Burger da Casa\n   + Ao ponto  + Bacon\n1x Refrigerante 350 ml\n*Total: R$ 46,90*",
+          "palavra": "WhatsApp"
+        }
+      ]
+    },
+    {
+      "tipo": "paineis",
+      "duracao": 8,
+      "fala": "A cozinha vê na hora. O estoque baixa sozinho. E o caixa, as entregas e o financeiro ficam organizados no mesmo painel.",
+      "atraso": 0.2,
+      "energia": 4,
+      "itens": [
+        {
+          "src": "telas/cel-cozinha.png",
+          "recorte": {
+            "x": 4,
+            "y": 588,
+            "w": 382,
+            "h": 452
+          },
+          "titulo": "*Cozinha* na hora"
+        },
+        {
+          "src": "telas/cel-estoque.png",
+          "recorte": {
+            "x": 14,
+            "y": 655,
+            "w": 362,
+            "h": 510
+          },
+          "titulo": "*Estoque* baixa sozinho",
+          "palavra": "estoque"
+        },
+        {
+          "src": "telas/cel-caixa.png",
+          "recorte": {
+            "x": 8,
+            "y": 188,
+            "w": 374,
+            "h": 508
+          },
+          "titulo": "*Caixa* conferido",
+          "palavra": "E"
+        },
+        {
+          "src": "telas/cel-entregas.png",
+          "recorte": {
+            "x": 8,
+            "y": 480,
+            "w": 374,
+            "h": 322
+          },
+          "titulo": "*Entregas* em dia",
+          "palavra": "entregas"
+        },
+        {
+          "src": "telas/cel-financeiro.png",
+          "recorte": {
+            "x": 4,
+            "y": 186,
+            "w": 382,
+            "h": 462
+          },
+          "titulo": "*Financeiro* claro",
+          "palavra": "financeiro"
+        }
+      ]
+    },
+    {
+      "tipo": "reuniao",
+      "duracao": 4,
+      "fala": "Atendimento e gestão num lugar só. Menos correria, mais controle.",
+      "atraso": 0.05,
+      "titulo": "Tudo num *lugar só*",
+      "energia": 5,
+      "itens": [
+        {
+          "src": "telas/cardapio-produtos.png",
+          "recorte": {
+            "x": 0,
+            "y": 60,
+            "w": 390,
+            "h": 480
+          }
+        },
+        {
+          "src": "telas/cel-pedidos-novo-inteiro.png",
+          "recorte": {
+            "x": 8,
+            "y": 1125,
+            "w": 374,
+            "h": 218
+          }
+        },
+        {
+          "src": "telas/cel-caixa.png",
+          "recorte": {
+            "x": 8,
+            "y": 188,
+            "w": 374,
+            "h": 420
+          }
+        },
+        {
+          "src": "telas/cel-relatorios.png",
+          "recorte": {
+            "x": 8,
+            "y": 838,
+            "w": 374,
+            "h": 300
+          }
+        },
+        {
+          "src": "telas/cel-cozinha.png",
+          "recorte": {
+            "x": 4,
+            "y": 618,
+            "w": 382,
+            "h": 215
+          }
+        },
+        {
+          "src": "telas/cel-estoque.png",
+          "recorte": {
+            "x": 14,
+            "y": 655,
+            "w": 362,
+            "h": 420
+          }
+        }
+      ],
+      "palavra": "Menos"
+    },
+    {
+      "tipo": "marca",
+      "duracao": 3,
+      "fala": "NextMenu. Teste grátis por 14 dias.",
+      "atraso": 0.05,
+      "estilo": "publicitario",
+      "legenda": "nao",
+      "energia": 6,
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste"
+    }
+  ],
+  "linha": [
+    {
+      "inicio": 0,
+      "duracao": 3,
+      "atraso": 0.05,
+      "wav": "producoes/comercial-30s/cena-01-024c5e6d95e1.wav",
+      "palavras": [
+        {
+          "p": "Seu",
+          "i": 0,
+          "f": 0.22
+        },
+        {
+          "p": "WhatsApp",
+          "i": 0.22,
+          "f": 0.54
+        },
+        {
+          "p": "não",
+          "i": 0.54,
+          "f": 0.86
+        },
+        {
+          "p": "para.",
+          "i": 0.86,
+          "f": 1.14
+        },
+        {
+          "p": "E",
+          "i": 1.44,
+          "f": 1.5
+        },
+        {
+          "p": "um",
+          "i": 1.5,
+          "f": 1.58
+        },
+        {
+          "p": "pedido",
+          "i": 1.58,
+          "f": 2.04
+        },
+        {
+          "p": "se",
+          "i": 2.04,
+          "f": 2.18
+        },
+        {
+          "p": "perdeu.",
+          "i": 2.18,
+          "f": 2.64
+        }
+      ]
+    },
+    {
+      "inicio": 3,
+      "duracao": 5,
+      "atraso": 0.15,
+      "wav": "producoes/comercial-30s/cena-02-06779ddaef2e.wav",
+      "palavras": [
+        {
+          "p": "É",
+          "i": 0,
+          "f": 0.1
+        },
+        {
+          "p": "cliente",
+          "i": 0.1,
+          "f": 0.44
+        },
+        {
+          "p": "esperando,",
+          "i": 0.44,
+          "f": 0.82
+        },
+        {
+          "p": "comanda",
+          "i": 1.04,
+          "f": 1.3
+        },
+        {
+          "p": "sumida,",
+          "i": 1.3,
+          "f": 1.8
+        },
+        {
+          "p": "e",
+          "i": 1.8,
+          "f": 2.16
+        },
+        {
+          "p": "o",
+          "i": 2.16,
+          "f": 2.26
+        },
+        {
+          "p": "caixa",
+          "i": 2.26,
+          "f": 2.58
+        },
+        {
+          "p": "que",
+          "i": 2.58,
+          "f": 2.74
+        },
+        {
+          "p": "nunca",
+          "i": 2.74,
+          "f": 2.9
+        },
+        {
+          "p": "bate",
+          "i": 2.9,
+          "f": 3.3
+        },
+        {
+          "p": "no",
+          "i": 3.3,
+          "f": 3.46
+        },
+        {
+          "p": "fim",
+          "i": 3.46,
+          "f": 3.6
+        },
+        {
+          "p": "da",
+          "i": 3.6,
+          "f": 3.76
+        },
+        {
+          "p": "noite.",
+          "i": 3.76,
+          "f": 4
+        }
+      ]
+    },
+    {
+      "inicio": 8,
+      "duracao": 7,
+      "atraso": 0.2,
+      "wav": "producoes/comercial-30s/cena-03-d21fd877a4a3.wav",
+      "palavras": [
+        {
+          "p": "Com",
+          "i": 0,
+          "f": 0.1
+        },
+        {
+          "p": "a",
+          "i": 0.1,
+          "f": 0.2
+        },
+        {
+          "p": "NextMenu,",
+          "i": 0.2,
+          "f": 1
+        },
+        {
+          "p": "o",
+          "i": 1.12,
+          "f": 1.18
+        },
+        {
+          "p": "cliente",
+          "i": 1.18,
+          "f": 1.62
+        },
+        {
+          "p": "monta",
+          "i": 1.62,
+          "f": 1.9
+        },
+        {
+          "p": "o",
+          "i": 1.9,
+          "f": 1.95
+        },
+        {
+          "p": "pedido",
+          "i": 1.95,
+          "f": 2.34
+        },
+        {
+          "p": "no",
+          "i": 2.34,
+          "f": 2.44
+        },
+        {
+          "p": "seu",
+          "i": 2.44,
+          "f": 2.6
+        },
+        {
+          "p": "cardápio",
+          "i": 2.6,
+          "f": 3.12
+        },
+        {
+          "p": "digital.",
+          "i": 3.12,
+          "f": 3.54
+        },
+        {
+          "p": "E",
+          "i": 3.82,
+          "f": 3.98
+        },
+        {
+          "p": "ele",
+          "i": 3.98,
+          "f": 4.1
+        },
+        {
+          "p": "chega",
+          "i": 4.1,
+          "f": 4.36
+        },
+        {
+          "p": "pronto:",
+          "i": 4.36,
+          "f": 4.72
+        },
+        {
+          "p": "no",
+          "i": 4.72,
+          "f": 5.08
+        },
+        {
+          "p": "painel",
+          "i": 5.08,
+          "f": 5.48
+        },
+        {
+          "p": "e",
+          "i": 5.48,
+          "f": 5.56
+        },
+        {
+          "p": "no",
+          "i": 5.56,
+          "f": 5.62
+        },
+        {
+          "p": "WhatsApp",
+          "i": 5.62,
+          "f": 5.9
+        },
+        {
+          "p": "da",
+          "i": 5.9,
+          "f": 6.12
+        },
+        {
+          "p": "loja.",
+          "i": 6.12,
+          "f": 6.48
+        }
+      ]
+    },
+    {
+      "inicio": 15,
+      "duracao": 8,
+      "atraso": 0.2,
+      "wav": "producoes/comercial-30s/cena-04-6ae454bf44b4.wav",
+      "palavras": [
+        {
+          "p": "A",
+          "i": 0,
+          "f": 0.12
+        },
+        {
+          "p": "cozinha",
+          "i": 0.12,
+          "f": 0.52
+        },
+        {
+          "p": "vê",
+          "i": 0.52,
+          "f": 0.72
+        },
+        {
+          "p": "na",
+          "i": 0.72,
+          "f": 0.88
+        },
+        {
+          "p": "hora.",
+          "i": 0.88,
+          "f": 1.18
+        },
+        {
+          "p": "O",
+          "i": 1.42,
+          "f": 1.6
+        },
+        {
+          "p": "estoque",
+          "i": 1.6,
+          "f": 2.06
+        },
+        {
+          "p": "baixa",
+          "i": 2.06,
+          "f": 2.44
+        },
+        {
+          "p": "sozinho.",
+          "i": 2.44,
+          "f": 3
+        },
+        {
+          "p": "E",
+          "i": 3.2,
+          "f": 3.44
+        },
+        {
+          "p": "o",
+          "i": 3.44,
+          "f": 3.52
+        },
+        {
+          "p": "caixa,",
+          "i": 3.52,
+          "f": 3.92
+        },
+        {
+          "p": "as",
+          "i": 4.1,
+          "f": 4.15
+        },
+        {
+          "p": "entregas",
+          "i": 4.15,
+          "f": 4.7
+        },
+        {
+          "p": "e",
+          "i": 4.7,
+          "f": 4.8
+        },
+        {
+          "p": "o",
+          "i": 4.8,
+          "f": 4.86
+        },
+        {
+          "p": "financeiro",
+          "i": 4.86,
+          "f": 5.46
+        },
+        {
+          "p": "ficam",
+          "i": 5.46,
+          "f": 5.9
+        },
+        {
+          "p": "organizados",
+          "i": 5.9,
+          "f": 6.5
+        },
+        {
+          "p": "no",
+          "i": 6.5,
+          "f": 6.68
+        },
+        {
+          "p": "mesmo",
+          "i": 6.68,
+          "f": 6.86
+        },
+        {
+          "p": "painel.",
+          "i": 6.86,
+          "f": 7.36
+        }
+      ]
+    },
+    {
+      "inicio": 23,
+      "duracao": 4,
+      "atraso": 0.05,
+      "wav": "producoes/comercial-30s/cena-05-27d9af885a00.wav",
+      "palavras": [
+        {
+          "p": "Atendimento",
+          "i": 0,
+          "f": 0.5
+        },
+        {
+          "p": "e",
+          "i": 0.5,
+          "f": 0.66
+        },
+        {
+          "p": "gestão",
+          "i": 0.66,
+          "f": 1.06
+        },
+        {
+          "p": "num",
+          "i": 1.06,
+          "f": 1.18
+        },
+        {
+          "p": "lugar",
+          "i": 1.18,
+          "f": 1.42
+        },
+        {
+          "p": "só.",
+          "i": 1.42,
+          "f": 1.74
+        },
+        {
+          "p": "Menos",
+          "i": 2.02,
+          "f": 2.36
+        },
+        {
+          "p": "correria,",
+          "i": 2.36,
+          "f": 2.86
+        },
+        {
+          "p": "mais",
+          "i": 2.88,
+          "f": 3.06
+        },
+        {
+          "p": "controle.",
+          "i": 3.06,
+          "f": 3.42
+        }
+      ]
+    },
+    {
+      "inicio": 27,
+      "duracao": 3,
+      "atraso": 0.05,
+      "wav": "producoes/comercial-30s/cena-06-2684ad9842e4.wav",
+      "palavras": [
+        {
+          "p": "NextMenu.",
+          "i": 0,
+          "f": 0.72
+        },
+        {
+          "p": "Teste",
+          "i": 0.92,
+          "f": 1.18
+        },
+        {
+          "p": "grátis",
+          "i": 1.18,
+          "f": 1.68
+        },
+        {
+          "p": "por",
+          "i": 1.68,
+          "f": 1.82
+        },
+        {
+          "p": "14",
+          "i": 1.82,
+          "f": 2.14
+        },
+        {
+          "p": "dias.",
+          "i": 2.14,
+          "f": 2.48
+        }
+      ]
+    }
+  ],
+  "musica": "producoes/comercial-30s/trilha.wav"
+}

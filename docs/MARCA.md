@@ -40,7 +40,7 @@ Não alterar a geometria do símbolo nem trocar por uma letra N genérica.
 - **Logotipo completo**: login, cadastro, cadastro da loja (onboarding) e rodapé do site.
 - **Símbolo**: favicon, ícone do app (PWA do painel), atalho do iPhone, topo do site, menu lateral do painel e do admin.
 - **Cardápio público**: a identidade é da loja. Só a assinatura discreta "Tecnologia NextMenu" no fim da página.
-- **Produtos** (só os que já existem): NextMenu Digital (cardápio), NextMenu Pay (pagamentos), NextMenu Gestão (gestão), em Funcionalidades. Planos: NextMenu Essencial (R$ 79,99), NextMenu Pro (R$ 149,99) e NextMenu Premium (R$ 349,99), só na página Preços.
+- **Produtos** (só os que já existem): NextMenu Digital (cardápio), NextMenu Pay (pagamentos), NextMenu Gestão (gestão), em Funcionalidades. Planos: NextMenu Essencial (R$ 79,99), NextMenu Pro (R$ 149,99) e NextMenu Premium (R$ 229,99), só na página Preços.
 
 ## O que não mudou de propósito
 
