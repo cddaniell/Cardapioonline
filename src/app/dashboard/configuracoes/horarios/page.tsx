@@ -26,7 +26,7 @@ export default async function HoursPage() {
       <SettingsTabs active="horarios" />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <Card><HoursEditor timezone={ops.timezone} weekly={weekly} /></Card>
+          <Card><HoursEditor timezone={ops.timezone} city={ops.city ?? ''} uf={ops.state ?? ''} weekly={weekly} /></Card>
         </div>
         <div className="space-y-6">
           <Card>

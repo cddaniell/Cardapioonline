@@ -4,7 +4,7 @@ import { Copy, ImagePlus, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
-import { TIMEZONES, WEEKDAYS, weeklyProblem, type WeeklyShift } from '@/lib/hours';
+import { TIMEZONES, UFS, WEEKDAYS, timezoneFor, timezoneLabel, weeklyProblem, type WeeklyShift } from '@/lib/hours';
 import { MapPicker, type LatLng } from '@/components/map-picker';
 import { addSpecialDayAction, pauseAction, removeSpecialDayAction, saveFulfillmentAction, saveLocationAction, saveHoursAction, storeImageAction } from './actions';
 
@@ -60,9 +60,13 @@ function TimeSelect({ value, onChange, label, name, defaultValue }: { value?: st
 type Shift = WeeklyShift & { key: number };
 let k = 1;
 
-export function HoursEditor({ timezone, weekly }: { timezone: string; weekly: WeeklyShift[] }) {
+export function HoursEditor({ timezone, city: city0, uf: uf0, weekly }: { timezone: string; city: string; uf: string; weekly: WeeklyShift[] }) {
   const [state, action] = useActionState(saveHoursAction, undefined);
   const [tz, setTz] = useState(timezone);
+  const [uf, setUf] = useState(uf0);
+  const [city, setCity] = useState(city0);
+  // O fuso sai do estado e da cidade. Quem precisar de outro pode trocar à mão em "Mudar o fuso".
+  function place(nextUf: string, nextCity: string) { setUf(nextUf); setCity(nextCity); if (nextUf) setTz(timezoneFor(nextUf, nextCity)); }
   const [shifts, setShifts] = useState<Shift[]>(weekly.map(s => ({ ...s, key: k++ })));
   // Depois de salvar, o React limpa o formulário sozinho e as caixas de seleção voltavam para a
   // primeira opção (00:00 e Brasília), embora o salvo estivesse certo. Remontar mostra o que está salvo.
@@ -78,11 +82,32 @@ export function HoursEditor({ timezone, weekly }: { timezone: string; weekly: We
   return (
     <form action={action} className="space-y-5" key={round}>
       <input type="hidden" name="shifts" value={JSON.stringify(plain)} />
-      <div>
-        <label htmlFor="f-timezone" className="mb-1.5 block text-sm font-medium">Fuso horário da loja</label>
-        <select id="f-timezone" name="timezone" value={tz} onChange={e => setTz(e.target.value)} className={inputClass}>
-          {TIMEZONES.map(([z, l]) => <option key={z} value={z}>{l}</option>)}
-        </select>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div>
+          <label htmlFor="f-uf" className="mb-1.5 block text-sm font-medium">Estado</label>
+          <select id="f-uf" name="state" value={uf} required onChange={e => place(e.target.value, city)} className={inputClass}>
+            <option value="" disabled>Escolha o estado</option>
+            {UFS.map(([u, n]) => <option key={u} value={u}>{n}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="f-city" className="mb-1.5 block text-sm font-medium">Cidade</label>
+          <input id="f-city" name="city" value={city} required minLength={2} maxLength={80} autoComplete="address-level2" placeholder="Ex.: Palmas"
+            onChange={e => setCity(e.target.value)} onBlur={e => place(uf, e.target.value)} className={inputClass} />
+        </div>
+      </div>
+      <input type="hidden" name="timezone" value={tz} />
+      <div className="rounded-xl bg-stone-50 px-3 py-2.5 text-sm dark:bg-stone-800/60" data-testid="fuso-calculado">
+        {uf ? <>Fuso horário: <strong>{timezoneLabel(tz)}</strong></> : 'Escolha o estado e a cidade: o fuso horário é acertado sozinho.'}
+        {uf && (
+          <details className="mt-1">
+            <summary className="cursor-pointer text-brand-700 dark:text-brand-200">Mudar o fuso</summary>
+            <label htmlFor="f-timezone" className="sr-only">Fuso horário da loja</label>
+            <select id="f-timezone" value={tz} onChange={e => setTz(e.target.value)} className={cn(inputClass, 'mt-2')}>
+              {TIMEZONES.map(([z, l]) => <option key={z} value={z}>{l}</option>)}
+            </select>
+          </details>
+        )}
       </div>
       <p className="text-sm text-stone-600 dark:text-stone-400">Se a loja fecha depois da meia-noite, coloque o horário normalmente (ex.: abre 18:00, fecha 02:00). O sistema entende que fecha no dia seguinte.</p>
       <ul className="divide-y divide-stone-200 rounded-xl ring-1 ring-stone-200 dark:divide-stone-800 dark:ring-stone-800">
