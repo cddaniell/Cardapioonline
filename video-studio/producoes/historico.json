@@ -3,6 +3,19 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
+    "id": "c6-demonstracao-real",
+    "modelo": "demonstracao",
+    "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T18:02:56.872Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
     "id": "ai-e65d1f7f4df9",
     "modelo": "campanha",
     "objetivo": "Hamburgueria: cozinha sem papel",
@@ -23,19 +36,6 @@
       "reels"
     ],
     "em": "2026-12-26T10:58:03.502Z",
-    "conferencia": "ok"
-  },
-  {
-    "publicado": false,
-    "aprovacao": "pendente",
-    "resultados": null,
-    "id": "c6-demonstracao-real",
-    "modelo": "demonstracao",
-    "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa",
-    "formatos": [
-      "reels"
-    ],
-    "em": "2026-12-26T10:51:17.067Z",
     "conferencia": "ok"
   },
   {
