@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { clearDraft, readDraft, writeDraft } from '@/components/form-draft';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Bike, Minus, Plus, QrCode, ShoppingBag, Trash2 } from 'lucide-react';
@@ -38,8 +39,33 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
     name: customer.name, phone: customer.phone, fulfillment: (store.delivery ? 'entrega' : 'retirada') as 'entrega' | 'retirada', areaId: '', street: '', streetNumber: '', complement: '', reference: '',
     payment: (store.payments.pix ? 'pix' : store.payments.cash ? 'dinheiro' : 'cartao') as 'dinheiro' | 'cartao' | 'pix', needChange: false, changeFor: '', notes: '', pixNow: false, cpf: '',
   });
-  useEffect(() => { setKey(crypto.randomUUID()); const c = loadCustomer(); setF(v => ({ ...v, ...Object.fromEntries(Object.entries(c).filter(([k, x]) => typeof x === 'string' && (k !== 'areaId' || store.areas.some(a => a.id === x)))) })); }, [store.areas]);
   const [location, setLocation] = useState<LatLng | null>(null);
+  // Rascunho: tudo o que a pessoa escolheu e digitou continua aqui se ela sair (WhatsApp) e a página recarregar.
+  const draftId = `finalizar:${store.slug}`;
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const c = loadCustomer();
+    const d = readDraft<{ f?: Partial<typeof f>; key?: string; coupon?: string; loyalty?: boolean; marketing?: boolean; location?: LatLng | null }>(draftId);
+    const validArea = (x: unknown) => typeof x === 'string' && (x === '' || store.areas.some(a => a.id === x));
+    setF(v => {
+      const next = { ...v, ...Object.fromEntries(Object.entries(c).filter(([k, x]) => typeof x === 'string' && (k !== 'areaId' || validArea(x)))) };
+      for (const [k, x] of Object.entries(d?.f ?? {})) {
+        if (!(k in v) || typeof x !== typeof (v as Record<string, unknown>)[k] || (k === 'areaId' && !validArea(x))) continue;
+        if (k === 'fulfillment' && !(x === 'entrega' ? store.delivery : store.pickup)) continue;
+        (next as Record<string, unknown>)[k] = x;
+      }
+      return next;
+    });
+    setKey(typeof d?.key === 'string' && d.key ? d.key : crypto.randomUUID());
+    if (typeof d?.coupon === 'string') setCoupon(d.coupon);
+    if (typeof d?.loyalty === 'boolean') setLoyalty(d.loyalty);
+    if (typeof d?.marketing === 'boolean') setMarketing(d.marketing);
+    if (d?.location && typeof d.location.lat === 'number' && typeof d.location.lng === 'number') setLocation(d.location);
+    setRestored(true);
+  }, [store.areas, store.delivery, store.pickup, draftId]);
+  useEffect(() => {
+    if (restored) writeDraft(draftId, { f, key, coupon, loyalty, marketing, location });
+  }, [restored, draftId, f, key, coupon, loyalty, marketing, location]);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(x => ({ ...x, [k]: v }));
 
   // Modo mapa: a zona sai do ponto marcado (prévia; o servidor confere de novo).
@@ -89,6 +115,7 @@ export function Checkout({ store, colors, status, loyaltyUnit, marketingAvailabl
       if (r.ok) {
         saveCustomer({ name: f.name, phone: f.phone, areaId: byMap ? '' : f.areaId, street: f.street, streetNumber: f.streetNumber, complement: f.complement, reference: f.reference });
         saveLastOrder(store.slug, cart.lines);
+        clearDraft(draftId);
         cart.clear();
         router.push(`/pedido/${r.token}?novo=1`);
         return;

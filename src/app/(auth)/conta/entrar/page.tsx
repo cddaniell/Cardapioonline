@@ -21,10 +21,8 @@ export default async function CustomerLoginPage({ searchParams }: { searchParams
   return (
     <>
       {googleMsg && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">{googleMsg}</p>}
-      <h1 className="text-xl font-semibold">Entre para fazer o pedido</h1>
-      <p className="mb-6 mt-1 text-sm text-stone-600 dark:text-stone-400">Para pedir é preciso ter uma conta de cliente. Ainda não tem? Toque em &quot;Criar conta&quot;.</p>
-      {googleConfigured() && <><GoogleButton href={`/auth/google?para=cliente&voltar=${encodeURIComponent(voltar)}`}>Continuar com Google</GoogleButton><OrDivider>ou entre com e-mail e senha</OrDivider></>}
-      <CustomerLoginForm voltar={voltar} notice={notice} />
+      <h1 className="sr-only">Entre para fazer o pedido</h1>
+      <CustomerLoginForm voltar={voltar} notice={notice} alternativa={googleConfigured() && <><OrDivider compacto>ou</OrDivider><GoogleButton href={`/auth/google?para=cliente&voltar=${encodeURIComponent(voltar)}`}>Continuar com Google</GoogleButton></>} />
     </>
   );
 }
