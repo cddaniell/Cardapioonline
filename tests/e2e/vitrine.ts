@@ -86,6 +86,11 @@ try {
   console.log('Horários');
   await a.goto(`${BASE}/dashboard/configuracoes/horarios`);
   ok(await seen(a.getByText('Sem horário cadastrado')), 'loja sem horário avisa');
+  ok(await seen(a.getByTestId('fuso-calculado').getByText('Escolha o estado e a cidade')), 'pede estado e cidade para acertar o fuso');
+  await a.getByRole('combobox', { name: 'Estado' }).selectOption('SP');
+  await a.getByRole('textbox', { name: 'Cidade' }).fill('São Paulo');
+  await a.getByRole('textbox', { name: 'Cidade' }).blur();
+  ok(await seen(a.getByTestId('fuso-calculado').getByText('Brasília', { exact: false })), 'São Paulo/SP: fuso de Brasília');
   await a.getByRole('button', { name: 'Abrir no domingo' }).click();
   await a.getByLabel('Domingo: abre (turno 1)').selectOption('00:00');
   await a.getByLabel('Domingo: fecha (turno 1)').selectOption('00:00');
@@ -101,19 +106,28 @@ try {
   ok(shifts === 7, '7 turnos gravados');
   await a.reload();
   ok(await seen(a.getByTestId('situacao').getByText('Aberta agora')), 'situação: aberta agora');
-  // Depois de salvar, as caixas continuam mostrando o que foi salvo (antes voltavam para 00:00 e Brasília).
-  await a.getByLabel('Fuso horário da loja').selectOption('America/Araguaina');
+  // Estado e cidade acertam o fuso sozinhos; depois de salvar, a tela mostra o que foi salvo.
+  await a.getByRole('combobox', { name: 'Estado' }).selectOption('TO');
+  await a.getByRole('textbox', { name: 'Cidade' }).fill('Palmas');
+  await a.getByRole('textbox', { name: 'Cidade' }).blur();
+  ok(await seen(a.getByTestId('fuso-calculado').getByText('Tocantins')), 'Palmas/TO: fuso do Tocantins');
   await a.getByLabel('Segunda: abre (turno 1)').selectOption('18:00');
   await a.getByRole('button', { name: 'Salvar horários' }).click();
   await seen(a.getByText('Horários salvos.'));
   await a.waitForTimeout(500);
-  ok(await a.getByLabel('Segunda: abre (turno 1)').inputValue() === '18:00' && await a.getByLabel('Fuso horário da loja').inputValue() === 'America/Araguaina', 'depois de salvar, a tela mostra o horário e o fuso salvos');
+  ok(await a.getByLabel('Segunda: abre (turno 1)').inputValue() === '18:00' && await a.getByRole('combobox', { name: 'Estado' }).inputValue() === 'TO' && await a.getByRole('textbox', { name: 'Cidade' }).inputValue() === 'Palmas', 'depois de salvar, a tela mostra horário, estado e cidade salvos');
   await a.getByRole('button', { name: 'Salvar horários' }).click();
   await a.waitForTimeout(1500);
-  const [tzRow] = await platform(tx => tx`SELECT timezone FROM stores WHERE id = ${storeA.id}`);
+  const [tzRow] = await platform(tx => tx`SELECT timezone, city, state FROM stores WHERE id = ${storeA.id}`);
   const [mon] = await platform(tx => tx`SELECT to_char(opens_at, 'HH24:MI') AS o FROM business_hours WHERE store_id = ${storeA.id} AND weekday = 1`);
-  ok(tzRow.timezone === 'America/Araguaina' && mon.o === '18:00', 'salvar de novo não apaga o horário nem troca o fuso');
-  await a.getByLabel('Fuso horário da loja').selectOption('America/Sao_Paulo');
+  ok(tzRow.timezone === 'America/Araguaina' && tzRow.city === 'Palmas' && tzRow.state === 'TO' && mon.o === '18:00', 'grava cidade, estado e o fuso certo; salvar de novo não muda nada');
+  await a.getByRole('combobox', { name: 'Estado' }).selectOption('AM');
+  await a.getByRole('textbox', { name: 'Cidade' }).fill('Tabatinga');
+  await a.getByRole('textbox', { name: 'Cidade' }).blur();
+  ok(await seen(a.getByTestId('fuso-calculado').getByText('horário do Acre', { exact: false })), 'Tabatinga/AM: horário do Acre');
+  await a.getByRole('combobox', { name: 'Estado' }).selectOption('SP');
+  await a.getByRole('textbox', { name: 'Cidade' }).fill('São Paulo');
+  await a.getByRole('textbox', { name: 'Cidade' }).blur();
   await a.getByLabel('Segunda: abre (turno 1)').selectOption('00:00');
   await a.getByRole('button', { name: 'Salvar horários' }).click();
   await a.waitForTimeout(1500);

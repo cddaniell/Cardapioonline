@@ -7,6 +7,7 @@ import * as ops from '@/server/stores/settings';
 import { saveImage } from '@/server/media/storage';
 import { loadStorefront } from '@/server/storefront/service';
 import { fulfillmentSchema, hoursSchema } from '@/lib/store-validation';
+import { isTimezone, timezoneFor, UFS } from '@/lib/hours';
 import { optionGroupSchema, productSchema } from '@/lib/menu-validation';
 import { addMember, newOwnerWithStore } from '../support/factory';
 
@@ -130,6 +131,14 @@ describe('horários e entrega: regras', () => {
       await expect(ops.addSpecialDay(tx, a.storeId, w, { date: '2020-01-01', closed: true, opens: null, closes: null, note: '' })).rejects.toThrow(/data futura/);
     });
     expect(() => hoursSchema.parse({ timezone: 'America/Sao_Paulo', shifts: '[{"weekday":9,"opens":"10:00","closes":"12:00"}]' })).toThrow();
+    expect(() => hoursSchema.parse({ timezone: 'America/Sao_Paulo', state: 'XX', city: 'Lugar', shifts: '[]' })).toThrow(/estado/);
+    expect(() => hoursSchema.parse({ timezone: 'America/Sao_Paulo', state: 'SP', city: '', shifts: '[]' })).toThrow(/cidade/);
+    expect(hoursSchema.parse({ timezone: 'America/Sao_Paulo', state: 'sp', city: ' Campinas ', shifts: '[]' })).toMatchObject({ state: 'SP', city: 'Campinas' });
+    expect([timezoneFor('SP', 'Campinas'), timezoneFor('TO', 'Palmas'), timezoneFor('MT', 'Cuiabá'), timezoneFor('AC', 'Rio Branco'),
+      timezoneFor('AM', 'Manaus'), timezoneFor('AM', 'São Paulo de Olivença'), timezoneFor('PE', 'Recife'), timezoneFor('PE', 'Fernando de Noronha'), timezoneFor('DF', 'Brasília')])
+      .toEqual(['America/Sao_Paulo', 'America/Araguaina', 'America/Cuiaba', 'America/Rio_Branco', 'America/Manaus', 'America/Eirunepe', 'America/Recife', 'America/Noronha', 'America/Sao_Paulo']);
+    expect(UFS).toHaveLength(27);
+    for (const [uf] of UFS) expect(isTimezone(timezoneFor(uf))).toBe(true);
   });
 
   it('entrega exige bairro ativo; pagamento exige uma forma; taxa alterada vai para a auditoria', async () => {

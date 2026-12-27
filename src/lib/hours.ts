@@ -26,8 +26,35 @@ export const TIMEZONES = [
   ['America/Maceio', 'Alagoas e Sergipe'],
   ['America/Bahia', 'Bahia'],
   ['America/Araguaina', 'Tocantins'],
+  ['America/Eirunepe', 'Oeste do Amazonas, horário do Acre (−2h)'],
 ] as const;
 export const isTimezone = (tz: string) => TIMEZONES.some(([z]) => z === tz);
+export const timezoneLabel = (tz: string) => TIMEZONES.find(([z]) => z === tz)?.[1] ?? tz;
+
+/** Estados do Brasil (sigla, nome), em ordem alfabética do nome. */
+export const UFS = [
+  ['AC', 'Acre'], ['AL', 'Alagoas'], ['AP', 'Amapá'], ['AM', 'Amazonas'], ['BA', 'Bahia'], ['CE', 'Ceará'], ['DF', 'Distrito Federal'],
+  ['ES', 'Espírito Santo'], ['GO', 'Goiás'], ['MA', 'Maranhão'], ['MT', 'Mato Grosso'], ['MS', 'Mato Grosso do Sul'], ['MG', 'Minas Gerais'],
+  ['PA', 'Pará'], ['PB', 'Paraíba'], ['PR', 'Paraná'], ['PE', 'Pernambuco'], ['PI', 'Piauí'], ['RJ', 'Rio de Janeiro'], ['RN', 'Rio Grande do Norte'],
+  ['RS', 'Rio Grande do Sul'], ['RO', 'Rondônia'], ['RR', 'Roraima'], ['SC', 'Santa Catarina'], ['SP', 'São Paulo'], ['SE', 'Sergipe'], ['TO', 'Tocantins'],
+] as const;
+export const isUf = (uf: string) => UFS.some(([u]) => u === uf);
+
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+/** Municípios do oeste do Amazonas que seguem o horário do Acre (Lei 12.876/2013). */
+const AM_OESTE = new Set(['atalaia do norte', 'benjamin constant', 'boca do acre', 'eirunepe', 'envira', 'guajara', 'ipixuna', 'itamarati', 'pauini', 'sao paulo de olivenca', 'tabatinga', 'amatura', 'santo antonio do ica']);
+const POR_UF: Record<string, string> = {
+  AC: 'America/Rio_Branco', AM: 'America/Manaus', RR: 'America/Boa_Vista', RO: 'America/Porto_Velho', MT: 'America/Cuiaba', MS: 'America/Campo_Grande',
+  PA: 'America/Belem', AP: 'America/Belem', CE: 'America/Fortaleza', RN: 'America/Fortaleza', PB: 'America/Fortaleza', PI: 'America/Fortaleza', MA: 'America/Fortaleza',
+  PE: 'America/Recife', AL: 'America/Maceio', SE: 'America/Maceio', BA: 'America/Bahia', TO: 'America/Araguaina',
+};
+/** Fuso da loja a partir do estado e da cidade. Estados fora da lista seguem o horário de Brasília. */
+export function timezoneFor(uf: string, city = ''): string {
+  const c = semAcento(city);
+  if (uf === 'PE' && c.includes('noronha')) return 'America/Noronha';
+  if (uf === 'AM' && AM_OESTE.has(c)) return 'America/Eirunepe';
+  return POR_UF[uf] ?? 'America/Sao_Paulo';
+}
 
 const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
