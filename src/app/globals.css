@@ -78,6 +78,10 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text
 .nav-motion > svg:first-child { transition: transform 150ms cubic-bezier(.2,.75,.25,1); }
 .nav-motion:focus-visible > svg:first-child { transform: translateX(2px); }
 @media (hover: hover) { .nav-motion:hover > svg:first-child { transform: translateX(2px); } }
+.numero-rola { display: inline-flex; overflow: hidden; vertical-align: bottom; }
+.numero-casa { display: inline-block; white-space: pre; }
+.numero-casa::before { content: attr(data-c); display: inline-block; }
+@keyframes numero-entra { from { transform: translateY(85%); opacity: 0; } to { transform: none; opacity: 1; } }
 .management-drawer::backdrop { background: rgb(0 0 0 / .52); }
 .auth-surface { background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--color-neon) 13%, transparent), transparent 58%); }
 @keyframes drawer-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
@@ -85,6 +89,7 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text
   .management-drawer[open] { animation: drawer-in 200ms cubic-bezier(.2,.75,.25,1) both; }
   .auth-card { animation: subir 260ms cubic-bezier(.2,.75,.25,1) both; }
   .feedback-in { animation: subir 180ms ease-out both; }
+  .numero-casa::before { animation: numero-entra 220ms cubic-bezier(.2,.75,.25,1) both; animation-delay: calc(var(--i, 0) * 35ms); }
 }
 @media (prefers-reduced-motion: reduce) {
   .action-motion:hover:not(:disabled), .action-motion:active:not(:disabled) { transform: none; }

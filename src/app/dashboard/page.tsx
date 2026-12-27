@@ -1,3 +1,4 @@
+import { RollingNumber } from '@/components/rolling-number';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { publicOrigin } from '@/server/origin';
@@ -308,7 +309,7 @@ function Metric({ label, value, hint, emphasis }: { label: string; value: string
   return (
     <div className={cn('min-w-0 rounded-2xl border bg-white p-4 dark:bg-graphite', emphasis ? 'border-brand-400 dark:border-neon/60' : 'border-stone-200 dark:border-stone-800')}>
       <dt className="text-sm text-stone-600 dark:text-stone-400">{label}</dt>
-      <dd className="mt-1 break-words text-2xl font-bold tabular-nums">{value}</dd>
+      <dd className="mt-1 break-words text-2xl font-bold tabular-nums"><RollingNumber value={value} /></dd>
       <dd className="mt-1 text-xs text-stone-600 dark:text-stone-400">{hint}</dd>
     </div>
   );
