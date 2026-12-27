@@ -3,6 +3,58 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
+    "id": "cat-cafeteria",
+    "modelo": "categoria",
+    "objetivo": "Mostrar o NextMenu para donos de cafeteria e doceria",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T20:08:56.664Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "cat-marmitaria",
+    "modelo": "categoria",
+    "objetivo": "Mostrar o NextMenu para donos de marmitaria",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T20:01:49.414Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "cat-acaiteria",
+    "modelo": "categoria",
+    "objetivo": "Mostrar o NextMenu para donos de açaíteria",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T19:54:10.168Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "cat-hamburgueria",
+    "modelo": "categoria",
+    "objetivo": "Mostrar o NextMenu para donos de hamburgueria",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T19:46:10.893Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
     "id": "c6-loupizza",
     "modelo": "demonstracao",
     "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa (modelo Lou Pizza, tema escuro)",
