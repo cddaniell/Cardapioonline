@@ -1,7 +1,7 @@
 import { RollingNumber } from '@/components/rolling-number';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { publicOrigin } from '@/server/origin';
+import { publicOrigin, shareLink } from '@/server/origin';
 import { AlertTriangle, ArrowRight, BookOpen, ChefHat, ClipboardList, ExternalLink, MessageCircle, MonitorSmartphone, Share2 } from 'lucide-react';
 import { Badge, Card } from '@/components/ui/card';
 import { ButtonLink, buttonClass } from '@/components/ui/button';
@@ -71,7 +71,8 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
   const { st, tz, checklist, privacy, low, human, cash, overview, live, recent } = data;
   const label = stateLabel(st.state, now, tz);
   const noHours = st.weekly.length === 0 && st.state.state !== 'pausada';
-  const url = `${origin}/loja/${store.slug}`;
+  const url = await shareLink(store.slug);
+  const hasShort = !!process.env.SHORT_LINK_URL?.trim();
   const canPublish = can(access, 'loja.publicar');
   const emailStep = emailConfirmationRequired() && !access.support;
   const setupDone = checklist.percent >= 100 && (!emailStep || user.emailVerified);
@@ -250,7 +251,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
               {store.is_published ? <Badge tone="success">Publicado</Badge> : <Badge tone="warning">Não publicado</Badge>}
             </div>
             <div className="mt-3"><ShareTools url={url} name={store.name} /></div>
-            <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">Link curto: <a href={`${origin}/${store.slug}`} target="_blank" className="font-medium text-brand-700 underline dark:text-brand-100">{origin.replace(/^https?:\/\//, '')}/{store.slug}</a></p>
+            {!hasShort && <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">Link curto: <a href={`${origin}/${store.slug}`} target="_blank" className="font-medium text-brand-700 underline dark:text-brand-100">{origin.replace(/^https?:\/\//, '')}/{store.slug}</a></p>}
             <div className="mt-4 flex flex-wrap items-start gap-3 border-t border-stone-200 pt-4 dark:border-stone-800">
               {canPublish && <PublishToggle storeId={store.id} published={store.is_published} />}
               <a href={`/loja/${store.slug}?previa=1`} target="_blank" className="inline-flex h-9 items-center gap-1 text-sm text-brand-700 underline dark:text-brand-100">Ver prévia <ExternalLink className="size-3.5" aria-hidden /></a>
