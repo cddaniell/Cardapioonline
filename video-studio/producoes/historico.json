@@ -3,6 +3,19 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
+    "id": "ai-e65d1f7f4df9",
+    "modelo": "campanha",
+    "objetivo": "Hamburgueria: cozinha sem papel",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T17:47:01.526Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
     "id": "comercial-30s-v2",
     "modelo": "campanha",
     "objetivo": "Vender: mostrar o caminho do pedido e levar ao teste grátis",

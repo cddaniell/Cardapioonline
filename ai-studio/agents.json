@@ -117,5 +117,26 @@
     "group": "Revisão",
     "mission": "Revise a proposta e indique melhorias objetivas, incoerências e riscos; não invente evidências.",
     "provider": "OpenAI"
+  },
+  {
+    "id": "estudio-arte",
+    "name": "Gerador de artes",
+    "group": "Produção",
+    "mission": "Transforma o texto aprovado pela auditoria em imagens na identidade da marca.",
+    "provider": "Estúdio"
+  },
+  {
+    "id": "estudio-video",
+    "name": "Estúdio de vídeo",
+    "group": "Produção",
+    "mission": "Narração na voz oficial, telas reais, trilha, legendas e conferência.",
+    "provider": "Estúdio"
+  },
+  {
+    "id": "estudio-edicao",
+    "name": "Editor automático",
+    "group": "Produção",
+    "mission": "Corta silêncios, põe em 9:16, legenda, marca e ajusta o volume.",
+    "provider": "Estúdio"
   }
 ]

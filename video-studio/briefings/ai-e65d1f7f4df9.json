@@ -1,0 +1,105 @@
+{
+  "id": "ai-e65d1f7f4df9",
+  "modelo": "campanha",
+  "objetivo": "Hamburgueria: cozinha sem papel",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "publicitario",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 124,
+    "volume": 0.3
+  },
+  "capa": {
+    "titulo": "Pedido na tela, *sem papel*",
+    "src": "telas/cardapio-produtos.png"
+  },
+  "publicacao": {
+    "legenda": "Sexta à noite, chapa cheia e a comanda de papel sumiu no meio da correria. Quem trabalha em hamburgueria conhece essa cena.\n\nCom o NextMenu, o cliente escolhe pelo cardápio digital, o pedido chega no painel em alguns segundos e a cozinha acompanha tudo na tela. Sem papelzinho molhado, sem letra que ninguém entende.\n\nMensalidade fixa, sem taxa por pedido e sem adesão. Cancela quando quiser.\n\nComente CARDÁPIO e conheça o teste grátis de 14 dias.",
+    "hashtags": [
+      "#nextmenu",
+      "#hamburgueria",
+      "#hamburgueriaartesanal",
+      "#cardapiodigital",
+      "#cozinhaprofissional",
+      "#delivery",
+      "#gestaoderestaurante"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Comanda de papel sumiu de novo?",
+      "legenda": "nao",
+      "energia": 3,
+      "atraso": 0.1,
+      "batidas": [
+        {
+          "texto": "Comanda *sumiu* de novo?",
+          "modo": "pergunta"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O cliente monta o pedido no cardápio digital.",
+      "energia": 4,
+      "atraso": 0.15,
+      "letreiro": "NextMenu",
+      "clipes": [
+        {
+          "src": "gravacoes/cliente-pede.mp4",
+          "de": 1.2,
+          "mira": 0.46,
+          "titulo": "Cliente *escolhe*"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O pedido chega no painel em alguns segundos.",
+      "energia": 4,
+      "atraso": 0.15,
+      "letreiro": "NextMenu",
+      "clipes": [
+        {
+          "src": "gravacoes/painel-recebe.mp4",
+          "de": 13.9,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.35,
+          "titulo": "Pedido *no painel*"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "E a cozinha vê tudo na tela, sem papel.",
+      "energia": 4,
+      "atraso": 0.15,
+      "letreiro": "NextMenu",
+      "clipes": [
+        {
+          "src": "gravacoes/cozinha.mp4",
+          "de": 0.2,
+          "mira": 0.42,
+          "titulo": "Cozinha *sem papel*"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "NextMenu! Teste grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.12
+    }
+  ]
+}

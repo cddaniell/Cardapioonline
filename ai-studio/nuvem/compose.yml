@@ -1,0 +1,23 @@
+# Subir: docker compose -f ai-studio/nuvem/compose.yml --env-file ai-studio/.env up -d --build
+name: nextmenu-ai-studio
+services:
+  studio:
+    build: { context: ../.., dockerfile: ai-studio/nuvem/Dockerfile }
+    image: nextmenu-ai-studio
+    restart: unless-stopped
+    env_file: ../.env
+    environment: { STUDIO_URL_PUBLICA: "https://${STUDIO_DOMINIO:?falta STUDIO_DOMINIO no .env}" }
+    volumes: [dados:/dados]
+    shm_size: 1gb
+    stop_grace_period: 30s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: { options: { max-size: 10m, max-file: "3" } }
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [studio]
+    environment: { STUDIO_DOMINIO: "${STUDIO_DOMINIO}" }
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "certificados:/data"]
+volumes: { dados: {}, certificados: {} }

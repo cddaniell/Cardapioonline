@@ -120,25 +120,26 @@ export function Vitrine({ store, colors, status }: { store: PublicStore; colors:
   const dot = status?.kind === 'aberta' ? 'bg-emerald-500' : status?.kind === 'pausada' ? 'bg-amber-400' : 'bg-stone-400';
   const statusBox = status?.kind === 'aberta' ? 'bg-emerald-50 text-emerald-950 ring-emerald-200'
     : status?.kind === 'pausada' ? 'bg-amber-50 text-amber-950 ring-amber-300' : 'bg-stone-100 text-stone-900 ring-stone-300';
+  const cover = store.coverUrl ?? '/img/ilustracoes/capa-padrao.webp';
 
   return (
     <div style={style} className="min-h-dvh bg-stone-50 text-[17px] text-stone-900">
       {store.preview && <p className="bg-amber-400 px-4 py-2 text-center text-sm text-stone-950">Prévia: este cardápio ainda não está publicado. Só você e sua equipe podem vê-lo.</p>}
       {store.demo && <p data-testid="aviso-demonstracao" className="bg-sky-700 px-4 py-2 text-center text-sm text-white">Cardápio de demonstração: veja como fica a sua loja. Ele não recebe pedidos. <Link href="/cadastro" className="font-semibold underline">Criar o meu cardápio</Link></p>}
 
-      <header style={{ background: colors.header, color: colors.onHeader }}>
-        <div className="relative mx-auto max-w-3xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={store.coverUrl ?? '/img/ilustracoes/capa-padrao.webp'} alt="" className="aspect-[8/3] w-full object-cover sm:rounded-b-3xl" />
-          <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/45 to-transparent sm:rounded-b-3xl" />
-        </div>
-        <div className="mx-auto flex max-w-3xl items-end gap-4 px-4 pb-5">
-          <div data-testid="logo-loja" className="relative z-10 -mt-12 size-24 shrink-0 overflow-hidden rounded-3xl bg-white shadow-xl ring-4 ring-white">
+      <header style={{ background: colors.header, color: colors.onHeader }} className="relative overflow-hidden">
+        {/* A capa cobre o topo inteiro. Em tela larga, uma cópia desfocada preenche os lados. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={cover} alt="" className="absolute inset-0 hidden size-full scale-110 object-cover opacity-70 blur-2xl sm:block" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={cover} alt="" data-testid="capa-loja" className="absolute inset-y-0 left-1/2 h-full w-full max-w-3xl -translate-x-1/2 object-cover" />
+        <div className="relative mx-auto flex min-h-60 max-w-3xl items-end gap-3 px-4 pb-4 pt-28 sm:min-h-72">
+          <div data-testid="logo-loja" className="size-24 shrink-0 overflow-hidden rounded-3xl bg-white shadow-xl ring-4 ring-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {store.logoUrl ? <img src={store.logoUrl} alt={`Logo ${store.name}`} className="size-full object-cover" />
               : <span aria-hidden style={{ background: colors.primary, color: colors.onPrimary }} className="grid size-full place-items-center text-4xl font-bold">{store.name[0]}</span>}
           </div>
-          <div className="relative z-10 min-w-0 pt-3">
+          <div data-testid="nome-loja" style={{ background: `color-mix(in srgb, ${colors.header} 88%, transparent)` }} className="min-w-0 rounded-2xl px-4 py-2.5 shadow-lg backdrop-blur-sm">
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{store.name}</h1>
             <p className="opacity-85">{store.segment}{store.city ? ` · ${store.city}` : ''}</p>
             {store.rating && (

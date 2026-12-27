@@ -1,5 +1,10 @@
 # Changelog
 
+## [Não publicado]
+
+- **Topo do cardápio**: a capa da loja agora cobre o fundo inteiro, sem a faixa de cor embaixo. O nome fica por cima, com um destaque atrás na cor escolhida pela loja.
+- **AI Studio** (`ai-studio/`, módulo à parte, não entra no site): painel com produção de artes e vídeos, edição automática, aprovação, agenda, Instagram e WhatsApp pelas APIs oficiais (dependem das chaves da Meta), memória da marca e pacote para rodar na nuvem.
+
 ## [0.42.0] — 2026-12-23 — Conta do cliente, termos do cliente e proteção contra fraude
 
 ### Conta do cliente
