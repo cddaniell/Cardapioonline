@@ -4,6 +4,7 @@ import { withPlatform, withTenant } from '@/server/db';
 import * as pos from '@/server/pos/service';
 import * as reports from '@/server/reports/service';
 import { changePct, recentOrders, salesOverview, staleCashSession } from '@/server/dashboard/overview';
+import { daySummary } from '@/server/orders/admin';
 import { counterSaleSchema } from '@/lib/pos-validation';
 import { newOwnerWithStore } from '../support/factory';
 
@@ -43,6 +44,9 @@ describe('visão geral do turno', () => {
       expect(ov.series.reduce((n, p) => n + p.revenueCents, 0)).toBe(7500);
       expect(ov.series.at(-1)?.partial).toBe(true);
     }
+    // O resumo do dia da tela de Pedidos segue a mesma regra (comanda aberta fica de fora).
+    const ds = await withTenant(s.tenantId, tx => daySummary(tx, s.storeId, TZ, now));
+    expect({ orders: ds.orders, totalCents: ds.totalCents }).toEqual({ orders: 2, totalCents: 7500 });
     const d7 = await withTenant(s.tenantId, tx => salesOverview(tx, s.storeId, TZ, '7d', now));
     expect(d7.series).toHaveLength(7);
     expect(d7.granularity).toBe('dia');

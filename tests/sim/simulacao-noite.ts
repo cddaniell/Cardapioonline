@@ -27,6 +27,7 @@ import { checkoutSchema } from '@/lib/order-validation';
 import { priceCart, type CartSelection } from '@/lib/cart';
 import { nextStatuses, type OrderStatus } from '@/lib/order-status';
 import { AppError } from '@/server/errors';
+import { manualMove } from '@/server/stock/service';
 import { periodBounds, salesReport, SOLD } from '@/server/reports/service';
 import { salesOverview } from '@/server/dashboard/overview';
 
@@ -220,7 +221,8 @@ async function customer(s: Shop, other: Shop, simNow: Date, minute: number) {
   if (persona.expect === 'recusa' && persona.name !== 'mesma-chave-outro-conteudo' && created.size > 0)
     broke('absurdo aceito', `${persona.name} na loja ${s.i} criou pedido`);
   if (persona.name === 'mesma-chave-outro-conteudo' && created.size > 1) broke('chave repetida duplicou', `loja ${s.i}`);
-  if (persona.name === 'mesma-chave-outro-conteudo' && results[1] !== 'recusa') broke('chave repetida com outro conteúdo aceita', `loja ${s.i}: ${results.join(',')}`);
+  // Só é quebra se o 1º envio foi gravado (se ele foi recusado, a chave nunca foi usada e o 2º pode entrar).
+  if (persona.name === 'mesma-chave-outro-conteudo' && results[0] === 'ok' && results[1] !== 'recusa') broke('chave repetida com outro conteúdo aceita', `loja ${s.i}: ${results.join(',')}`);
   if (persona.name === 'toque-duplo' && created.size > 1) broke('toque duplo duplicou o pedido', `loja ${s.i}`);
   if (persona.name === 'spam-mesmo-telefone' && created.size > 5) broke('spam passou do limite por telefone', `loja ${s.i}: ${created.size} pedidos`);
   if (persona.name === 'campos-extras-maliciosos' && created.size) {
@@ -285,7 +287,7 @@ async function chaos(s: Shop, minute: number, simNow: Date) {
   if (!s.paused && chance(0.003)) { s.paused = true; await withTenant(s.tenantId, tx => tx`UPDATE stores SET orders_paused = true, paused_until = NULL WHERE id = ${s.storeId}`); }
   else if (s.paused && chance(0.1)) { s.paused = false; await withTenant(s.tenantId, tx => tx`UPDATE stores SET orders_paused = false WHERE id = ${s.storeId}`); }
   // Repõe estoque às vezes.
-  if (s.stockProduct && chance(0.01)) await withTenant(s.tenantId, tx => tx`UPDATE products SET stock_qty = stock_qty + 20 WHERE id = ${s.stockProduct}`);
+  if (s.stockProduct && chance(0.01)) { const pid = s.stockProduct; await withTenant(s.tenantId, tx => manualMove(tx, { tenantId: s.tenantId, userId: s.userId }, s.storeId, pid, 'entrada', 20, 'Reposição da simulação')); }
   // O cliente recarrega o cardápio de tempos em tempos (senão o carrinho fica velho).
   if (minute - s.snapAt > 15 || chance(0.2)) { s.snapshot = await snap(s.slug, simNow); s.snapAt = minute; }
 }

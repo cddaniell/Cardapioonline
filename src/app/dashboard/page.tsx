@@ -275,6 +275,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
           </Card>
 
           {/* Plano: só uma linha. O detalhe fica em Plano e cobrança. */}
+          {phase === 'cortesia' && <p className="text-sm text-emerald-700 dark:text-emerald-400" data-testid="plano-resumo">Seu estabelecimento está isento (cortesia).</p>}
           {phase === 'teste' && billing?.trialEndsAt && (
             <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="plano-resumo">
               {monthlyPlan(billing.planCode)?.name ?? 'NextMenu'} · teste grátis: faltam {trialDaysLeft(billing.trialEndsAt, now)} dia(s), até {formatDateBr(billing.trialEndsAt)}.{' '}
