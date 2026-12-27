@@ -55,7 +55,7 @@ export function Sidebar({ items, title, footer }: { items: NavItem[]; title: Rea
             {group && !compact && <p className="px-3 pb-1 text-xs font-semibold text-stone-600 dark:text-stone-400">{group}</p>}
             {entries.map(item => {
               const active = item.href === path || (item.href !== '/dashboard' && item.href !== '/admin' && path.startsWith(item.href + '/'));
-              const base = 'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors';
+              const base = 'nav-motion flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm';
               if (item.state !== 'ativo') return (
                 <span key={item.href} className={cn(base, 'text-stone-500 dark:text-stone-400')} title={`${item.label} · ${item.state === 'bloqueado' ? 'Bloqueado' : 'Em preparação'}`}>
                   <Icon name={item.icon} className="size-4 shrink-0" />
@@ -65,7 +65,7 @@ export function Sidebar({ items, title, footer }: { items: NavItem[]; title: Rea
               return (
                 <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} title={item.label} aria-label={item.label}
                   onClick={() => mobileMenu.current?.close()}
-                  className={cn(base, compact && 'justify-center px-1', active ? 'nav-current bg-brand-50 font-semibold text-brand-700 dark:bg-brand-700/20 dark:text-brand-100' : 'text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800')}>
+                  className={cn(base, compact && 'justify-center px-1', active ? 'nav-current bg-brand-50 font-semibold text-brand-700 dark:bg-brand-700/20 dark:text-brand-100' : 'text-stone-700 hover:bg-stone-100 focus-visible:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 dark:focus-visible:bg-stone-800')}>
                   <Icon name={item.icon} className="size-4 shrink-0" />{!compact && <span className="truncate">{item.label}</span>}
                 </Link>
               );

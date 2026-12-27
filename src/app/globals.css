@@ -73,6 +73,11 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text
   .dark .action-primary:hover:not(:disabled) { box-shadow: 0 4px 18px color-mix(in srgb, var(--color-neon) 26%, transparent); }
 }
 .nav-current { box-shadow: inset 3px 0 var(--color-neon); }
+/* Itens de navegação: só cor (150 ms). O ícone desliza 2px no hover (só com mouse) e no foco do teclado. */
+.nav-motion { transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease, filter 150ms ease; }
+.nav-motion > svg:first-child { transition: transform 150ms cubic-bezier(.2,.75,.25,1); }
+.nav-motion:focus-visible > svg:first-child { transform: translateX(2px); }
+@media (hover: hover) { .nav-motion:hover > svg:first-child { transform: translateX(2px); } }
 .management-drawer::backdrop { background: rgb(0 0 0 / .52); }
 .auth-surface { background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--color-neon) 13%, transparent), transparent 58%); }
 @keyframes drawer-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
@@ -83,4 +88,6 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text
 }
 @media (prefers-reduced-motion: reduce) {
   .action-motion:hover:not(:disabled), .action-motion:active:not(:disabled) { transform: none; }
+  .nav-motion, .nav-motion > svg:first-child { transition: none; }
+  .nav-motion:hover > svg:first-child, .nav-motion:focus-visible > svg:first-child { transform: none; }
 }

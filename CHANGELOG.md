@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.50.0] — 2026-12-27 — Visão geral do turno
+
+- Nova **Visão geral**: cabeçalho com a loja, a situação (aberta, fechada ou pausada) e o período (**Hoje, 7 dias e 30 dias**). Ao lado ficam os botões Pedidos e Compartilhar.
+- **Avisos que pedem ação**, um por motivo e com o botão certo: pedido novo, atendente no WhatsApp, cardápio fora do ar, estoque baixo, caixa esquecido aberto de outro dia e pedidos de privacidade. Aparecem até 3; os outros ficam em "Ver avisos".
+- **Quatro números** (vendas, pedidos, ticket médio e novos agora, com a hora da atualização), na mesma regra dos Relatórios: não entram pedido de teste, cancelado, Pix não pago nem comanda ainda aberta. A comparação com o período anterior só aparece quando há base de verdade.
+- **Gráfico de vendas** por hora (hoje) ou por dia, com versão em tabela, e **últimos pedidos**.
+- Atalhos conforme a permissão (Pedidos, PDV, Cozinha, Editar cardápio e Atendimento).
+- QR Code gerado **só quando a pessoa pede** (Mostrar ou Baixar QR Code): o painel abre mais leve.
+- Primeiros passos recolhe sozinho quando a loja fica pronta. O plano vira uma linha (o detalhe fica em Plano e cobrança).
+- Menu lateral: transição de 150 ms, com o mesmo destaque no foco do teclado. Respeita "reduzir movimento".
+- "Pedidos hoje" da tela de Pedidos usa a mesma regra dos Relatórios: comanda de mesa ainda aberta fica de fora até fechar a conta.
+- Migration 0044, só com índices: o pedido online e o aviso de pedido novo não ficam mais lentos com o volume. Na simulação, a baixa de estoque por pedido caiu de 66 ms para 1,2 ms e o aviso de pedido novo de 28 ms para 4 ms.
+- Simulador de noite cheia (`tests/sim/simulacao-noite.ts`, só para banco local) e relatório em `docs/SIMULACAO-NOITE.md`: 190 mil tentativas e 125 mil pedidos em 15 lojas, sem erro inesperado e sem regra quebrada.
+
 ## [0.49.0] — 2026-12-26 — Cardápio do cliente no escuro
 
 - Cardápio, ficha do produto, finalizar e acompanhar pedido abrem no **tema escuro** (preto e grafite, com a cor da loja), igual ao painel.
