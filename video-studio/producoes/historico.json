@@ -3,6 +3,19 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
+    "id": "c6-loupizza",
+    "modelo": "demonstracao",
+    "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa (modelo Lou Pizza, tema escuro)",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T19:02:11.153Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
     "id": "c6-demonstracao-real",
     "modelo": "demonstracao",
     "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa",
