@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.50.0] — 2026-12-27 — Visão geral do turno
+
+- Nova **Visão geral**: cabeçalho com a loja, a situação (aberta, fechada ou pausada) e o período (**Hoje, 7 dias e 30 dias**). Ao lado ficam os botões Pedidos e Compartilhar.
+- **Avisos que pedem ação**, um por motivo e com o botão certo: pedido novo, atendente no WhatsApp, cardápio fora do ar, estoque baixo, caixa esquecido aberto de outro dia e pedidos de privacidade. Aparecem até 3; os outros ficam em "Ver avisos".
+- **Quatro números** (vendas, pedidos, ticket médio e novos agora, com a hora da atualização), na mesma regra dos Relatórios: não entram pedido de teste, cancelado, Pix não pago nem comanda ainda aberta. A comparação com o período anterior só aparece quando há base de verdade.
+- **Gráfico de vendas** por hora (hoje) ou por dia, com versão em tabela, e **últimos pedidos**.
+- Atalhos conforme a permissão (Pedidos, PDV, Cozinha, Editar cardápio e Atendimento).
+- QR Code gerado **só quando a pessoa pede** (Mostrar ou Baixar QR Code): o painel abre mais leve.
+- Primeiros passos recolhe sozinho quando a loja fica pronta. O plano vira uma linha (o detalhe fica em Plano e cobrança).
+- Menu lateral: transição de 150 ms, com o mesmo destaque no foco do teclado. Respeita "reduzir movimento".
+- Simulador de noite cheia (`tests/sim/simulacao-noite.ts`), só para banco local.
+
 ## [0.49.0] — 2026-12-26 — Cardápio do cliente no escuro
 
 - Cardápio, ficha do produto, finalizar e acompanhar pedido abrem no **tema escuro** (preto e grafite, com a cor da loja), igual ao painel.
