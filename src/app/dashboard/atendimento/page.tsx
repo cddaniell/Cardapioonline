@@ -8,9 +8,9 @@ import { can } from '@/server/authz/access';
 import { hasFeature } from '@/server/authz/entitlements';
 import { withTenant } from '@/server/db';
 import { currentStore } from '@/server/menu/service';
-import { conversationHistory, listConversations } from '@/server/whatsapp/service';
+import { REPLY_WINDOW_HOURS, conversationHistory, listConversations } from '@/server/whatsapp/service';
 import { BUTTONS } from '@/lib/whatsapp-bot';
-import { ReleaseForm, TakeConversationForm } from '../whatsapp/ui';
+import { ReleaseForm, StaffReplyForm, TakeConversationForm } from '../whatsapp/ui';
 
 export const metadata: Metadata = { title: 'Atendimento' };
 export const dynamic = 'force-dynamic';
@@ -72,7 +72,6 @@ export default async function AtendimentoPage({ searchParams }: {
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="break-words text-lg font-semibold">{thread.conversation.profile_name || 'Conversa'}</h2>
             <p className="text-sm">+{thread.conversation.wa_id}</p></div>
-          <a className="text-sm font-medium underline" href={`https://wa.me/${thread.conversation.wa_id}`} target="_blank" rel="noreferrer">Abrir no WhatsApp</a>
           {thread.conversation.human_until && thread.conversation.human_until > new Date() ? <ReleaseForm id={thread.conversation.id} /> : <TakeConversationForm id={thread.conversation.id} />}
         </header>
         <nav aria-label="Histórico da conversa" className="flex flex-wrap gap-4 text-sm">
@@ -83,12 +82,13 @@ export default async function AtendimentoPage({ searchParams }: {
         <ol className="space-y-3">
           {thread.messages.map(message => <li key={message.id} className={`w-fit max-w-[92%] rounded-xl p-3 ${message.direction === 'recebida' ? 'bg-stone-100 dark:bg-stone-800' : 'ml-auto bg-emerald-50 dark:bg-emerald-950'}`}>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-stone-600 dark:text-stone-300">
-              <span>{message.direction === 'recebida' ? 'Cliente' : message.by_ai ? 'IA' : 'Robô'}</span>
+              <span>{message.direction === 'recebida' ? 'Cliente' : message.by_staff ? 'Equipe' : message.by_ai ? 'IA' : 'Robô'}</span>
               <time dateTime={message.created_at.toISOString()}>{formatTime.format(message.created_at)}</time>
             </div>
             <p className="whitespace-pre-wrap break-words text-sm">{BUTTONS.find(button => button.id === message.body)?.title ?? message.body}</p>
           </li>)}
         </ol>
+        {page === 1 && <StaffReplyForm id={thread.conversation.id} open={!!thread.conversation.last_in_at && thread.conversation.last_in_at.getTime() > Date.now() - REPLY_WINDOW_HOURS * 3_600_000} />}
       </Card> : <EmptyState title={id ? 'Conversa indisponível.' : 'Selecione uma conversa.'} />}
     </div>
   </>;

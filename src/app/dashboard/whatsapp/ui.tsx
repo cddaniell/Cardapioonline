@@ -2,7 +2,7 @@
 import { useActionState, useId, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
-import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, savePersonaAction, testConnectionAction, toggleAiAction, toggleBotAction, takeConversationAction } from './actions';
+import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, savePersonaAction, testConnectionAction, toggleAiAction, toggleBotAction, takeConversationAction, staffReplyAction } from './actions';
 import { AI_TONES, type AiTone } from '@/lib/whatsapp-ai';
 
 const input = 'h-11 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700';
@@ -155,6 +155,31 @@ export function TestConnectionForm() {
   return (
     <form action={action} data-testid="form-testar-conexao">
       <SubmitButton size="sm" variant="secondary" pendingText="Conferindo com a Meta…">Testar conexão</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+/** Caixa de resposta da equipe: a mensagem sai pelo número do robô. Limpa depois de enviar. */
+export function StaffReplyForm({ id, open }: { id: string; open: boolean }) {
+  const [state, action] = useActionState(staffReplyAction, undefined);
+  const uid = useId();
+  if (!open) return (
+    <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700 dark:bg-stone-800 dark:text-stone-300" data-testid="janela-fechada">
+      Já passaram 24 horas desde a última mensagem do cliente. A Meta só libera responder quando ele mandar mensagem de novo.
+    </p>
+  );
+  return (
+    <form action={action} className="space-y-2" data-testid="form-resposta-equipe">
+      <input type="hidden" name="id" value={id} />
+      <label htmlFor={`${uid}-t`} className="block text-sm font-medium">Responder pelo WhatsApp da loja</label>
+      <textarea id={`${uid}-t`} name="text" required maxLength={1000} rows={3} placeholder="Escreva para o cliente…"
+        onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit(); }}
+        className="block w-full rounded-lg border-0 px-3 py-2 ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-brand-500 dark:bg-stone-900 dark:ring-stone-700" />
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton pendingText="Enviando…">Enviar</SubmitButton>
+        <span className="text-xs text-stone-500 dark:text-stone-400">Sai pelo número do robô. O robô fica quieto com este cliente enquanto você atende.</span>
+      </div>
       <FormMessage state={state} />
     </form>
   );

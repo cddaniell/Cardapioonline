@@ -56,6 +56,31 @@ describe('robô do WhatsApp', () => {
     expect(await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId, 50, { query: '', waiting: true }))).toHaveLength(0);
   });
 
+  it('a equipe responde pelo painel pelo número do robô, dentro das 24 horas', async () => {
+    const s = await shop('wa-resposta-equipe');
+    const other = await shop('wa-resposta-equipe-isolamento');
+    const from = '5511999992580';
+    await send(s, from, { text: 'oi' });
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    const [conversation] = await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId, 50, { query: '', waiting: false }));
+    const before = sentTo(s, from).length;
+    await expect(withTenant(other.tenantId, tx => wa.staffReply(tx, other.storeId, other.who, conversation.id, 'oi'))).rejects.toThrow('Conversa não encontrada.');
+    await expect(withTenant(s.tenantId, tx => wa.staffReply(tx, s.storeId, s.who, conversation.id, '   '))).rejects.toThrow('Escreva');
+    const ref = await withTenant(s.tenantId, tx => wa.staffReply(tx, s.storeId, s.who, conversation.id, 'Olá! Aqui é a Ana da loja.'));
+    expect(await wa.sendStaffReplyNow(s.tenantId, s.storeId, ref)).toBe('enviada');
+    const out = sentTo(s, from);
+    expect(out).toHaveLength(before + 1);
+    expect(out.at(-1)?.body).toBe('Olá! Aqui é a Ana da loja.');
+    const history = await withTenant(s.tenantId, tx => wa.conversationHistory(tx, s.storeId, conversation.id, 1));
+    expect(history?.messages.at(-1)).toMatchObject({ direction: 'enviada', by_staff: true, body: 'Olá! Aqui é a Ana da loja.' });
+    expect(history?.conversation.human_until?.getTime()).toBeGreaterThan(Date.now());
+    await send(s, from, { text: 'obrigado' });
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    expect(sentTo(s, from)).toHaveLength(before + 1);
+    await withPlatform(tx => tx`UPDATE whatsapp_conversations SET last_in_at = now() - interval '25 hours' WHERE id = ${conversation.id}`);
+    await expect(withTenant(s.tenantId, tx => wa.staffReply(tx, s.storeId, s.who, conversation.id, 'oi de novo'))).rejects.toThrow('24 horas');
+  });
+
   it('recupera saída limitada pela Meta com isolamento e sem enviar duas vezes', async () => {
     const s = await shop('wa-outbox');
     const other = await shop('wa-outbox-isolamento');

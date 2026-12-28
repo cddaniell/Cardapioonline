@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { withPlatform, withTenant, type Tx } from '../db';
 import { AppError } from '../errors';
 import { audit } from '../audit';
@@ -159,12 +159,12 @@ export async function listConversations(tx: Tx, storeId: string, limit = 30, fil
 }
 
 export async function conversationHistory(tx: Tx, storeId: string, id: string, page: number) {
-  const [conversation] = await tx<{ id: string; wa_id: string; profile_name: string | null; human_until: Date | null }[]>`
-    SELECT id, wa_id, profile_name, human_until FROM whatsapp_conversations
+  const [conversation] = await tx<{ id: string; wa_id: string; profile_name: string | null; human_until: Date | null; last_in_at: Date | null }[]>`
+    SELECT id, wa_id, profile_name, human_until, last_in_at FROM whatsapp_conversations
     WHERE id = ${id} AND store_id = ${storeId}`;
   if (!conversation) return null;
-  const rows = await tx<{ id: string; direction: 'recebida' | 'enviada'; body: string; by_ai: boolean; created_at: Date }[]>`
-    SELECT id, direction, body, by_ai, created_at FROM whatsapp_messages
+  const rows = await tx<{ id: string; direction: 'recebida' | 'enviada'; body: string; by_ai: boolean; by_staff: boolean; created_at: Date }[]>`
+    SELECT id, direction, body, by_ai, by_staff, created_at FROM whatsapp_messages
     WHERE conversation_id = ${id} AND store_id = ${storeId}
     ORDER BY created_at DESC, id DESC LIMIT 51 OFFSET ${(page - 1) * 50}`;
   return { conversation, messages: rows.slice(0, 50).reverse(), hasOlder: rows.length > 50 };
@@ -190,6 +190,42 @@ export async function takeConversation(tx: Tx, storeId: string, w: Who, conversa
     human_requested_at = NULL WHERE id = ${conversationId} AND store_id = ${storeId}`;
   await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'whatsapp.assumido_pela_equipe',
     targetType: 'whatsapp_conversation', targetId: conversationId, ip: w.ip });
+}
+
+/** A Meta só deixa a loja mandar mensagem livre até 24 horas depois da última mensagem do cliente. */
+export const REPLY_WINDOW_HOURS = 24;
+
+/**
+ * A equipe responde pelo painel. A mensagem sai pelo número do robô (fila de envio, com novas tentativas),
+ * e o robô fica quieto com este cliente enquanto a equipe atende.
+ */
+export async function staffReply(tx: Tx, storeId: string, w: Who, conversationId: string, text: string) {
+  const body = text.trim();
+  if (!body) throw new AppError('invalido', 'Escreva a mensagem.');
+  if (body.length > 1000) throw new AppError('invalido', 'Mensagem muito longa (até 1000 caracteres).');
+  const [c] = await tx<{ id: string; last_in_at: Date | null; tenant_id: string; store_id: string; phone_number_id: string; enabled: boolean }[]>`SELECT c.id, c.last_in_at, a.tenant_id, a.store_id, a.phone_number_id, a.enabled
+    FROM whatsapp_conversations c JOIN whatsapp_accounts a ON a.store_id = c.store_id
+    WHERE c.id = ${conversationId} AND c.store_id = ${storeId} FOR UPDATE OF c`;
+  if (!c) throw new AppError('nao_encontrado', 'Conversa não encontrada.');
+  if (!c.enabled) throw new AppError('conflito', 'O WhatsApp da loja está desligado. Ligue em Robô do WhatsApp.');
+  if (!c.last_in_at || c.last_in_at.getTime() < Date.now() - REPLY_WINDOW_HOURS * 3_600_000)
+    throw new AppError('conflito', 'Já passaram 24 horas desde a última mensagem do cliente. A Meta só libera responder quando ele mandar mensagem de novo.');
+  await tx`UPDATE whatsapp_outbox SET state = 'failed', body = ''
+    WHERE conversation_id = ${conversationId} AND store_id = ${storeId} AND state = 'pending' AND NOT by_staff`;
+  await tx`UPDATE whatsapp_conversations SET human_until = now() + make_interval(mins => ${HUMAN_MINUTES}),
+    human_requested_at = NULL WHERE id = ${conversationId} AND store_id = ${storeId}`;
+  const ref = `equipe:${randomUUID()}`;
+  await enqueueReplies(tx, c, conversationId, ref, [{ kind: 'text', body }], false, true);
+  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'whatsapp.respondido_pela_equipe',
+    targetType: 'whatsapp_conversation', targetId: conversationId, ip: w.ip });
+  return ref;
+}
+
+/** Envia agora o que a equipe escreveu e diz se a Meta confirmou. */
+export async function sendStaffReplyNow(tenantId: string, storeId: string, ref: string): Promise<'enviada' | 'na_fila' | 'falhou'> {
+  await drainWhatsappStore(tenantId, storeId, 5);
+  const [o] = await withTenant(tenantId, tx => tx`SELECT state FROM whatsapp_outbox WHERE store_id = ${storeId} AND incoming_wamid = ${ref}`);
+  return o?.state === 'sent' ? 'enviada' : o?.state === 'pending' || o?.state === 'sending' ? 'na_fila' : 'falhou';
 }
 
 /** A equipe terminou de atender: o robô volta a responder este cliente. */

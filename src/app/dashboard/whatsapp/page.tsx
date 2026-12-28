@@ -157,7 +157,7 @@ export default async function WhatsappPage() {
       {waiting.length > 0 && (
         <p role="alert" data-testid="aviso-atendente" className="mb-4 flex gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-200 dark:ring-amber-900">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span><b>{waiting.length === 1 ? '1 cliente pediu' : `${waiting.length} clientes pediram`} atendente.</b> Responda pelo WhatsApp da loja. O robô fica quieto com esse cliente por 2 horas, ou até você tocar em &quot;Devolver ao robô&quot;.</span>
+          <span><b>{waiting.length === 1 ? '1 cliente pediu' : `${waiting.length} clientes pediram`} atendente.</b> Responda pelo painel, em Atendimento. O robô fica quieto com esse cliente por 2 horas, ou até você tocar em &quot;Devolver ao robô&quot;.</span>
         </p>
       )}
 
@@ -207,7 +207,7 @@ export default async function WhatsappPage() {
                         <p className="truncate text-sm text-stone-600 dark:text-stone-400">{phoneLabel(c.waId)}{c.lastInAt ? ` · ${when(c.lastInAt)}` : ''}{c.lastText ? ` · “${BUTTONS.find(b => b.id === c.lastText)?.title ?? c.lastText}”` : ''}</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <a href={`https://wa.me/${c.waId}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-700">
+                        <a href={`/dashboard/atendimento?conversa=${c.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-700">
                           <MessageCircle className="size-4" aria-hidden />Responder</a>
                         {human && <ReleaseForm id={c.id} />}
                       </div>

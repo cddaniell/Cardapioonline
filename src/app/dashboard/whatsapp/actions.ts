@@ -117,6 +117,22 @@ export async function takeConversationAction(_: ActionState, form: FormData): Pr
     const id = z.uuid().parse(form.get('id'));
     await withTenant(w.tenantId, async tx => wa.takeConversation(tx, (await currentStore(tx)).id, w, id));
     done();
-    return { ok: true, message: 'Atendimento assumido por duas horas. Responda pelo WhatsApp da loja.' };
+    return { ok: true, message: 'Atendimento assumido por duas horas. Responda aqui embaixo.' };
+  });
+}
+
+export async function staffReplyAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('clientes.visualizar');
+    const id = z.uuid().parse(form.get('id'));
+    const text = z.string().max(1000, 'Mensagem muito longa (até 1000 caracteres).').parse(form.get('text') ?? '');
+    const { storeId, ref } = await withTenant(w.tenantId, async tx => {
+      const storeId = (await currentStore(tx)).id;
+      return { storeId, ref: await wa.staffReply(tx, storeId, w, id, text) };
+    });
+    const result = await wa.sendStaffReplyNow(w.tenantId, storeId, ref);
+    done();
+    if (result === 'falhou') return { ok: false, error: 'O WhatsApp recusou a mensagem. Confira a conexão em Robô do WhatsApp.' };
+    return { ok: true, message: result === 'enviada' ? 'Mensagem enviada. O robô fica quieto com este cliente por 2 horas.' : 'Mensagem na fila: sai em instantes.' };
   });
 }
