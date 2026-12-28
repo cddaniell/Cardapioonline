@@ -7,7 +7,7 @@ import { audit } from '@/server/audit';
 import { googleConfigured, googleIdentity, flowSchema, equalState, oauthCookie, pendingCookie, pendingCookieOptions, sealPending } from '@/server/auth/google';
 import { resolveGoogleCustomer, resolveGoogleOwner } from '@/server/auth/google-accounts';
 import { createCustomerSession } from '@/server/customers/account';
-import { setCustomerCookie } from '@/server/customers/next';
+import { currentCustomer, setCustomerCookie } from '@/server/customers/next';
 import { appUrl } from '@/server/mailer';
 import { safeReturnPath } from '@/lib/legal';
 import { recordError } from '@/server/monitoring';
@@ -24,6 +24,12 @@ export async function GET(req: NextRequest) {
   let back = '/conta';
   const customerFail = (why: string) => redirect(`/conta/entrar?google=${why}&voltar=${encodeURIComponent(back)}`);
   try {
+    if (!raw && googleConfigured()) {
+      // A volta do Google abriu de novo (voltar, atualizar ou aba repetida): o login já deu certo na primeira.
+      const user = await currentUser();
+      if (user && !user.support) return redirect(user.platformRole ? '/admin' : '/dashboard');
+      if (await currentCustomer()) return redirect('/conta');
+    }
     if (!raw || !googleConfigured()) { await note(!raw ? 'Login Google: cookie do início não voltou (navegador bloqueou ou demorou mais de 10 min)' : 'Login Google: não configurado'); return redirect('/login?google=falhou'); }
     const flow = flowSchema.parse(JSON.parse(raw));
     kind = flow.kind;

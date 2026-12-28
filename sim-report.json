@@ -1,0 +1,211 @@
+{
+  "inicio": "2026-12-28T18:02:55.252Z",
+  "lojas": 15,
+  "rodadas": 300,
+  "minutosPorRodada": 11,
+  "tentativas": 57035,
+  "aceitos": 36986,
+  "recusadosEsperados": 17854,
+  "porPersona": {
+    "campos-extras-maliciosos": {
+      "tentativas": 2356,
+      "aceitos": 2260,
+      "recusados": 96,
+      "inesperados": 0
+    },
+    "tranquilo-entrega": {
+      "tentativas": 10991,
+      "aceitos": 9358,
+      "recusados": 1633,
+      "inesperados": 0
+    },
+    "tranquilo-retirada": {
+      "tentativas": 10966,
+      "aceitos": 10455,
+      "recusados": 511,
+      "inesperados": 0
+    },
+    "toque-duplo": {
+      "tentativas": 4920,
+      "aceitos": 2195,
+      "recusados": 265,
+      "inesperados": 0
+    },
+    "emoji-e-acento": {
+      "tentativas": 2391,
+      "aceitos": 2281,
+      "recusados": 110,
+      "inesperados": 0
+    },
+    "mesma-chave-outro-conteudo": {
+      "tentativas": 1366,
+      "aceitos": 668,
+      "recusados": 683,
+      "inesperados": 0
+    },
+    "troco-certo": {
+      "tentativas": 2386,
+      "aceitos": 2266,
+      "recusados": 120,
+      "inesperados": 0
+    },
+    "injecao-sql-xss": {
+      "tentativas": 2476,
+      "aceitos": 2347,
+      "recusados": 129,
+      "inesperados": 0
+    },
+    "bairro-de-outra-loja": {
+      "tentativas": 707,
+      "aceitos": 0,
+      "recusados": 707,
+      "inesperados": 0
+    },
+    "preco-adulterado": {
+      "tentativas": 755,
+      "aceitos": 0,
+      "recusados": 755,
+      "inesperados": 0
+    },
+    "cupom-inexistente": {
+      "tentativas": 724,
+      "aceitos": 0,
+      "recusados": 724,
+      "inesperados": 0
+    },
+    "spam-mesmo-telefone": {
+      "tentativas": 5124,
+      "aceitos": 728,
+      "recusados": 732,
+      "inesperados": 0
+    },
+    "entrega-sem-endereco": {
+      "tentativas": 720,
+      "aceitos": 0,
+      "recusados": 720,
+      "inesperados": 0
+    },
+    "pedido-grande-50-itens": {
+      "tentativas": 2344,
+      "aceitos": 1670,
+      "recusados": 674,
+      "inesperados": 0
+    },
+    "carrinho-vazio": {
+      "tentativas": 742,
+      "aceitos": 0,
+      "recusados": 742,
+      "inesperados": 0
+    },
+    "adicional-de-outro-produto": {
+      "tentativas": 786,
+      "aceitos": 0,
+      "recusados": 786,
+      "inesperados": 0
+    },
+    "troco-menor-que-total": {
+      "tentativas": 747,
+      "aceitos": 0,
+      "recusados": 747,
+      "inesperados": 0
+    },
+    "texto-gigante": {
+      "tentativas": 699,
+      "aceitos": 0,
+      "recusados": 699,
+      "inesperados": 0
+    },
+    "quantidade-absurda": {
+      "tentativas": 763,
+      "aceitos": 0,
+      "recusados": 763,
+      "inesperados": 0
+    },
+    "produto-de-outra-loja": {
+      "tentativas": 732,
+      "aceitos": 0,
+      "recusados": 732,
+      "inesperados": 0
+    },
+    "pix-online-sem-pix-configurado": {
+      "tentativas": 724,
+      "aceitos": 0,
+      "recusados": 724,
+      "inesperados": 0
+    },
+    "id-falso": {
+      "tentativas": 749,
+      "aceitos": 0,
+      "recusados": 749,
+      "inesperados": 0
+    },
+    "telefone-invalido": {
+      "tentativas": 701,
+      "aceitos": 0,
+      "recusados": 701,
+      "inesperados": 0
+    },
+    "total-zero": {
+      "tentativas": 730,
+      "aceitos": 0,
+      "recusados": 730,
+      "inesperados": 0
+    },
+    "loja-pausada": {
+      "tentativas": 1436,
+      "aceitos": 0,
+      "recusados": 1436,
+      "inesperados": 0
+    }
+  },
+  "motivosRecusa": {
+    "conflito: Escolha o bairro de entrega.": 693,
+    "conflito: Este envio já foi usado para outro pedido. Atualize a página e tente de novo.": 649,
+    "invalido: validação: street": 720,
+    "conflito: O pedido mínimo para Bairro Simulação é de R$ N,N.": 1527,
+    "conflito: Os preços ou itens do cardápio mudaram. Confira o carrinho antes de enviar.": 1656,
+    "limite: Muitas tentativas. Aguarde alguns minutos e tente de novo.": 1259,
+    "invalido: validação: items": 742,
+    "conflito: Só restam N de Combo X-Burguer. Ajuste a quantidade no carrinho.": 1588,
+    "conflito: Um adicional de Refrigerante lata N ml não está mais disponível.": 356,
+    "conflito: Cupom indisponível para este pedido. Confira o código e o valor mínimo.": 665,
+    "invalido: O troco precisa ser para um valor maior que o total.": 731,
+    "invalido: validação: notes": 699,
+    "invalido: validação: items.N.quantity": 763,
+    "conflito: Um adicional de Combo X-Burguer não está mais disponível.": 65,
+    "conflito: Combo X-Burguer está esgotado.": 977,
+    "conflito: Um item do carrinho saiu do cardápio.": 1478,
+    "conflito: O Pix online desta loja não está disponível agora. Escolha pagar na entrega ou retirada.": 722,
+    "invalido: validação: phone": 701,
+    "conflito: Um adicional de X-Burguer não está mais disponível.": 350,
+    "recurso_indisponivel: A loja pausou os pedidos agora. Tente daqui a pouco.": 1436,
+    "recurso_indisponivel: A loja está fechada agora. Veja o horário no cardápio.": 77
+  },
+  "inesperados": [],
+  "quebrasDeRegra": [],
+  "equipe": {
+    "passos": 136669,
+    "cancelados": 4241,
+    "conflitosDetectados": 1017,
+    "conflitosNaoDetectados": 0,
+    "balcao": 1575,
+    "erros": []
+  },
+  "tempos": {
+    "pedido": {
+      "n": 39181,
+      "p50": 47.1,
+      "p95": 72.2,
+      "p99": 87,
+      "max": 184.9
+    },
+    "painel": {
+      "n": 75,
+      "p50": 119,
+      "p95": 180.3,
+      "max": 195.1
+    }
+  },
+  "verificacoes": 5,
+  "fim": "2026-12-28T18:08:08.625Z"
+}
