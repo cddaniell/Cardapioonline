@@ -3,13 +3,13 @@ import { localDate } from './hours';
 /**
  * Planos NextMenu (mensalidade fixa, sem taxa por pedido). Valores em centavos de BRL.
  * Todos os planos têm todos os recursos: o que muda é a quantidade de pedidos online concluídos
- * no mês e o limite diário de respostas da IA do WhatsApp. A loja nunca é bloqueada por passar do
+ * no mês e o limite diário de respostas da IA do WhatsApp (só no Essencial; Pro e Premium sem limite). A loja nunca é bloqueada por passar do
  * limite: a fatura do mês sai pelo plano da quantidade de pedidos que ela teve.
  */
 export const MONTHLY_PLANS = [
   { code: 'essencial', short: 'Essencial', name: 'NextMenu Essencial', cents: 7_999, maxOrders: 300, aiDaily: 100 },
-  { code: 'profissional', short: 'Pro', name: 'NextMenu Pro', cents: 14_999, maxOrders: 470, aiDaily: 300 },
-  { code: 'rede', short: 'Premium', name: 'NextMenu Premium', cents: 22_999, maxOrders: null, aiDaily: 800 },
+  { code: 'profissional', short: 'Pro', name: 'NextMenu Pro', cents: 14_999, maxOrders: 470, aiDaily: null },
+  { code: 'rede', short: 'Premium', name: 'NextMenu Premium', cents: 22_999, maxOrders: null, aiDaily: null },
 ] as const;
 
 export type MonthlyPlan = (typeof MONTHLY_PLANS)[number];
@@ -19,8 +19,12 @@ export type PlanCode = MonthlyPlan['code'];
 export const TRIAL_DAYS = 14;
 /** A partir de quanto do limite a loja recebe o aviso de que está perto de mudar de plano. */
 export const NEAR_LIMIT = 0.8;
-/** Limite de IA durante o teste grátis e na cortesia (tudo liberado). */
-export const TRIAL_AI_DAILY = 800;
+/** Limite de IA durante o teste grátis e na cortesia (tudo liberado, como no Premium). */
+export const TRIAL_AI_DAILY = null;
+/** null = sem limite diário de respostas da IA. */
+export type AiDaily = number | null;
+/** "até 100 respostas por dia" ou "respostas sem limite". */
+export const aiDailyLabel = (aiDaily: AiDaily) => aiDaily === null ? 'respostas sem limite' : `até ${aiDaily} respostas por dia`;
 
 export function monthlyPlan(code: string | null | undefined) {
   return MONTHLY_PLANS.find(plan => plan.code === code) ?? null;

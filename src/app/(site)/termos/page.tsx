@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getBrand, getCompany } from '@/server/settings';
 import { formatDocument } from '@/lib/cpf';
 import { formatCents } from '@/lib/money';
-import { MONTHLY_PLANS, planRange, TRIAL_DAYS } from '@/lib/monthly-pricing';
+import { MONTHLY_PLANS, aiDailyLabel, planRange, TRIAL_DAYS } from '@/lib/monthly-pricing';
 import { TERMS_UPDATED_LABEL, TERMS_VERSION } from '@/lib/legal';
 import { Highlight, LegalDoc } from '@/components/legal/doc';
 
@@ -68,7 +68,7 @@ export default async function TermsPage() {
       <h2 id="planos">6. Planos, teste grátis e pagamento</h2>
       <ol>
         <li><strong>Planos vigentes</strong> (valores mensais):
-          <ul>{MONTHLY_PLANS.map(p => <li key={p.code}>{p.name}: {formatCents(p.cents)} por mês, {planRange(p)}, IA do WhatsApp com até {p.aiDaily} respostas por dia.</li>)}</ul>
+          <ul>{MONTHLY_PLANS.map(p => <li key={p.code}>{p.name}: {formatCents(p.cents)} por mês, {planRange(p)}, IA do WhatsApp com {aiDailyLabel(p.aiDaily)}.</li>)}</ul>
           Todos os planos têm todos os recursos. Não há taxa por pedido nem taxa de adesão.
         </li>
         <li><strong>Assinatura e teste grátis.</strong> Depois de criar a conta e cadastrar a loja, você escolhe um plano e confirma a assinatura. Os <strong>{TRIAL_DAYS} dias grátis começam na confirmação</strong>, com todos os recursos. Antes de confirmar, a tela mostra o valor e a data da primeira cobrança. O teste vale <strong>uma única vez por loja</strong> (mesmo CNPJ, CPF, responsável ou estabelecimento). Criar contas novas para ganhar outro teste é proibido e permite cobrar os períodos usados.</li>

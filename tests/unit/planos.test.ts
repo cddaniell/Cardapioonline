@@ -11,7 +11,7 @@ const plan = (c: string) => monthlyPlan(c)!;
 describe('planos mensais', () => {
   it('preços, limites e IA aprovados (centavos)', () => {
     expect(MONTHLY_PLANS.map(p => [p.code, p.cents, p.maxOrders, p.aiDaily])).toEqual([
-      ['essencial', 7_999, 300, 100], ['profissional', 14_999, 470, 300], ['rede', 22_999, null, 800],
+      ['essencial', 7_999, 300, 100], ['profissional', 14_999, 470, null], ['rede', 22_999, null, null],
     ]);
     expect(TRIAL_DAYS).toBe(14);
     expect(isPlanCode('rede')).toBe(true);

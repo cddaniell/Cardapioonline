@@ -112,17 +112,20 @@ describe('assinatura com 14 dias grátis', () => {
 });
 
 describe('limite diário da IA por plano', () => {
-  it('teste e cortesia: 800; depois, o do plano do mês; a variável do servidor só abaixa', async () => {
+  it('teste e cortesia sem limite; depois, o do plano do mês; a variável do servidor só abaixa', async () => {
     const s = await newOwnerWithStore('ia-plano');
     const now = new Date('2026-06-10T12:00:00Z');
     await sub(s, { now: new Date('2026-06-01T12:00:00Z') });
-    expect(await withPlatform(tx => aiPlanDailyLimit(tx, s.tenantId, null, now))).toBe(800);
+    expect(await withPlatform(tx => aiPlanDailyLimit(tx, s.tenantId, null, now))).toBe(Infinity);
     const after = new Date('2026-06-20T12:00:00Z');
-    expect(await withPlatform(tx => aiPlanDailyLimit(tx, s.tenantId, null, after))).toBe(monthlyPlan('profissional')!.aiDaily);
+    expect(await withPlatform(tx => aiPlanDailyLimit(tx, s.tenantId, null, after))).toBe(Infinity); // Pro: sem limite
     expect(await withPlatform(tx => aiPlanDailyLimit(tx, s.tenantId, 50, after))).toBe(50);
+    const e = await newOwnerWithStore('ia-essencial');
+    await sub(e, { planCode: 'essencial', now: new Date('2026-06-01T12:00:00Z') });
+    expect(await withPlatform(tx => aiPlanDailyLimit(tx, e.tenantId, null, after))).toBe(100); // Essencial: 100 por dia
     const c = await newOwnerWithStore('ia-cortesia');
     await withPlatform(tx => setCourtesy(tx, { userId: c.userId }, c.tenantId, true));
-    expect(await withPlatform(tx => aiPlanDailyLimit(tx, c.tenantId, null, after))).toBe(800);
+    expect(await withPlatform(tx => aiPlanDailyLimit(tx, c.tenantId, null, after))).toBe(Infinity);
   });
 
   it('sem plano ou com a mensalidade atrasada, a IA para (limite 0)', async () => {

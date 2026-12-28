@@ -1,4 +1,4 @@
-import { MONTHLY_PLANS, planRange, TRIAL_DAYS } from '@/lib/monthly-pricing';
+import { MONTHLY_PLANS, aiDailyLabel, planRange, TRIAL_DAYS } from '@/lib/monthly-pricing';
 import { formatCents } from '@/lib/money';
 import type { Metadata } from 'next';
 import { Check, X } from 'lucide-react';
@@ -38,7 +38,7 @@ export default function PricingPage() {
               <h2 className="text-xl font-bold">{plan.short}</h2>
               <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{planRange(plan)}</p>
               <p className="mt-5 flex items-end gap-1"><span className="text-4xl font-extrabold tracking-tight tabular-nums">{formatCents(plan.cents)}</span><span className="pb-1 text-stone-600 dark:text-stone-400">/mês</span></p>
-              <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">IA do WhatsApp: até {plan.aiDaily} respostas por dia</p>
+              <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">IA do WhatsApp: {aiDailyLabel(plan.aiDaily)}</p>
               <ButtonLink href={`/cadastro?plano=${plan.code}`} size="lg" variant={i === 1 ? 'primary' : 'secondary'} className="mt-6 w-full rounded-full">{TRIAL_DAYS} dias grátis</ButtonLink>
             </li>
           ))}
