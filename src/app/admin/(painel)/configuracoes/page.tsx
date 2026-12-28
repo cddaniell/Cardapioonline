@@ -35,7 +35,7 @@ export default async function PlatformSettings() {
         </Card>
         <Card className="space-y-3 text-sm">
           <h2 className="text-lg font-semibold">Regras das lojas</h2>
-          <p><strong>Planos:</strong> Essencial (até 150 pedidos online por mês), Pro (até 350) e Premium (sem limite), com 14 dias grátis a partir da assinatura. Sem taxa por pedido. — <Link href="/admin/faturas" className="underline">ver mensalidades</Link></p>
+          <p><strong>Planos:</strong> Essencial (até 300 pedidos online por mês), Pro (até 470) e Premium (sem limite), com 14 dias grátis a partir da assinatura. Sem taxa por pedido. — <Link href="/admin/faturas" className="underline">ver mensalidades</Link></p>
           <p><strong>Cortesia (isento):</strong> na ficha de cada estabelecimento.</p>
           <p><strong>Loja de demonstração:</strong> {demo ? <a href={`/loja/${demo}`} target="_blank" className="underline">/loja/{demo}</a> : 'nenhuma'} — <Link href="/admin/estabelecimentos" className="underline">escolher em Estabelecimentos</Link></p>
           <p><strong>Suspender ou reativar loja:</strong> na ficha do estabelecimento.</p>

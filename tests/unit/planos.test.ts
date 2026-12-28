@@ -11,7 +11,7 @@ const plan = (c: string) => monthlyPlan(c)!;
 describe('planos mensais', () => {
   it('preços, limites e IA aprovados (centavos)', () => {
     expect(MONTHLY_PLANS.map(p => [p.code, p.cents, p.maxOrders, p.aiDaily])).toEqual([
-      ['essencial', 7_999, 150, 100], ['profissional', 14_999, 350, 300], ['rede', 22_999, null, 800],
+      ['essencial', 7_999, 300, 100], ['profissional', 14_999, 470, 300], ['rede', 22_999, null, 800],
     ]);
     expect(TRIAL_DAYS).toBe(14);
     expect(isPlanCode('rede')).toBe(true);
@@ -21,23 +21,23 @@ describe('planos mensais', () => {
 
   it('o plano do mês segue a quantidade de pedidos', () => {
     expect(planForOrders(0).code).toBe('essencial');
-    expect(planForOrders(150).code).toBe('essencial');
-    expect(planForOrders(151).code).toBe('profissional');
-    expect(planForOrders(350).code).toBe('profissional');
-    expect(planForOrders(351).code).toBe('rede');
+    expect(planForOrders(300).code).toBe('essencial');
+    expect(planForOrders(301).code).toBe('profissional');
+    expect(planForOrders(470).code).toBe('profissional');
+    expect(planForOrders(471).code).toBe('rede');
     expect(planForOrders(10_000).code).toBe('rede');
     expect(higherPlan(plan('profissional'), plan('essencial')).code).toBe('profissional');
     expect(nextPlan(plan('essencial'))?.code).toBe('profissional');
     expect(nextPlan(plan('rede'))).toBeNull();
-    expect(planRange(plan('essencial'))).toBe('até 150 pedidos por mês');
-    expect(planRange(plan('profissional'))).toMatch(/de 151 a 350/);
-    expect(planRange(plan('rede'))).toMatch(/acima de 350.*sem limite/);
+    expect(planRange(plan('essencial'))).toBe('até 300 pedidos por mês');
+    expect(planRange(plan('profissional'))).toMatch(/de 301 a 470/);
+    expect(planRange(plan('rede'))).toMatch(/acima de 470.*sem limite/);
   });
 
   it('avisos de uso: 80% é "perto", acima do limite é "passou"; Premium nunca passa', () => {
-    expect(usageLevel(119, plan('essencial'))).toBe('ok');
-    expect(usageLevel(120, plan('essencial'))).toBe('perto');
-    expect(usageLevel(151, plan('essencial'))).toBe('passou');
+    expect(usageLevel(239, plan('essencial'))).toBe('ok');
+    expect(usageLevel(240, plan('essencial'))).toBe('perto');
+    expect(usageLevel(301, plan('essencial'))).toBe('passou');
     expect(usageLevel(5_000, plan('rede'))).toBe('ok');
   });
 

@@ -4,9 +4,9 @@ A plataforma cobra só a mensalidade do plano, sem taxa por pedido. Todos os pla
 
 | Plano | Código | Pedidos online por mês | Mensalidade | IA do WhatsApp por dia |
 |---|---|---|---|---|
-| Essencial | `essencial` | até 150 | R$ 79,99 | 100 respostas |
-| Pro | `profissional` | 151 a 350 | R$ 149,99 | 300 respostas |
-| Premium | `rede` | acima de 350 | R$ 229,99 | 800 respostas |
+| Essencial | `essencial` | até 300 | R$ 79,99 | 100 respostas |
+| Pro | `profissional` | 301 a 470 | R$ 149,99 | 300 respostas |
+| Premium | `rede` | acima de 470 | R$ 229,99 | 800 respostas |
 
 ## Como funciona
 
