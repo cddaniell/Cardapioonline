@@ -6,7 +6,7 @@ import { can } from '@/server/authz/access';
 import { withTenant } from '@/server/db';
 import { StoreSettingsForm, type StoreRow } from './form';
 import { SettingsTabs } from './tabs';
-import { StoreImageForm } from './ui';
+import { BrandPreview, StoreImageForm } from './ui';
 import { loadStoreOps } from '@/server/stores/settings';
 import { publicOrigin } from '@/server/origin';
 import { StoreLinkForm } from './link';
@@ -29,8 +29,10 @@ export default async function SettingsPage() {
       <PageHeader title="Configurações da loja" description="Dados exibidos no cardápio público." />
       <SettingsTabs active="dados" />
       <Card className="mb-6"><StoreLinkForm base={base} current={link.current} oldSlugs={link.oldSlugs} /></Card>
-      <Card className="mb-6">
-        <h2 className="mb-4 font-semibold">Logo e capa</h2>
+      <Card className="mb-6 scroll-mt-24" id="logo-capa">
+        <h2 className="font-semibold">Logo e capa</h2>
+        <p className="mb-4 mt-1 text-sm text-stone-600 dark:text-stone-400">A capa é a faixa de fundo no topo do cardápio. A logo fica na frente dela, ao lado do nome. Assim fica para o cliente:</p>
+        <div className="mb-6 max-w-md"><BrandPreview logoUrl={ops.logoUrl} coverUrl={ops.coverUrl} name={store.name} /></div>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_1fr]">
           <StoreImageForm which="logo" url={ops.logoUrl} />
           <StoreImageForm which="capa" url={ops.coverUrl} />

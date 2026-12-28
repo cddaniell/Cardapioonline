@@ -73,7 +73,11 @@ try {
   const storeA = await signupWithStore(a, 'vitrine-a');
   await seedMenu(storeA);
 
-  await a.goto(`${BASE}/dashboard/configuracoes`);
+  await a.goto(`${BASE}/dashboard`);
+  await a.getByRole('link', { name: 'Trocar logo e capa' }).click();
+  await a.waitForURL(/configuracoes#logo-capa/);
+  ok(await seen(a.getByTestId('medidas-capa').getByText('1600 × 600 pixels')) && await seen(a.getByTestId('medidas-logo').getByText('512 × 512 pixels')), 'atalho leva para logo e capa, com as medidas ideais');
+  ok(await seen(a.getByTestId('previa-capa-logo')), 'mostra como a capa e a logo ficam no cardápio');
   const logoForm = a.locator('form', { has: a.locator('input[name=which][value=logo]') });
   await logoForm.locator('input[name=photo]').setInputFiles(join(IMG, 'ilustracoes/acai.webp'));
   await logoForm.getByRole('button', { name: 'Salvar logo' }).click();
@@ -82,6 +86,7 @@ try {
   await capaForm.locator('input[name=photo]').setInputFiles(join(IMG, 'principal.webp'));
   await capaForm.getByRole('button', { name: 'Salvar capa' }).click();
   ok(await seen(a.getByText('Capa atualizada.')), 'capa enviada');
+  ok(await a.getByTestId('previa-capa-logo').locator('img').count() === 2, 'a prévia passa a mostrar a capa e a logo enviadas');
 
   console.log('Horários');
   await a.goto(`${BASE}/dashboard/configuracoes/horarios`);
