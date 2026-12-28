@@ -6,7 +6,7 @@ import * as wa from '@/server/whatsapp/service';
 import * as pos from '@/server/pos/service';
 import { counterSaleSchema } from '@/lib/pos-validation';
 import { newOwnerWithStore } from '../support/factory';
-import { FakeWhatsapp, incoming } from '../support/fake-whatsapp';
+import { FakeWhatsapp, echo, incoming } from '../support/fake-whatsapp';
 
 process.env.APP_ENCRYPTION_KEY ??= 'chave-de-desenvolvimento-com-mais-de-32-caracteres';
 const fake = new FakeWhatsapp();
@@ -54,6 +54,102 @@ describe('robô do WhatsApp', () => {
     expect(history?.messages.map(message => message.body)).toEqual(['oi', 'Ainda preciso de ajuda']);
     await withTenant(s.tenantId, tx => wa.releaseConversation(tx, s.storeId, s.who, conversation.id));
     expect(await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId, 50, { query: '', waiting: true }))).toHaveLength(0);
+  });
+
+  it('a equipe responde pelo painel pelo número do robô, dentro das 24 horas', async () => {
+    const s = await shop('wa-resposta-equipe');
+    const other = await shop('wa-resposta-equipe-isolamento');
+    const from = '5511999992580';
+    await send(s, from, { text: 'oi' });
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    const [conversation] = await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId, 50, { query: '', waiting: false }));
+    const before = sentTo(s, from).length;
+    await expect(withTenant(other.tenantId, tx => wa.staffReply(tx, other.storeId, other.who, conversation.id, 'oi'))).rejects.toThrow('Conversa não encontrada.');
+    await expect(withTenant(s.tenantId, tx => wa.staffReply(tx, s.storeId, s.who, conversation.id, '   '))).rejects.toThrow('Escreva');
+    const ref = await withTenant(s.tenantId, tx => wa.staffReply(tx, s.storeId, s.who, conversation.id, 'Olá! Aqui é a Ana da loja.'));
+    expect(await wa.sendStaffReplyNow(s.tenantId, s.storeId, ref)).toBe('enviada');
+    const out = sentTo(s, from);
+    expect(out).toHaveLength(before + 1);
+    expect(out.at(-1)?.body).toBe('Olá! Aqui é a Ana da loja.');
+    const history = await withTenant(s.tenantId, tx => wa.conversationHistory(tx, s.storeId, conversation.id, 1));
+    expect(history?.messages.at(-1)).toMatchObject({ direction: 'enviada', by_staff: true, body: 'Olá! Aqui é a Ana da loja.' });
+    expect(history?.conversation.human_until?.getTime()).toBeGreaterThan(Date.now());
+    await send(s, from, { text: 'obrigado' });
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    expect(sentTo(s, from)).toHaveLength(before + 1);
+    await withPlatform(tx => tx`UPDATE whatsapp_conversations SET last_in_at = now() - interval '25 hours' WHERE id = ${conversation.id}`);
+    await expect(withTenant(s.tenantId, tx => wa.staffReply(tx, s.storeId, s.who, conversation.id, 'oi de novo'))).rejects.toThrow('24 horas');
+  });
+
+  it('conecta pelo Facebook: mesmo número do app (coexistência) e número novo', async () => {
+    const env = { META_APP_ID: '1234567890', META_APP_SECRET: 'fedcba9876543210fedcba9876543210', META_ES_CONFIG_ID: '9876543210' };
+    expect(wa.metaApp({})).toBeNull();
+    Object.assign(process.env, env);
+    try {
+      // Mesmo número do app WhatsApp Business: não registra na API (continua no celular).
+      const s = await newOwnerWithStore('wa-facebook-coexistencia', { starterMenu: true });
+      await withPlatform(tx => tx`UPDATE stores SET is_published = true WHERE id = ${s.storeId}`);
+      const who = { tenantId: s.tenantId, userId: s.userId, ip: null };
+      const phoneId = `${Date.now()}${++seq}`, token = `token-${randomUUID()}`;
+      fake.addNumber(phoneId, token);
+      fake.signupCodes.set('codigo-coexistencia-123', { token, appId: env.META_APP_ID, appSecret: env.META_APP_SECRET });
+      await expect(wa.connectViaFacebook(who, s.storeId, { code: 'codigo-errado-000', wabaId: '55500011', phoneNumberId: phoneId, coexistence: true })).rejects.toThrow('login');
+      await wa.connectViaFacebook(who, s.storeId, { code: 'codigo-coexistencia-123', wabaId: '55500011', phoneNumberId: phoneId, coexistence: true });
+      const [acc] = await withPlatform(tx => tx`SELECT hook_id, connection, coexistence, waba_id, two_step_pin_enc FROM whatsapp_accounts WHERE store_id = ${s.storeId}`);
+      expect(acc).toMatchObject({ connection: 'facebook', coexistence: true, waba_id: '55500011', two_step_pin_enc: null });
+      const sub = fake.subscriptions.find(x => x.wabaId === '55500011');
+      expect(sub?.callback).toMatch(new RegExp(`/api/whatsapp/${acc.hook_id}$`));
+      expect(sub?.token).toBe(token);
+      expect(fake.registered.some(r => r.phoneId === phoneId)).toBe(false);
+      const status = await withTenant(s.tenantId, tx => wa.accountStatus(tx, s.storeId));
+      expect(status).toMatchObject({ connection: 'facebook', coexistence: true });
+
+      // O dono responde pelo celular: entra no histórico como equipe e o robô fica quieto com esse cliente.
+      const from = '5511999993690';
+      const hook = acc.hook_id as string;
+      const hi = incoming(phoneId, env.META_APP_SECRET, from, { text: 'oi' });
+      await wa.handleWebhook(hook, hi.signature, hi.raw);
+      await drainWhatsappStore(s.tenantId, s.storeId);
+      const answered = fake.sent.filter(m => m.phoneId === phoneId && m.to === from).length;
+      expect(answered).toBeGreaterThan(0);
+      const e = echo(phoneId, env.META_APP_SECRET, from, 'Oi! Aqui é o João, dono da loja.');
+      expect((await wa.handleWebhook(hook, e.signature, e.raw)).result).toBe('ecos:1');
+      expect((await wa.handleWebhook(hook, e.signature, e.raw)).result).toBe('ecos:1'); // repetido não duplica
+      const [conv] = await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId, 50, { query: '', waiting: false }));
+      const history = await withTenant(s.tenantId, tx => wa.conversationHistory(tx, s.storeId, conv.id, 1));
+      expect(history?.messages.filter(m => m.body === 'Oi! Aqui é o João, dono da loja.')).toEqual([expect.objectContaining({ direction: 'enviada', by_staff: true })]);
+      expect(history?.conversation.human_until?.getTime()).toBeGreaterThan(Date.now());
+      const again = incoming(phoneId, env.META_APP_SECRET, from, { text: 'beleza, obrigado' });
+      await wa.handleWebhook(hook, again.signature, again.raw);
+      await drainWhatsappStore(s.tenantId, s.storeId);
+      expect(fake.sent.filter(m => m.phoneId === phoneId && m.to === from)).toHaveLength(answered);
+      const bad = echo(phoneId, 'chave-errada-chave-errada-chave-e', from, 'x');
+      expect((await wa.handleWebhook(hook, bad.signature, bad.raw)).status).toBe(401);
+
+      // Número novo, só no robô: registra na API com PIN guardado criptografado.
+      const n = await newOwnerWithStore('wa-facebook-numero-novo', { starterMenu: true });
+      const phone2 = `${Date.now()}${++seq}`, token2 = `token-${randomUUID()}`;
+      fake.addNumber(phone2, token2);
+      fake.signupCodes.set('codigo-numero-novo-456', { token: token2, appId: env.META_APP_ID, appSecret: env.META_APP_SECRET });
+      await wa.connectViaFacebook({ tenantId: n.tenantId, userId: n.userId, ip: null }, n.storeId, { code: 'codigo-numero-novo-456', wabaId: '55500022', phoneNumberId: phone2, coexistence: false });
+      const reg = fake.registered.find(r => r.phoneId === phone2);
+      expect(reg?.pin).toMatch(/^[0-9]{6}$/);
+      const [acc2] = await withPlatform(tx => tx`SELECT coexistence, two_step_pin_enc FROM whatsapp_accounts WHERE store_id = ${n.storeId}`);
+      expect(acc2.coexistence).toBe(false);
+      expect(acc2.two_step_pin_enc).not.toContain(reg!.pin);
+
+      // A Meta falha no meio: o erro fica na tela e reconectar o mesmo número usa o mesmo PIN.
+      fake.signupCodes.set('codigo-reconexao-789', { token: token2, appId: env.META_APP_ID, appSecret: env.META_APP_SECRET });
+      fake.failNextSubscribe = true;
+      await expect(wa.connectViaFacebook({ tenantId: n.tenantId, userId: n.userId, ip: null }, n.storeId, { code: 'codigo-reconexao-789', wabaId: '55500022', phoneNumberId: phone2, coexistence: false })).rejects.toThrow('endereço de aviso');
+      expect((await withTenant(n.tenantId, tx => wa.accountStatus(tx, n.storeId))).lastError).toContain('endereço de aviso');
+      await wa.connectViaFacebook({ tenantId: n.tenantId, userId: n.userId, ip: null }, n.storeId, { code: 'codigo-reconexao-789', wabaId: '55500022', phoneNumberId: phone2, coexistence: false });
+      const pins = fake.registered.filter(r => r.phoneId === phone2).map(r => r.pin);
+      expect(pins).toEqual([reg!.pin, reg!.pin]);
+      expect((await withTenant(n.tenantId, tx => wa.accountStatus(tx, n.storeId))).lastError).toBeNull();
+    } finally {
+      for (const k of Object.keys(env)) delete process.env[k];
+    }
   });
 
   it('recupera saída limitada pela Meta com isolamento e sem enviar duas vezes', async () => {
@@ -171,11 +267,18 @@ describe('robô do WhatsApp', () => {
     expect(sentTo(s, from)).toHaveLength(2);
   });
 
-  it('robô desligado ou loja não publicada não respondem', async () => {
+  it('robô desligado ou loja não publicada não respondem, mas a mensagem chega em Atendimento', async () => {
     const s = await shop('wa-off');
     await withTenant(s.tenantId, tx => wa.setBotEnabled(tx, s.storeId, s.who, false));
     await send(s, '5511933332222', { text: 'oi' });
     expect(sentTo(s, '5511933332222')).toHaveLength(0);
+    // A mensagem não se perde: aparece em Atendimento e a equipe responde pelo painel.
+    const [conv] = await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId, 50, { query: '', waiting: false }));
+    const history = await withTenant(s.tenantId, tx => wa.conversationHistory(tx, s.storeId, conv.id, 1));
+    expect(history?.messages.map(m => m.body)).toEqual(['oi']);
+    const ref = await withTenant(s.tenantId, tx => wa.staffReply(tx, s.storeId, s.who, conv.id, 'Oi! Já te respondo.'));
+    expect(await wa.sendStaffReplyNow(s.tenantId, s.storeId, ref)).toBe('enviada');
+    expect(sentTo(s, '5511933332222').map(m => m.body)).toEqual(['Oi! Já te respondo.']);
     const u = await shop('wa-unpub', false);
     await send(u, '5511933332222', { text: 'oi' });
     expect(sentTo(u, '5511933332222')).toHaveLength(0);

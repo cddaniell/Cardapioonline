@@ -11,13 +11,13 @@ interface Destination {
 }
 
 export async function enqueueReplies(
-  tx: Tx, account: Destination, conversationId: string, incomingId: string, replies: Reply[], byAi = false,
+  tx: Tx, account: Destination, conversationId: string, incomingId: string, replies: Reply[], byAi = false, byStaff = false,
 ) {
   for (const [position, reply] of replies.entries()) {
     await tx`
-      INSERT INTO whatsapp_outbox (tenant_id, store_id, conversation_id, phone_number_id, incoming_wamid, position, kind, body, by_ai)
+      INSERT INTO whatsapp_outbox (tenant_id, store_id, conversation_id, phone_number_id, incoming_wamid, position, kind, body, by_ai, by_staff)
       VALUES (${account.tenant_id}, ${account.store_id}, ${conversationId}, ${account.phone_number_id},
-        ${incomingId}, ${position}, ${reply.kind}, ${reply.body.slice(0, 4096)}, ${byAi})
+        ${incomingId}, ${position}, ${reply.kind}, ${reply.body.slice(0, 4096)}, ${byAi}, ${byStaff})
       ON CONFLICT (store_id, incoming_wamid, position) DO NOTHING`;
   }
 }
@@ -33,12 +33,12 @@ export async function drainWhatsappStore(tenantId: string, storeId: string, limi
   for (let index = 0; index < limit; index++) {
     const job = await withTenant(tenantId, async tx => {
       const [row] = await tx`
-        SELECT o.id, o.phone_number_id, o.conversation_id, o.kind, o.body, o.by_ai, o.attempts,
+        SELECT o.id, o.phone_number_id, o.conversation_id, o.kind, o.body, o.by_ai, o.by_staff, o.attempts,
                a.id AS account_id, a.access_token_enc, c.wa_id
         FROM whatsapp_outbox o
         JOIN whatsapp_accounts a ON a.store_id = o.store_id AND a.phone_number_id = o.phone_number_id
         JOIN whatsapp_conversations c ON c.id = o.conversation_id
-        WHERE o.store_id = ${storeId} AND o.state = 'pending' AND o.available_at <= now() AND a.enabled
+        WHERE o.store_id = ${storeId} AND o.state = 'pending' AND o.available_at <= now() AND (a.enabled OR o.by_staff)
         AND NOT EXISTS (
           SELECT 1 FROM whatsapp_outbox earlier
           WHERE earlier.store_id = o.store_id AND earlier.incoming_wamid = o.incoming_wamid
@@ -61,8 +61,8 @@ export async function drainWhatsappStore(tenantId: string, storeId: string, limi
     await withTenant(tenantId, async tx => {
       if (wamid) {
         await tx`
-          INSERT INTO whatsapp_messages (tenant_id, store_id, conversation_id, direction, wamid, body, by_ai)
-          VALUES (${tenantId}, ${storeId}, ${job.conversation_id}, 'enviada', ${wamid}, ${job.body.slice(0, 1000)}, ${job.by_ai})
+          INSERT INTO whatsapp_messages (tenant_id, store_id, conversation_id, direction, wamid, body, by_ai, by_staff)
+          VALUES (${tenantId}, ${storeId}, ${job.conversation_id}, 'enviada', ${wamid}, ${job.body.slice(0, 1000)}, ${job.by_ai}, ${job.by_staff})
           ON CONFLICT (wamid) DO NOTHING`;
         await tx`UPDATE whatsapp_outbox SET state = 'sent', body = '' WHERE id = ${job.id}`;
         await tx`UPDATE whatsapp_accounts SET last_message_at = now(), last_error = NULL WHERE id = ${job.account_id} AND phone_number_id = ${job.phone_number_id}`;
