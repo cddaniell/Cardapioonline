@@ -127,3 +127,24 @@ Para testar como dono de restaurante, crie uma loja com outra conta e siga as et
 - A IA marca a mensagem como lida e mostra "digitando..." enquanto pensa.
 - Áudio de até 1 minuto vira texto (Google Speech-to-Text) e a IA responde como se fosse escrito. Áudio que não deu para entender: o robô pede para escrever ou mandar um mais curto.
 - Nome do atendente e jeito de falar: escolhidos pela loja no passo a passo.
+
+## Atender pelo celular (sem o app do WhatsApp)
+
+O lojista atende pelo **painel da NextMenu no celular**, como se fosse um app de conversas:
+
+1. No celular, abra o painel e instale: no Android (Chrome) aparece **Instalar app**; no iPhone, no **Safari**,
+   toque em **Compartilhar → Adicionar à Tela de Início** (iOS 16.4 ou mais novo).
+2. Abra pelo ícone da NextMenu, vá em **Conversas** (barra de baixo) e toque em **Ligar avisos neste aparelho**.
+   Use **Mandar aviso de teste** para conferir.
+3. Pronto: quando um cliente tocar em "Falar com atendente", ou escrever com o robô pausado ou desligado,
+   chega um aviso no celular. Tocar no aviso abre a conversa direto. A resposta sai pelo número do robô.
+
+Regras:
+- Um aviso por conversa a cada 90 segundos (cliente que manda várias mensagens seguidas não enche o celular).
+- Só recebe quem é da equipe ativa da loja. Funcionário desativado deixa de receber na hora.
+- Aparelho desinstalado é apagado sozinho no primeiro aviso que falhar.
+- A tela de conversas se atualiza sozinha a cada 8 segundos enquanto está aberta.
+- Chaves: o servidor usa `WEB_PUSH_PUBLIC_KEY` e `WEB_PUSH_PRIVATE_KEY` se existirem; senão, gera um par fixo a partir
+  da `APP_ENCRYPTION_KEY`. Nada a configurar. Trocar a `APP_ENCRYPTION_KEY` exige ligar os avisos de novo em cada aparelho.
+- O aviso sai só para os serviços oficiais dos navegadores (Google, Apple, Mozilla, Microsoft), sem custo.
+

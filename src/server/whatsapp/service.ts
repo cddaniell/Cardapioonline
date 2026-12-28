@@ -6,6 +6,7 @@ import { audit } from '../audit';
 import { decrypt, encrypt } from '../crypto';
 import { recordError } from '../monitoring';
 import { appUrl } from '../mailer';
+import { notifyTenant } from '../push/service';
 import { trackingToken } from '../orders/token';
 import { loadStorefront } from '../storefront/service';
 import { downloadMedia, exchangeSignupCode, markReadTyping, phoneInfo, registerNumber, subscribeWaba } from './graph';
@@ -387,8 +388,10 @@ export async function handleWebhook(
   for (const e of echoes) await recordEcho(acc, e);
   const msgs = parseIncoming(body, acc.phone_number_id);
   let answered = 0;
+  const touched = new Map<string, string>();
   for (const [i, m] of msgs.entries()) {
     if (now.getTime() - m.at.getTime() > MAX_AGE_MS) continue;
+    touched.set(m.from, m.voice ? '🎤 Áudio' : m.text);
     // Robô desligado: não responde, mas a mensagem entra em Atendimento para a equipe responder.
     if (!acc.enabled) { await recordIncoming(acc, m, now); continue; }
     // Mais mensagens do mesmo cliente neste aviso: a IA responde só a última, lendo todas.
@@ -397,6 +400,12 @@ export async function handleWebhook(
     if (aiOn && (m.voice || m.text.trim())) await markReadTyping(acc.phone_number_id, decrypt(acc.access_token_enc), m.wamid);
     const ready = m.voice ? await listen(acc, m, now, aiOn) : m;
     if (await answer(acc, ready, now, moreFromSameClient)) answered++;
+  }
+  // Aviso no celular da equipe: cliente pediu atendente ou escreveu com o robô pausado ou desligado.
+  if (touched.size) {
+    const alert = () => alertStaff(acc, touched);
+    if (deferDelivery) deferDelivery(alert);
+    else await alert();
   }
   if (answered) {
     const deliver = () => drainWhatsappStore(acc.tenant_id, acc.store_id);
@@ -444,6 +453,27 @@ async function newerFromClient(tenantId: string, conversationId: string, message
     WHERE m.id = ${messageId} AND n.conversation_id = ${conversationId} AND n.direction = 'recebida' AND n.id <> m.id AND n.created_at >= m.created_at
     LIMIT 1`).length > 0);
 }
+
+/** Um aviso por conversa a cada 90 segundos, só quando a equipe precisa responder. */
+async function alertStaff(acc: Account, touched: Map<string, string>) {
+  for (const [waId, text] of touched) {
+    const [c] = await withTenant(acc.tenant_id, tx => tx`
+      UPDATE whatsapp_conversations SET last_push_at = now()
+      WHERE store_id = ${acc.store_id} AND wa_id = ${waId}
+        AND (${!acc.enabled} OR human_until > now())
+        AND (last_push_at IS NULL OR last_push_at < now() - interval '90 seconds')
+      RETURNING id, profile_name, human_requested_at > now() - interval '2 minutes' AS asked`);
+    if (!c) continue;
+    const who = (c.profile_name as string | null)?.trim() || phoneLabelOf(waId);
+    await notifyTenant(acc.tenant_id, {
+      title: c.asked ? `${who} pediu atendente` : `${who} mandou mensagem`,
+      body: text.trim().slice(0, 140) || 'Abra a conversa para ver.',
+      url: `/dashboard/atendimento?conversa=${c.id}`,
+      tag: `conversa-${c.id}`,
+    });
+  }
+}
+const phoneLabelOf = (waId: string) => waId.startsWith('55') && waId.length >= 12 ? `(${waId.slice(2, 4)}) ${waId.slice(4, -4)}-${waId.slice(-4)}` : `+${waId}`;
 
 /** Guarda a mensagem do cliente sem responder (robô desligado). Abre a janela de 24 horas para a equipe. */
 async function recordIncoming(acc: Account, m: Incoming, now: Date) {

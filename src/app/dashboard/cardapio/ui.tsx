@@ -15,7 +15,7 @@ function Toast({ text, tone }: { text?: string; tone: 'ok' | 'erro' }) {
   const [shown, setShown] = useState(text);
   useEffect(() => { setShown(text); if (!text) return; const t = setTimeout(() => setShown(undefined), 3500); return () => clearTimeout(t); }, [text]);
   if (!shown) return null;
-  return <p role={tone === 'erro' ? 'alert' : 'status'} className={cn('fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-xl px-4 py-3 text-center text-sm font-medium shadow-lg', tone === 'erro' ? 'bg-red-600 text-white' : 'bg-stone-900 text-white dark:bg-white dark:text-stone-900')}>{shown}</p>;
+  return <p role={tone === 'erro' ? 'alert' : 'status'} className={cn('fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md lg:bottom-4 rounded-xl px-4 py-3 text-center text-sm font-medium shadow-lg', tone === 'erro' ? 'bg-red-600 text-white' : 'bg-stone-900 text-white dark:bg-white dark:text-stone-900')}>{shown}</p>;
 }
 
 function QuickSubmit({ children, className, title }: { children: React.ReactNode; className?: string; title?: string }) {
@@ -307,7 +307,7 @@ export function ProductForm({ product, categories, groups, canChangePrice }: {
         <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="featured" defaultChecked={product.featured ?? false} className="size-5 accent-brand-600" />Destaque (aparece primeiro no cardápio)</label>
       </section>
 
-      <div className="sticky bottom-0 -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-stone-800 dark:bg-stone-950/95">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-stone-800 dark:bg-stone-950/95">
         <SubmitButton size="lg" className="w-full sm:w-auto" pendingText="Salvando…">{product.id ? 'Salvar produto' : 'Criar produto'}</SubmitButton>
       </div>
     </form>

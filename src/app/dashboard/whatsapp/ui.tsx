@@ -176,14 +176,14 @@ export function StaffReplyForm({ id, open }: { id: string; open: boolean }) {
   return (
     <form action={action} onSubmit={() => { typed.current = box.current?.value ?? ''; }} className="space-y-2" data-testid="form-resposta-equipe">
       <input type="hidden" name="id" value={id} />
-      <label htmlFor={`${uid}-t`} className="block text-sm font-medium">Responder pelo WhatsApp da loja</label>
-      <textarea ref={box} id={`${uid}-t`} name="text" required maxLength={1000} rows={3} placeholder="Escreva para o cliente…"
-        onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit(); }}
-        className="block w-full rounded-lg border-0 px-3 py-2 ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-brand-500 dark:bg-stone-900 dark:ring-stone-700" />
-      <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton pendingText="Enviando…">Enviar</SubmitButton>
-        <span className="text-xs text-stone-500 dark:text-stone-400">Sai pelo número do robô. O robô fica quieto com este cliente enquanto você atende.</span>
+      <label htmlFor={`${uid}-t`} className="sr-only lg:not-sr-only lg:block lg:text-sm lg:font-medium">Responder pelo WhatsApp da loja</label>
+      <div className="flex items-end gap-2">
+        <textarea ref={box} id={`${uid}-t`} name="text" required maxLength={1000} rows={2} placeholder="Escreva para o cliente…"
+          onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit(); }}
+          className="block min-h-12 w-full min-w-0 resize-y rounded-2xl border-0 px-3 py-2 text-base ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-brand-500 dark:bg-stone-900 dark:ring-stone-700" />
+        <SubmitButton pendingText="…">Enviar</SubmitButton>
       </div>
+      <p className="hidden text-xs text-stone-500 lg:block dark:text-stone-400">Sai pelo número do robô. O robô fica quieto com este cliente enquanto você atende.</p>
       <FormMessage state={state} />
     </form>
   );
