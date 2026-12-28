@@ -7,8 +7,8 @@ import { localDate } from './hours';
  * limite: a fatura do mês sai pelo plano da quantidade de pedidos que ela teve.
  */
 export const MONTHLY_PLANS = [
-  { code: 'essencial', short: 'Essencial', name: 'NextMenu Essencial', cents: 7_999, maxOrders: 150, aiDaily: 100 },
-  { code: 'profissional', short: 'Pro', name: 'NextMenu Pro', cents: 14_999, maxOrders: 350, aiDaily: 300 },
+  { code: 'essencial', short: 'Essencial', name: 'NextMenu Essencial', cents: 7_999, maxOrders: 300, aiDaily: 100 },
+  { code: 'profissional', short: 'Pro', name: 'NextMenu Pro', cents: 14_999, maxOrders: 470, aiDaily: 300 },
   { code: 'rede', short: 'Premium', name: 'NextMenu Premium', cents: 22_999, maxOrders: null, aiDaily: 800 },
 ] as const;
 
@@ -42,7 +42,7 @@ export function nextPlan(plan: MonthlyPlan): MonthlyPlan | null {
   return MONTHLY_PLANS[MONTHLY_PLANS.indexOf(plan) + 1] ?? null;
 }
 
-/** "até 150 pedidos por mês" / "de 151 a 350 pedidos por mês" / "acima de 350 pedidos por mês, sem limite". */
+/** "até 300 pedidos por mês" / "de 301 a 470 pedidos por mês" / "acima de 470 pedidos por mês, sem limite". */
 export function planRange(plan: MonthlyPlan): string {
   const i = MONTHLY_PLANS.indexOf(plan);
   const prev = i > 0 ? MONTHLY_PLANS[i - 1].maxOrders : null;
