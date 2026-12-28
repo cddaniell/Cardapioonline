@@ -12,7 +12,7 @@ import { listTenantInvoices } from '@/server/billing/invoices';
 import { formatCents } from '@/lib/money';
 import { DUE_DAYS, monthLabel, monthOf, PLATFORM_TZ } from '@/lib/billing';
 import { formatDocument } from '@/lib/cpf';
-import { formatDateBr, monthlyPlan, nextPlan, planRange, trialDaysLeft, MONTHLY_PLANS } from '@/lib/monthly-pricing';
+import { aiDailyLabel, formatDateBr, monthlyPlan, nextPlan, planRange, trialDaysLeft, MONTHLY_PLANS } from '@/lib/monthly-pricing';
 import { CancelForm } from './cancel-form';
 
 export const metadata: Metadata = { title: 'Plano e cobrança' };
@@ -99,7 +99,7 @@ export default async function BillingPage() {
           {MONTHLY_PLANS.map(p => <li key={p.code} className={`rounded-xl border p-4 ${p.code === current.code ? 'border-brand-600' : 'border-stone-200 dark:border-stone-800'}`}>
             <p className="font-semibold">{p.short}</p>
             <p className="tabular-nums">{formatCents(p.cents)}/mês</p>
-            <p className="text-sm text-stone-600 dark:text-stone-400">{planRange(p)} · IA do WhatsApp: até {p.aiDaily} respostas por dia</p>
+            <p className="text-sm text-stone-600 dark:text-stone-400">{planRange(p)} · IA do WhatsApp: {aiDailyLabel(p.aiDaily)}</p>
           </li>)}
         </ul>
         {phase !== 'cortesia' && <CancelForm note={phase === 'teste' ? 'Você está no teste grátis: cancelando agora, não paga nada.' : 'A fatura deste mês sai proporcional aos dias até hoje.'} />}

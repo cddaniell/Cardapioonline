@@ -9,7 +9,7 @@
 
 ## Cobrança da plataforma: planos mensais
 - **Sem taxa por pedido.** A plataforma cobra só a mensalidade. Pedidos novos nascem com `commission_enabled = false` e o Pix online não divide o valor. As taxas dos pedidos antigos continuam no banco como histórico.
-- **Planos** (todos com todos os recursos): Essencial R$ 79,99 (até 300 pedidos online concluídos no mês), Pro R$ 149,99 (301 a 470), Premium R$ 229,99 (acima de 470). IA do WhatsApp por dia: 100, 300 e 800 respostas (800 no teste e na cortesia).
+- **Planos** (todos com todos os recursos): Essencial R$ 79,99 (até 300 pedidos online concluídos no mês), Pro R$ 149,99 (301 a 470), Premium R$ 229,99 (acima de 470). IA do WhatsApp por dia: 100 respostas no Essencial; Pro, Premium, teste e cortesia sem limite (cada conversa tem teto de 30 respostas por dia contra abuso).
 - **Assinatura**: obrigatória para usar o painel e publicar. O proprietário escolhe o plano, informa nome ou razão social e CPF/CNPJ e confirma em `/assinar`. A tela mostra antes o valor, o fim do teste e o mês da primeira fatura.
 - **Teste grátis**: 14 dias a partir da confirmação, uma vez por loja e uma vez por CPF/CNPJ. Quem cancela e assina de novo começa sem teste.
 - **Contagem**: só pedidos do canal `online` concluídos e não de teste. Balcão, mesa e cancelados não contam. Nada é bloqueado ao passar do limite: aviso aos 80% e aos 100%.

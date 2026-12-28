@@ -67,7 +67,7 @@ export default async function WhatsappPage() {
               : 'Áudios: a plataforma ainda não ativou a escuta de áudios. Quando o cliente mandar áudio, o robô pede para escrever.'}
           </p>
           {aiLimit === 0 && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" data-testid="ia-sem-plano">A IA está pausada porque a mensalidade está em aberto. Regularize em <Link href="/dashboard/cobranca" className="underline">Cobrança</Link> e ela volta na hora. Enquanto isso, o robô responde com os botões.</p>}
-          {acc.aiEnabled && aiLimit > 0 && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</p>}
+          {acc.aiEnabled && aiLimit > 0 && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b>{Number.isFinite(aiLimit) ? <> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</> : <>. Seu plano não tem limite diário.</>}</p>}
           <AiToggleForm enabled={acc.aiEnabled} />
         </>
       ) : <p className="text-sm text-stone-600 dark:text-stone-400">A plataforma ainda não ativou a IA. Enquanto isso, o robô responde com os botões. Você já pode escolher o nome e o jeito de falar abaixo.</p>}
