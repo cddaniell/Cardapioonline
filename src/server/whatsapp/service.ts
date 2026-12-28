@@ -428,6 +428,10 @@ export async function handleWebhook(
     else await deliver();
   }
   if (Math.random() < 0.02) await purgeOld().catch(() => {});
+  // Aproveita o aviso para retomar clientes que pararam no meio (a tarefa agendada também faz isso).
+  const chase = () => chaseCustomers(now).catch(err => recordError(err, { source: 'tarefa', route: '/whatsapp/retomada' }).then(() => 0));
+  if (deferDelivery) deferDelivery(async () => { await chase(); });
+  else await chase();
   return { status: 200, result: msgs.length ? `respondidas:${answered}` : echoes.length ? `ecos:${echoes.length}` : 'sem_mensagem' };
 }
 
@@ -633,6 +637,8 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
         if (!(await canFinishAi(tx, plan.convId))) return false;
         if (human) {
           await tx`UPDATE whatsapp_conversations SET human_until = ${new Date(now.getTime() + HUMAN_MINUTES * 60_000)}, human_requested_at = ${now} WHERE id = ${plan.convId}`;
+        } else if (got.acao === 'cardapio') {
+          await tx`UPDATE whatsapp_conversations SET last_menu_at = ${now}, last_link_at = ${now} WHERE id = ${plan.convId}`;
         } else {
           await tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${plan.convId}`;
         }
@@ -648,6 +654,78 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
     });
   }
   return true;
+}
+
+// Retomada: não deixar o cliente ir embora -------------------------------------------------
+
+/** Resumo sem SIM há 10 minutos: lembra uma vez. */
+export const FOLLOW_UP_DRAFT_MIN = 10;
+/** Recebeu o link e sumiu por 15 minutos sem pedir: oferece anotar pela conversa, uma vez. */
+export const FOLLOW_UP_LINK_MIN = 15;
+
+/**
+ * Corre atrás do cliente que parou no meio, sem encher: no máximo uma mensagem por resumo e uma por link
+ * (e uma por conversa a cada 20 horas), só dentro da janela de 24 horas da Meta, com o robô e a IA ligados,
+ * a loja aberta e sem atendente na conversa. Devolve quantas mensagens entraram na fila.
+ */
+export async function chaseCustomers(now = new Date()): Promise<number> {
+  const drafts = await withPlatform(tx => tx<{ conversation_id: string; tenant_id: string; store_id: string; profile_name: string | null; payload: { name?: string } }[]>`
+    SELECT d.conversation_id, d.tenant_id, d.store_id, c.profile_name, d.payload FROM whatsapp_order_drafts d
+    JOIN whatsapp_conversations c ON c.id = d.conversation_id
+    JOIN whatsapp_accounts a ON a.store_id = d.store_id AND a.enabled AND a.ai_enabled AND a.ai_orders
+    WHERE d.followed_up_at IS NULL AND d.expires_at > ${now} AND d.created_at < ${new Date(now.getTime() - FOLLOW_UP_DRAFT_MIN * 60_000)}
+      AND (c.human_until IS NULL OR c.human_until <= ${now}) AND c.last_in_at > ${new Date(now.getTime() - 23 * 3_600_000)}
+      AND c.last_in_at <= d.created_at
+    LIMIT 50`);
+  const links = await withPlatform(tx => tx<{ id: string; tenant_id: string; store_id: string; wa_id: string; profile_name: string | null; slug: string }[]>`
+    SELECT c.id, c.tenant_id, c.store_id, c.wa_id, c.profile_name, s.slug FROM whatsapp_conversations c
+    JOIN whatsapp_accounts a ON a.store_id = c.store_id AND a.enabled AND a.ai_enabled AND a.ai_orders
+    JOIN stores s ON s.id = c.store_id
+    WHERE c.last_link_at < ${new Date(now.getTime() - FOLLOW_UP_LINK_MIN * 60_000)} AND c.last_link_at > ${new Date(now.getTime() - 3 * 3_600_000)}
+      AND c.last_in_at <= c.last_link_at
+      AND (c.nudged_at IS NULL OR (c.nudged_at < c.last_link_at AND c.nudged_at < ${new Date(now.getTime() - 20 * 3_600_000)}))
+      AND (c.human_until IS NULL OR c.human_until <= ${now})
+      AND NOT EXISTS (SELECT 1 FROM whatsapp_order_drafts d WHERE d.conversation_id = c.id)
+    LIMIT 50`);
+  if (!drafts.length && !links.length) return 0;
+  let queued = 0;
+  const touched = new Set<string>();
+  const first = (n: string | null | undefined) => (n ?? '').trim().split(/\s+/)[0]?.slice(0, 30) ?? '';
+  for (const d of drafts) {
+    const name = first(d.payload?.name || d.profile_name);
+    const ok = await withTenant(d.tenant_id, async tx => {
+      const acc = (await tx`SELECT tenant_id, store_id, phone_number_id FROM whatsapp_accounts WHERE store_id = ${d.store_id}`)[0] as { tenant_id: string; store_id: string; phone_number_id: string } | undefined;
+      const r = await tx`UPDATE whatsapp_order_drafts SET followed_up_at = ${now}, expires_at = greatest(expires_at, ${new Date(now.getTime() + 20 * 60_000)})
+        WHERE conversation_id = ${d.conversation_id} AND followed_up_at IS NULL RETURNING conversation_id`;
+      if (!acc || !r.length) return false;
+      await enqueueReplies(tx, acc, d.conversation_id, `retomada:resumo:${d.conversation_id}:${now.getTime()}`, [{ kind: 'confirm',
+        body: `Oi${name ? `, ${name}` : ''}! 😊 Seu pedido ainda está aqui, esperando só a sua confirmação.\nResponda *SIM* para enviar para a loja, ou me diga se quer mudar alguma coisa.` }]);
+      return true;
+    });
+    if (ok) { queued++; touched.add(`${d.tenant_id}:${d.store_id}`); }
+  }
+  for (const c of links) {
+    const store = await withPlatform(p => loadStorefront(p, c.slug, null, now));
+    if (!store || store.demo || (store.status && store.status.state !== 'aberta')) continue;
+    const phones = phonesFromWaId(c.wa_id);
+    const name = first(c.profile_name);
+    const ok = await withTenant(c.tenant_id, async tx => {
+      if (phones.length && (await tx`SELECT 1 FROM orders o JOIN whatsapp_conversations w ON w.id = ${c.id}
+        WHERE o.store_id = ${c.store_id} AND o.customer_phone = ANY(${phones}::text[]) AND o.created_at >= w.last_link_at LIMIT 1`).length) {
+        await tx`UPDATE whatsapp_conversations SET nudged_at = ${now} WHERE id = ${c.id}`; // já pediu pelo link: nada a fazer
+        return false;
+      }
+      const acc = (await tx`SELECT tenant_id, store_id, phone_number_id FROM whatsapp_accounts WHERE store_id = ${c.store_id}`)[0] as { tenant_id: string; store_id: string; phone_number_id: string } | undefined;
+      const r = await tx`UPDATE whatsapp_conversations SET nudged_at = ${now} WHERE id = ${c.id} AND (nudged_at IS NULL OR nudged_at < last_link_at) RETURNING id`;
+      if (!acc || !r.length) return false;
+      await enqueueReplies(tx, acc, c.id, `retomada:link:${c.id}:${now.getTime()}`, [{ kind: 'text',
+        body: `Oi${name ? `, ${name}` : ''}! Conseguiu ver o cardápio? 😊\nSe tiver qualquer dificuldade com o link ou para criar a conta, é só me dizer o que você quer que eu anoto o seu pedido aqui mesmo pela conversa.` }]);
+      return true;
+    });
+    if (ok) { queued++; touched.add(`${c.tenant_id}:${c.store_id}`); }
+  }
+  for (const k of touched) { const [t, s] = k.split(':'); await drainWhatsappStore(t, s); }
+  return queued;
 }
 
 // Pedido anotado pela IA ------------------------------------------------------------------

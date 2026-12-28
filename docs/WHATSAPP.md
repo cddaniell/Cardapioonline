@@ -170,3 +170,18 @@ Detalhes:
 - Pagamento na entrega/retirada (dinheiro, cartão ou Pix na hora). Pix online antecipado continua só pelo link.
 - A loja liga/desliga em **WhatsApp com IA → A IA anota pedidos pela conversa** (vem ligado com a IA).
 - Cada resposta da IA conta no limite diário de respostas do plano (Essencial: 100 por dia).
+
+### Link primeiro, conversa quando precisar, e retomada
+
+- O caminho principal é **o link do cardápio**: na primeira vez que o cliente quer pedir, a IA manda o link e avisa
+  que, se tiver dificuldade, é só falar.
+- Se o cliente disser que não conseguiu abrir o link, criar a conta, que é complicado ou que prefere pedir por ali,
+  a IA oferece na hora: "eu anoto seu pedido aqui mesmo pela conversa" e segue o fluxo do resumo + SIM.
+- A IA age como um bom vendedor: sugere os mais pedidos, oferece outra opção quando algo acabou e nunca inventa promoção.
+- **Retomada (para não perder o cliente)**, no máximo uma mensagem de cada tipo, só com a loja aberta, sem atendente
+  na conversa e dentro da janela de 24 horas da Meta:
+  - recebeu o link e não pediu em 15 minutos → "Conseguiu ver o cardápio? Se tiver dificuldade, eu anoto aqui mesmo";
+    não manda se ele já fez pedido com o mesmo telefone;
+  - recebeu o resumo e não respondeu em 10 minutos → lembrete com os botões Sim / Mudar (o resumo ganha mais 20 minutos).
+- A retomada roda a cada mensagem que chega no robô e na tarefa agendada `/api/tarefas/whatsapp` (uma vez por minuto,
+  ver acima). Com a tarefa agendada ligada, ela chega na hora certa mesmo em horário calmo.

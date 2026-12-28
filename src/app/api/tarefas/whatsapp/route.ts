@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { recordError } from '@/server/monitoring';
 import { drainWhatsappOutbox } from '@/server/whatsapp/outbox';
+import { chaseCustomers } from '@/server/whatsapp/service';
 
 export const runtime = 'nodejs';
 
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
   if (!authorized(req.headers.get('authorization'), secret)) return new Response(null, { status: 401 });
   try {
     await drainWhatsappOutbox();
+    await chaseCustomers();
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     await recordError(error, { source: 'tarefa', route: '/api/tarefas/whatsapp' });
