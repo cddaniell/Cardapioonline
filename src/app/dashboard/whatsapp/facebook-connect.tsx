@@ -91,7 +91,16 @@ export function FacebookConnect({ appId, configId }: { appId: string; configId: 
       </div>
       {problem && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">{problem}</p>}
       <FormMessage state={state} />
-      <p className="text-xs text-stone-500 dark:text-stone-400">Abre uma janela da própria Meta. Lá você entra com o Facebook da loja e escolhe o número. Nenhuma senha passa pelo NextMenu.</p>
+      <p className="text-xs text-stone-500 dark:text-stone-400">Abre uma janela da própria Meta. Lá você entra com o Facebook e escolhe o número. Nenhuma senha passa pelo NextMenu.</p>
+      <details className="text-sm" data-testid="sem-facebook">
+        <summary className="cursor-pointer font-medium">Não tenho Facebook. E agora?</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-stone-700 dark:text-stone-300">
+          <li>Pode ser um Facebook pessoal, o seu mesmo. Não precisa de página da loja nem de anúncio.</li>
+          <li>Na janela da Meta, toque em <b>Criar nova conta</b> (é grátis, leva 2 minutos) ou crie antes em facebook.com.</li>
+          <li>A própria janela cria a &quot;conta empresarial&quot; da loja: é só colocar o nome da loja.</li>
+          <li>Escolha <b>conectar o app WhatsApp Business</b>, digite o número e confirme no celular: a Meta mostra um código QR para escanear pelo app WhatsApp Business.</li>
+        </ol>
+      </details>
     </div>
   );
 }

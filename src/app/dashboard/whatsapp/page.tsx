@@ -197,7 +197,7 @@ export default async function WhatsappPage() {
                   {acc.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200 dark:bg-red-950/30 dark:text-red-200 dark:ring-red-900">Última falha ao responder: {acc.lastError}</p>}
                   <ToggleForm enabled={acc.enabled} />
                   <GreetingForm greeting={acc.greeting} placeholder={defaultHello} />
-                  <details className="text-sm"><summary className="cursor-pointer py-2 underline">Trocar número ou token…</summary><ConnectForm reconnect /></details>
+                  <details className="text-sm"><summary className="cursor-pointer py-2 underline">Trocar número ou token…</summary>{fb && <div className="mb-4"><FacebookConnect appId={fb.appId} configId={fb.configId} /></div>}<ConnectForm reconnect /></details>
                   <DisconnectForm />
                 </div>
               )}

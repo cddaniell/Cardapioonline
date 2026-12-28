@@ -22,6 +22,8 @@ export class FakeWhatsapp {
   signupCodes = new Map<string, { token: string; appId: string; appSecret: string }>();
   subscriptions: { wabaId: string; token: string; callback: string; verifyToken: string }[] = [];
   registered: { phoneId: string; pin: string }[] = [];
+  /** Próxima assinatura da conta falha (Meta fora do ar). */
+  failNextSubscribe = false;
 
   addNumber(phoneId: string, token: string, display = '+55 11 4000-0000', name = 'Loja Teste') { this.numbers.set(phoneId, { token, display, name }); }
 
@@ -53,6 +55,7 @@ export class FakeWhatsapp {
     }
     if (sub === 'subscribed_apps' && req.method === 'POST') {
       const b = JSON.parse(await read(req));
+      if (this.failNextSubscribe) { this.failNextSubscribe = false; return [500, { error: { message: 'Falha simulada' } }]; }
       this.subscriptions.push({ wabaId: phoneId, token: String(req.headers.authorization).replace('Bearer ', ''), callback: b.override_callback_uri, verifyToken: b.verify_token });
       return [200, { success: true }];
     }

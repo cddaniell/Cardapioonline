@@ -149,7 +149,12 @@ try {
   const before = fake.sent.length;
   await post({ text: 'ainda preciso de ajuda' });
   ok(fake.sent.length === before, 'robô fica quieto durante o atendimento manual');
-  await a.getByLabel('Responder pelo WhatsApp da loja').fill('Oi Maria, aqui é da loja. Já vejo seu pedido!');
+  const replyBox = a.getByLabel('Responder pelo WhatsApp da loja');
+  await replyBox.fill('Oi Maria, aqui é da loja. Já vejo seu pedido!');
+  fake.nextSendStatus = 400;
+  await a.getByRole('button', { name: 'Enviar', exact: true }).click();
+  ok(await seen(a.getByText('O WhatsApp recusou a mensagem', { exact: false })), 'avisa quando a Meta recusa');
+  ok(await replyBox.inputValue() === 'Oi Maria, aqui é da loja. Já vejo seu pedido!', 'texto não some quando a Meta recusa');
   await a.getByRole('button', { name: 'Enviar', exact: true }).click();
   ok(await seen(a.getByText('Mensagem enviada.', { exact: false })), 'equipe responde pelo painel');
   ok(fake.sent.at(-1)?.body === 'Oi Maria, aqui é da loja. Já vejo seu pedido!', 'resposta sai pelo número do robô');

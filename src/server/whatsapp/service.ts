@@ -121,12 +121,23 @@ export async function connectViaFacebook(w: Who, storeId: string, d: { code: str
   const app = metaApp();
   if (!app) throw new AppError('recurso_indisponivel', 'A conexão pelo Facebook ainda não foi liberada na plataforma.');
   const token = await exchangeSignupCode(d.code, app.appId, app.appSecret);
-  const pin = d.coexistence ? null : String(randomBytes(4).readUInt32BE() % 1_000_000).padStart(6, '0');
+  // Número que já foi registrado por aqui: usa o mesmo PIN (a Meta recusa um PIN diferente).
+  const [prev] = await withTenant(w.tenantId, tx => tx`SELECT two_step_pin_enc FROM whatsapp_accounts WHERE store_id = ${storeId} AND phone_number_id = ${d.phoneNumberId}`);
+  const pin = d.coexistence ? null
+    : prev?.two_step_pin_enc ? decrypt(prev.two_step_pin_enc) : String(randomBytes(4).readUInt32BE() % 1_000_000).padStart(6, '0');
   const info = await connectAccount(w, storeId, { phoneNumberId: d.phoneNumberId, token, appSecret: app.appSecret },
     { connection: 'facebook', coexistence: d.coexistence, wabaId: d.wabaId, pin });
   const acc = await withTenant(w.tenantId, async tx => (await tx`SELECT hook_id, verify_token_enc FROM whatsapp_accounts WHERE store_id = ${storeId}`)[0]);
-  await subscribeWaba(d.wabaId, token, `${appUrl()}/api/whatsapp/${acc.hook_id}`, decrypt(acc.verify_token_enc));
-  if (pin) await registerNumber(d.phoneNumberId, token, pin);
+  try {
+    await subscribeWaba(d.wabaId, token, `${appUrl()}/api/whatsapp/${acc.hook_id}`, decrypt(acc.verify_token_enc));
+    if (pin) await registerNumber(d.phoneNumberId, token, pin);
+  } catch (e) {
+    // Fica registrado na tela; o dono pode tocar em "Conectar com o Facebook" de novo em "Trocar número".
+    const msg = e instanceof Error ? e.message.slice(0, 300) : 'Falha ao terminar a conexão com a Meta.';
+    await withTenant(w.tenantId, tx => tx`UPDATE whatsapp_accounts SET last_error = ${msg} WHERE store_id = ${storeId}`);
+    throw e;
+  }
+  await withTenant(w.tenantId, tx => tx`UPDATE whatsapp_accounts SET last_error = NULL WHERE store_id = ${storeId}`);
   return info;
 }
 
@@ -244,7 +255,6 @@ export async function staffReply(tx: Tx, storeId: string, w: Who, conversationId
     FROM whatsapp_conversations c JOIN whatsapp_accounts a ON a.store_id = c.store_id
     WHERE c.id = ${conversationId} AND c.store_id = ${storeId} FOR UPDATE OF c`;
   if (!c) throw new AppError('nao_encontrado', 'Conversa não encontrada.');
-  if (!c.enabled) throw new AppError('conflito', 'O WhatsApp da loja está desligado. Ligue em Robô do WhatsApp.');
   if (!c.last_in_at || c.last_in_at.getTime() < Date.now() - REPLY_WINDOW_HOURS * 3_600_000)
     throw new AppError('conflito', 'Já passaram 24 horas desde a última mensagem do cliente. A Meta só libera responder quando ele mandar mensagem de novo.');
   await tx`UPDATE whatsapp_outbox SET state = 'failed', body = ''
@@ -378,7 +388,9 @@ export async function handleWebhook(
   const msgs = parseIncoming(body, acc.phone_number_id);
   let answered = 0;
   for (const [i, m] of msgs.entries()) {
-    if (!acc.enabled || now.getTime() - m.at.getTime() > MAX_AGE_MS) continue;
+    if (now.getTime() - m.at.getTime() > MAX_AGE_MS) continue;
+    // Robô desligado: não responde, mas a mensagem entra em Atendimento para a equipe responder.
+    if (!acc.enabled) { await recordIncoming(acc, m, now); continue; }
     // Mais mensagens do mesmo cliente neste aviso: a IA responde só a última, lendo todas.
     const moreFromSameClient = msgs.slice(i + 1).some(x => x.from === m.from);
     const aiOn = acc.ai_enabled && aiConfigured();
@@ -431,6 +443,20 @@ async function newerFromClient(tenantId: string, conversationId: string, message
     SELECT 1 FROM whatsapp_messages n, whatsapp_messages m
     WHERE m.id = ${messageId} AND n.conversation_id = ${conversationId} AND n.direction = 'recebida' AND n.id <> m.id AND n.created_at >= m.created_at
     LIMIT 1`).length > 0);
+}
+
+/** Guarda a mensagem do cliente sem responder (robô desligado). Abre a janela de 24 horas para a equipe. */
+async function recordIncoming(acc: Account, m: Incoming, now: Date) {
+  await withTenant(acc.tenant_id, async tx => {
+    const [conv] = await tx`
+      INSERT INTO whatsapp_conversations (tenant_id, store_id, wa_id, profile_name, last_in_at)
+      VALUES (${acc.tenant_id}, ${acc.store_id}, ${m.from}, ${m.name}, ${now})
+      ON CONFLICT (store_id, wa_id) DO UPDATE SET last_in_at = EXCLUDED.last_in_at, profile_name = coalesce(EXCLUDED.profile_name, whatsapp_conversations.profile_name)
+      RETURNING id`;
+    await tx`
+      INSERT INTO whatsapp_messages (tenant_id, store_id, conversation_id, direction, wamid, body)
+      VALUES (${acc.tenant_id}, ${acc.store_id}, ${conv.id}, 'recebida', ${m.wamid}, ${m.voice ? `${VOICE_MARK} ${m.text.trim() || '(áudio)'}` : m.text}) ON CONFLICT (wamid) DO NOTHING`;
+  });
 }
 
 async function answer(acc: Account, m: Incoming, now: Date, moreComing = false): Promise<boolean> {

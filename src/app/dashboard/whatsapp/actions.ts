@@ -43,7 +43,7 @@ export async function toggleBotAction(_: ActionState, form: FormData): Promise<A
     const enabled = z.enum(['0', '1']).parse(form.get('enabled')) === '1';
     await withTenant(w.tenantId, async tx => wa.setBotEnabled(tx, (await currentStore(tx)).id, w, enabled));
     done();
-    return { ok: true, message: enabled ? 'Robô ligado: ele responde os clientes sozinho.' : 'Robô desligado: as mensagens chegam só no seu WhatsApp.' };
+    return { ok: true, message: enabled ? 'Robô ligado: ele responde os clientes sozinho.' : 'Robô desligado: ele não responde mais. As mensagens continuam chegando em Atendimento, e você responde por lá.' };
   });
 }
 

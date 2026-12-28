@@ -38,7 +38,7 @@ export async function drainWhatsappStore(tenantId: string, storeId: string, limi
         FROM whatsapp_outbox o
         JOIN whatsapp_accounts a ON a.store_id = o.store_id AND a.phone_number_id = o.phone_number_id
         JOIN whatsapp_conversations c ON c.id = o.conversation_id
-        WHERE o.store_id = ${storeId} AND o.state = 'pending' AND o.available_at <= now() AND a.enabled
+        WHERE o.store_id = ${storeId} AND o.state = 'pending' AND o.available_at <= now() AND (a.enabled OR o.by_staff)
         AND NOT EXISTS (
           SELECT 1 FROM whatsapp_outbox earlier
           WHERE earlier.store_id = o.store_id AND earlier.incoming_wamid = o.incoming_wamid

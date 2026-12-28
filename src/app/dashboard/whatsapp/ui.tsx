@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useId, useState } from 'react';
+import { useActionState, useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
 import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, savePersonaAction, testConnectionAction, toggleAiAction, toggleBotAction, takeConversationAction, staffReplyAction } from './actions';
@@ -164,16 +164,20 @@ export function TestConnectionForm() {
 export function StaffReplyForm({ id, open }: { id: string; open: boolean }) {
   const [state, action] = useActionState(staffReplyAction, undefined);
   const uid = useId();
+  // O React limpa o formulário depois de enviar; se a Meta recusar, o texto volta para não ser perdido.
+  const box = useRef<HTMLTextAreaElement>(null);
+  const typed = useRef('');
+  useEffect(() => { if (state && !state.ok && box.current) box.current.value = typed.current; }, [state]);
   if (!open) return (
     <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700 dark:bg-stone-800 dark:text-stone-300" data-testid="janela-fechada">
       Já passaram 24 horas desde a última mensagem do cliente. A Meta só libera responder quando ele mandar mensagem de novo.
     </p>
   );
   return (
-    <form action={action} className="space-y-2" data-testid="form-resposta-equipe">
+    <form action={action} onSubmit={() => { typed.current = box.current?.value ?? ''; }} className="space-y-2" data-testid="form-resposta-equipe">
       <input type="hidden" name="id" value={id} />
       <label htmlFor={`${uid}-t`} className="block text-sm font-medium">Responder pelo WhatsApp da loja</label>
-      <textarea id={`${uid}-t`} name="text" required maxLength={1000} rows={3} placeholder="Escreva para o cliente…"
+      <textarea ref={box} id={`${uid}-t`} name="text" required maxLength={1000} rows={3} placeholder="Escreva para o cliente…"
         onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit(); }}
         className="block w-full rounded-lg border-0 px-3 py-2 ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-brand-500 dark:bg-stone-900 dark:ring-stone-700" />
       <div className="flex flex-wrap items-center gap-3">

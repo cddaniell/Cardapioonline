@@ -137,6 +137,16 @@ describe('robô do WhatsApp', () => {
       const [acc2] = await withPlatform(tx => tx`SELECT coexistence, two_step_pin_enc FROM whatsapp_accounts WHERE store_id = ${n.storeId}`);
       expect(acc2.coexistence).toBe(false);
       expect(acc2.two_step_pin_enc).not.toContain(reg!.pin);
+
+      // A Meta falha no meio: o erro fica na tela e reconectar o mesmo número usa o mesmo PIN.
+      fake.signupCodes.set('codigo-reconexao-789', { token: token2, appId: env.META_APP_ID, appSecret: env.META_APP_SECRET });
+      fake.failNextSubscribe = true;
+      await expect(wa.connectViaFacebook({ tenantId: n.tenantId, userId: n.userId, ip: null }, n.storeId, { code: 'codigo-reconexao-789', wabaId: '55500022', phoneNumberId: phone2, coexistence: false })).rejects.toThrow('endereço de aviso');
+      expect((await withTenant(n.tenantId, tx => wa.accountStatus(tx, n.storeId))).lastError).toContain('endereço de aviso');
+      await wa.connectViaFacebook({ tenantId: n.tenantId, userId: n.userId, ip: null }, n.storeId, { code: 'codigo-reconexao-789', wabaId: '55500022', phoneNumberId: phone2, coexistence: false });
+      const pins = fake.registered.filter(r => r.phoneId === phone2).map(r => r.pin);
+      expect(pins).toEqual([reg!.pin, reg!.pin]);
+      expect((await withTenant(n.tenantId, tx => wa.accountStatus(tx, n.storeId))).lastError).toBeNull();
     } finally {
       for (const k of Object.keys(env)) delete process.env[k];
     }
@@ -257,11 +267,18 @@ describe('robô do WhatsApp', () => {
     expect(sentTo(s, from)).toHaveLength(2);
   });
 
-  it('robô desligado ou loja não publicada não respondem', async () => {
+  it('robô desligado ou loja não publicada não respondem, mas a mensagem chega em Atendimento', async () => {
     const s = await shop('wa-off');
     await withTenant(s.tenantId, tx => wa.setBotEnabled(tx, s.storeId, s.who, false));
     await send(s, '5511933332222', { text: 'oi' });
     expect(sentTo(s, '5511933332222')).toHaveLength(0);
+    // A mensagem não se perde: aparece em Atendimento e a equipe responde pelo painel.
+    const [conv] = await withTenant(s.tenantId, tx => wa.listConversations(tx, s.storeId, 50, { query: '', waiting: false }));
+    const history = await withTenant(s.tenantId, tx => wa.conversationHistory(tx, s.storeId, conv.id, 1));
+    expect(history?.messages.map(m => m.body)).toEqual(['oi']);
+    const ref = await withTenant(s.tenantId, tx => wa.staffReply(tx, s.storeId, s.who, conv.id, 'Oi! Já te respondo.'));
+    expect(await wa.sendStaffReplyNow(s.tenantId, s.storeId, ref)).toBe('enviada');
+    expect(sentTo(s, '5511933332222').map(m => m.body)).toEqual(['Oi! Já te respondo.']);
     const u = await shop('wa-unpub', false);
     await send(u, '5511933332222', { text: 'oi' });
     expect(sentTo(u, '5511933332222')).toHaveLength(0);
