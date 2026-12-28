@@ -71,18 +71,20 @@ export async function monthUsage(tx: Tx, tenantId: string, sub: Subscription | n
 }
 
 /**
- * Limite diário de respostas da IA do WhatsApp pelo plano. Teste grátis e cortesia: tudo liberado.
+ * Limite diário de respostas da IA do WhatsApp pelo plano. Essencial: 100; Pro, Premium, teste grátis e
+ * cortesia: sem limite (Infinity). Cada conversa continua com o teto antiabuso de AI_PER_CONVERSATION_DAILY.
  * `envCap` (WHATSAPP_AI_DAILY_LIMIT definido no servidor) só reduz, nunca aumenta.
  */
 export async function aiPlanDailyLimit(tx: Tx, tenantId: string, envCap: number | null, now = new Date()): Promise<number> {
   const sub = await loadSubscription(tx, tenantId);
   const phase = phaseOf(sub, now);
-  let limit: number;
+  let limit: number | null;
   // Sem plano ou com a mensalidade atrasada, a IA para (o robô de botões continua respondendo).
   if (phase === 'assinar' || phase === 'inadimplente') return 0;
   if (phase === 'teste' || phase === 'cortesia') limit = TRIAL_AI_DAILY;
   else limit = (await monthUsage(tx, tenantId, sub, now)).plan.aiDaily;
-  return envCap === null ? limit : Math.min(limit, envCap);
+  const plan = limit ?? Number.POSITIVE_INFINITY;
+  return envCap === null ? plan : Math.min(plan, envCap);
 }
 
 export interface SubscribeInput {

@@ -26,7 +26,7 @@ export function aiDailyLimit(env: Env = process.env): number {
 }
 /**
  * Teto opcional definido no servidor (WHATSAPP_AI_DAILY_LIMIT). O limite de cada loja vem do plano
- * (Essencial 100, Pro 300, Premium 800 respostas por dia); o teto só reduz, nunca aumenta.
+ * (Essencial 100 respostas por dia; Pro e Premium sem limite); o teto só reduz, nunca aumenta.
  */
 export function aiEnvCap(env: Env = process.env): number | null {
   if (env.WHATSAPP_AI_DAILY_LIMIT === undefined || env.WHATSAPP_AI_DAILY_LIMIT.trim() === '') return null;
