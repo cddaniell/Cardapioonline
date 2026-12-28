@@ -8,3 +8,13 @@ export async function publicOrigin() {
   const h = await headers();
   return `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`;
 }
+
+/**
+ * Link do cardápio para divulgar. Com SHORT_LINK_URL (ex.: https://nextmenu.web.app, um site do
+ * Firebase Hosting que só redireciona para /<loja> aqui), fica curto: nextmenu.web.app/loupizza.
+ * Sem ela, o link completo do site.
+ */
+export async function shareLink(slug: string) {
+  const short = process.env.SHORT_LINK_URL?.trim().replace(/\/$/, '');
+  return short ? `${short}/${slug}` : `${await publicOrigin()}/loja/${slug}`;
+}
