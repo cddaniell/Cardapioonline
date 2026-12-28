@@ -101,3 +101,39 @@ export async function markReadTyping(phoneNumberId: string, token: string, wamid
     });
   } catch { /* cortesia */ }
 }
+
+// Cadastro incorporado da Meta (botão "Conectar com o Facebook") ------------------------------
+
+/** Troca o código do login do Facebook pelo token da empresa (app da NextMenu como provedor de tecnologia). */
+export async function exchangeSignupCode(code: string, appId: string, appSecret: string): Promise<string> {
+  const q = new URLSearchParams({ client_id: appId, client_secret: appSecret, code });
+  let res: Response;
+  try {
+    res = await fetch(`${base()}/oauth/access_token?${q}`, { signal: AbortSignal.timeout(10_000) });
+  } catch {
+    throw new AppError('recurso_indisponivel', 'Não foi possível falar com a Meta agora. Tente de novo em instantes.');
+  }
+  const d = await res.json().catch(() => ({})) as { access_token?: string; error?: { message?: string } };
+  if (!res.ok || !d.access_token) throw new AppError('invalido', 'A Meta não confirmou o login. Tente conectar de novo.');
+  return d.access_token;
+}
+
+/** Assina os avisos da conta do WhatsApp da loja, apontando para o endereço de aviso desta loja. */
+export async function subscribeWaba(wabaId: string, token: string, callbackUrl: string, verifyToken: string) {
+  const res = await fetch(`${base()}/${wabaId}/subscribed_apps`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ override_callback_uri: callbackUrl, verify_token: verifyToken }), signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  const d = await res?.json().catch(() => ({})) as { success?: boolean; error?: { message?: string } } | undefined;
+  if (!res?.ok || !d?.success) throw new AppError('recurso_indisponivel', `A Meta não aceitou o endereço de aviso: ${String(d?.error?.message ?? res?.status ?? 'sem resposta').slice(0, 200)}`);
+}
+
+/** Número novo (sem o app no celular): registra na API com um PIN de confirmação em duas etapas. */
+export async function registerNumber(phoneNumberId: string, token: string, pin: string) {
+  const res = await fetch(`${base()}/${phoneNumberId}/register`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messaging_product: 'whatsapp', pin }), signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  const d = await res?.json().catch(() => ({})) as { success?: boolean; error?: { message?: string } } | undefined;
+  if (!res?.ok || !d?.success) throw new AppError('recurso_indisponivel', `A Meta não ativou o número: ${String(d?.error?.message ?? res?.status ?? 'sem resposta').slice(0, 200)}`);
+}

@@ -8,7 +8,8 @@ import { hasFeature } from '@/server/authz/entitlements';
 import { withTenant } from '@/server/db';
 import { currentStore } from '@/server/menu/service';
 import { appUrl } from '@/server/mailer';
-import { accountStatus, listConversations } from '@/server/whatsapp/service';
+import { accountStatus, listConversations, metaApp } from '@/server/whatsapp/service';
+import { FacebookConnect } from './facebook-connect';
 import { aiConfigured, aiEnvCap } from '@/server/whatsapp/ai';
 import { aiPlanDailyLimit } from '@/server/billing/subscription';
 import { transcriptionConfigured } from '@/server/whatsapp/transcribe';
@@ -34,6 +35,7 @@ export default async function WhatsappPage() {
     return { store, acc: await accountStatus(tx, store.id), convs: await listConversations(tx, store.id), aiLimit: await aiPlanDailyLimit(tx, access.tenantId, aiEnvCap()) };
   });
   const aiReady = aiConfigured();
+  const fb = metaApp();
   const audioReady = aiReady && transcriptionConfigured();
   const now = new Date();
   const waiting = convs.filter(c => c.humanUntil && c.humanUntil > now);
@@ -165,12 +167,25 @@ export default async function WhatsappPage() {
         <div className="space-y-6 xl:col-span-2">
           {manage && (
             <Card className="space-y-5" data-testid="config-whatsapp">
-              <WhatsappGuide steps={steps} />
+              {fb && !acc.connected ? (
+                <>
+                  <div>
+                    <h2 className="text-lg font-semibold">Conecte o WhatsApp da loja</h2>
+                    <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">Escolha como quer usar. Leva uns 3 minutos e é tudo numa janela da Meta.</p>
+                  </div>
+                  <FacebookConnect appId={fb.appId} configId={fb.configId} />
+                  <details className="rounded-xl p-3 text-sm ring-1 ring-stone-200 dark:ring-stone-800">
+                    <summary className="cursor-pointer font-medium">Prefere conectar à mão, com o seu próprio app da Meta? (avançado)</summary>
+                    <div className="mt-4"><WhatsappGuide steps={steps} /></div>
+                  </details>
+                </>
+              ) : <WhatsappGuide steps={steps} />}
               {acc.connected && (
                 <div className="space-y-4 border-t border-stone-200 pt-5 dark:border-stone-800">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-semibold">Número da loja</h2>
                     {acc.enabled ? <Badge tone="success">Robô ligado</Badge> : <Badge tone="warning">Robô desligado</Badge>}
+                    {acc.coexistence && <Badge tone="success">Mesmo número do app no celular</Badge>}
                     {acc.webhookVerifiedAt ? <Badge tone="success">Aviso confirmado pela Meta</Badge> : <Badge tone="warning">Falta salvar o aviso na Meta</Badge>}
                   </div>
                   <p className="text-sm" data-testid="numero-whatsapp">

@@ -136,3 +136,24 @@ export async function staffReplyAction(_: ActionState, form: FormData): Promise<
     return { ok: true, message: result === 'enviada' ? 'Mensagem enviada. O robô fica quieto com este cliente por 2 horas.' : 'Mensagem na fila: sai em instantes.' };
   });
 }
+
+const facebookSchema = z.object({
+  code: z.string().trim().min(10).max(2000),
+  wabaId: z.string().trim().regex(/^[0-9]{5,30}$/),
+  phoneNumberId: z.string().trim().regex(/^[0-9]{5,30}$/),
+  coexistence: z.enum(['0', '1']).transform(v => v === '1'),
+});
+
+/** Botão "Conectar com o Facebook": o código do login vira token no servidor e nunca volta para a tela. */
+export async function connectFacebookAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('integracoes.gerenciar');
+    const parsed = facebookSchema.safeParse(Object.fromEntries(form));
+    if (!parsed.success) return { ok: false, error: 'A Meta não devolveu os dados do número. Tente conectar de novo.' };
+    const info = await wa.connectViaFacebook(w, await storeOf(w), parsed.data);
+    done();
+    return { ok: true, message: parsed.data.coexistence
+      ? `WhatsApp ${info.displayPhone} conectado. Ele continua no app do seu celular e o robô responde junto.`
+      : `WhatsApp ${info.displayPhone} conectado. O robô já responde por este número.` };
+  });
+}

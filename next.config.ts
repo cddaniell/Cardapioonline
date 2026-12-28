@@ -30,6 +30,16 @@ const securityHeaders = [
   },
 ];
 
+// Tela do robô do WhatsApp: a janela de conexão da Meta (cadastro incorporado) precisa do SDK do Facebook.
+const metaSignupCsp = securityHeaders.map(h => h.key !== 'Content-Security-Policy' ? h : {
+  ...h,
+  value: h.value
+    .replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' https://connect.facebook.net")
+    .replace("connect-src 'self'", "connect-src 'self' https://www.facebook.com https://graph.facebook.com https://connect.facebook.net")
+    .replace("frame-src 'none'", "frame-src https://www.facebook.com https://web.facebook.com https://staticxx.facebook.com")
+    .replace("img-src 'self' data: blob: https://tile.openstreetmap.org", "img-src 'self' data: blob: https://tile.openstreetmap.org https://www.facebook.com"),
+});
+
 const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['postgres', 'sharp'],
@@ -40,6 +50,7 @@ const config: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      { source: '/dashboard/whatsapp', headers: metaSignupCsp },
       // O service worker precisa ser conferido a cada visita para as atualizações chegarem.
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }, { key: 'Content-Type', value: 'application/javascript; charset=utf-8' }] },
     ];
