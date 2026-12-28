@@ -24,6 +24,8 @@ export interface OrderRow {
   pixPaid: boolean;
   /** online (vitrine), balcao (PDV) ou mesa (comanda). */
   channel: 'online' | 'balcao' | 'mesa';
+  /** Pedido anotado pela IA na conversa do WhatsApp. */
+  viaWhatsapp: boolean;
 }
 
 /** Início e fim do dia de hoje no fuso da loja. */
@@ -47,7 +49,7 @@ export async function listOrders(tx: Tx, storeId: string, view: 'abertos' | 'fin
         ORDER BY o.created_at DESC LIMIT 200`;
   return rows.map(o => ({
     id: o.id, number: o.number, status: o.status, fulfillment: o.fulfillment, customerName: o.customer_name, areaName: o.area_name,
-    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test, pixPaid: o.pix_paid, channel: o.channel,
+    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test, pixPaid: o.pix_paid, channel: o.channel, viaWhatsapp: o.via_whatsapp === true,
   }));
 }
 

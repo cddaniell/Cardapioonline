@@ -1,3 +1,4 @@
+import { CONFIRM_BUTTONS } from '@/lib/whatsapp-order';
 import { AppError } from '../errors';
 import { BUTTONS, type Reply } from '@/lib/whatsapp-bot';
 
@@ -52,7 +53,7 @@ export async function sendReply(phoneNumberId: string, token: string, to: string
     ? { messaging_product: 'whatsapp', to, type: 'text', text: { body: reply.body.slice(0, 4096), preview_url: true } }
     : { messaging_product: 'whatsapp', to, type: 'interactive', interactive: {
         type: 'button', body: { text: reply.body.slice(0, 1024) },
-        action: { buttons: BUTTONS.map(b => ({ type: 'reply', reply: { id: b.id, title: b.title } })) },
+        action: { buttons: (reply.kind === 'confirm' ? CONFIRM_BUTTONS : BUTTONS).map(b => ({ type: 'reply', reply: { id: b.id, title: b.title } })) },
       } };
   const d = await call(`${phoneNumberId}/messages`, token, { method: 'POST', body }) as { messages?: { id?: string }[] };
   return d.messages?.[0]?.id ? String(d.messages[0].id).slice(0, 200) : null;
