@@ -175,7 +175,7 @@ export function HoursEditor({ timezone, city: city0, uf: uf0, weekly }: { timezo
       </ul>
       {problem && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">{problem}</p>}
       <FormMessage state={state} />
-      <div className="sticky bottom-0 -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:bottom-0 dark:border-stone-800 dark:bg-stone-900/95">
         <SubmitButton pendingText="Salvando…" className="w-full sm:w-auto" >Salvar horários</SubmitButton>
       </div>
     </form>
@@ -304,7 +304,7 @@ export function FulfillmentForm({ initial }: { initial: { delivery: boolean; pic
         <button type="button" onClick={() => setAreas([...areas, { key: k++, name: '', fee: '', minOrder: '', eta: '40', active: true }])} className={ghostBtn}><Plus className="size-4" aria-hidden />Adicionar bairro</button>
       </section>
       <FormMessage state={state} />
-      <div className="sticky bottom-0 -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:bottom-0 dark:border-stone-800 dark:bg-stone-900/95">
         <SubmitButton pendingText="Salvando…" className="w-full sm:w-auto">Salvar entrega e pagamento</SubmitButton>
       </div>
     </form>

@@ -12,7 +12,11 @@ function Icon({ name, className }: { name: string; className?: string }) {
   return <C className={className} aria-hidden />;
 }
 
-export function Sidebar({ items, title, footer }: { items: NavItem[]; title: React.ReactNode; footer?: React.ReactNode }) {
+/** Atalhos da barra de baixo no celular (só os que a pessoa pode usar). */
+const QUICK = ['/dashboard', '/dashboard/pedidos', '/dashboard/atendimento', '/dashboard/cozinha'];
+const SHORT: Record<string, string> = { '/dashboard': 'Início', '/dashboard/pedidos': 'Pedidos', '/dashboard/atendimento': 'Conversas', '/dashboard/cozinha': 'Cozinha' };
+
+export function Sidebar({ items, title, footer, badges = {} }: { items: NavItem[]; title: React.ReactNode; footer?: React.ReactNode; badges?: Record<string, number> }) {
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -81,6 +85,21 @@ export function Sidebar({ items, title, footer }: { items: NavItem[]; title: Rea
       <button type="button" onClick={openMobile} className="action-motion fixed left-3 top-3 z-30 inline-flex size-11 items-center justify-center rounded-xl bg-white ring-1 ring-stone-200 lg:hidden dark:bg-stone-900 dark:ring-stone-800" aria-label="Abrir menu" aria-expanded={open} aria-controls="painel-menu-lateral">
         <Icons.Menu className="size-5" aria-hidden />
       </button>
+      <nav aria-label="Atalhos" data-testid="barra-celular" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden dark:border-stone-800 dark:bg-[#17181c]/95">
+        {QUICK.map(href => items.find(i => i.href === href && i.state === 'ativo')).filter((i): i is NavItem => !!i).map(item => {
+          const active = item.href === '/dashboard' ? path === '/dashboard' : path.startsWith(item.href);
+          const n = badges[item.href] ?? 0;
+          return <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined}
+            className="relative flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-600 aria-[current=page]:text-brand-700 dark:text-stone-400 dark:aria-[current=page]:text-brand-100">
+            <Icon name={item.icon} className="size-6" />
+            {SHORT[item.href]}
+            {n > 0 && <span className="absolute right-[calc(50%-1.4rem)] top-1.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-[11px] font-bold leading-5 text-white" aria-label={`${n} esperando`}>{n > 9 ? '9+' : n}</span>}
+          </Link>;
+        })}
+        <button type="button" onClick={openMobile} className="flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-600 dark:text-stone-400" aria-controls="painel-menu-lateral">
+          <Icons.Menu className="size-6" aria-hidden />Menu
+        </button>
+      </nav>
       <dialog ref={mobileMenu} id="painel-menu-lateral" aria-label="Navegação do painel" onClose={() => setOpen(false)}
         onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
         className="management-drawer fixed inset-y-2 left-2 m-0 h-auto max-h-none w-[min(20rem,calc(100%-1rem))] max-w-none rounded-2xl bg-white p-0 text-stone-900 dark:bg-graphite dark:text-stone-100">

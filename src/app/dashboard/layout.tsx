@@ -43,9 +43,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
     state: m.phase > CURRENT_PHASE ? 'fase' : m.feature && !hasFeature(access.entitlements, m.feature) ? 'bloqueado' : 'ativo',
   }));
 
+  // Número de conversas esperando a equipe, no atalho "Conversas" do celular.
+  const badges: Record<string, number> = {};
+  if (can(access, 'clientes.visualizar') && hasFeature(access.entitlements, 'whatsapp_api')) {
+    const [w] = await withTenant(access.tenantId, tx => tx`SELECT count(*)::int AS n FROM whatsapp_conversations WHERE human_until > now() AND human_requested_at IS NOT NULL`).catch(() => [{ n: 0 }]);
+    badges['/dashboard/atendimento'] = w?.n ?? 0;
+  }
+
   return (
     <div className="flex min-h-dvh">
-      <Sidebar items={items} title={<Logo name={brand.nome} href="/dashboard" />}
+      <Sidebar items={items} badges={badges} title={<Logo name={brand.nome} href="/dashboard" />}
         footer={<div className="space-y-2">
           {user.platformRole && <a href="/admin" className="flex h-9 items-center justify-center rounded-lg bg-stone-900 text-sm font-medium text-white dark:bg-white dark:text-stone-900">Admin da plataforma</a>}
           <p className="text-xs text-stone-500">{access.roleName}</p>
@@ -78,7 +85,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {!access.support && !user.emailVerified && emailConfirmationRequired() && <VerifyEmailBanner />}
         {can(access, 'pedidos.visualizar') && !access.entitlements.restricted && <OrderAlerts />}
         <PwaRegister />
-        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>
     </div>
   );
