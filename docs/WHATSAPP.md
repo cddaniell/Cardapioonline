@@ -33,7 +33,7 @@ Com a IA ligada, o cliente pode escrever do jeito dele ("tem pizza de calabresa?
 - **O que ela não faz:** não anota pedido pela conversa (o pedido é sempre pelo link, onde os preços são conferidos), não inventa preço nem promoção e não manda link de outro site (links estranhos são apagados antes de enviar).
 - **Reclamação ou problema:** a IA passa para a equipe ("Falar com atendente") e o robô fica quieto com aquele cliente.
 - **Botões continuam:** quem toca nos botões recebe a resposta fixa, sem IA. Se a IA falhar ou demorar, o robô de botões responde no lugar.
-- **Limites:** respostas com IA por loja por dia conforme o plano: Essencial 100, Pro 300, Premium 800 (teste grátis e cortesia: 800). `WHATSAPP_AI_DAILY_LIMIT` só reduz. E 30 por cliente por dia. Passando disso, o robô de botões responde até o dia seguinte.
+- **Limites:** respostas com IA por loja por dia conforme o plano: Essencial 100; Pro e Premium sem limite diário (teste grátis e cortesia também). O dia zera à meia-noite (horário de São Paulo). `WHATSAPP_AI_DAILY_LIMIT` só reduz o teto de todas as lojas. Cada cliente recebe no máximo 30 respostas da IA por dia (antiabuso). Passando disso, o robô de botões responde até o dia seguinte.
 - **Privacidade:** vai para a IA o texto da conversa (últimas 12 mensagens) e os dados públicos da loja. O telefone e o nome do cliente **não** vão.
 - **Modelo:** `claude-haiku-5-5` por padrão, o mais barato (menos de R$ 0,01 por resposta). Para respostas mais caprichadas (e cerca de 30 vezes mais caras), troque `WHATSAPP_AI_MODEL` para `claude-sonnet-5-5` ou `claude-opus-5-5`.
 
@@ -52,8 +52,8 @@ Quem paga é a plataforma: a Anthropic cobra as respostas da IA e o Google cobra
 | Movimentada: os 100 falam com o robô, 5 respostas cada, 50 áudios de 20 s | 500 (US$ 0,15) | 17 min (US$ 0,27) | US$ 0,42 (cerca de R$ 2,30) | US$ 13 (cerca de R$ 70) |
 
 Valores em reais com o dólar a R$ 5,50, sem o IOF do cartão. Ou seja: de **1 a 3 centavos por pedido**.
-O limite diário padrão (300 respostas por loja) não dá conta da noite movimentada: para lojas desse tamanho,
-use `WHATSAPP_AI_DAILY_LIMIT=800` (no pior caso, cerca de US$ 0,25 por dia por loja).
+Pro e Premium não têm limite diário de respostas, então a noite movimentada não trava a IA. Para pôr um teto de custo
+em todas as lojas, use `WHATSAPP_AI_DAILY_LIMIT` (ex.: 800, cerca de US$ 0,40 por dia por loja no pior caso).
 
 **Acompanhar o custo de verdade:** em **Admin → Financeiro → Custo da IA do WhatsApp** aparecem o total do mês,
 a projeção para 30 dias, o custo médio por resposta e o custo de cada loja, calculados pelo uso real de cada
