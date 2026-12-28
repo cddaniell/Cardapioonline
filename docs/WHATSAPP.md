@@ -148,3 +148,25 @@ Regras:
   da `APP_ENCRYPTION_KEY`. Nada a configurar. Trocar a `APP_ENCRYPTION_KEY` exige ligar os avisos de novo em cada aparelho.
 - O aviso sai só para os serviços oficiais dos navegadores (Google, Apple, Mozilla, Microsoft), sem custo.
 
+
+## IA anota o pedido pela conversa
+
+Para clientes com pouca prática de internet: eles pedem escrevendo ou por áudio, do jeito que falariam com uma pessoa.
+
+1. A IA entende os itens (nome, tamanho, sabores, adicionais, quantidade, observação), entrega ou retirada,
+   endereço, pagamento (e troco) e nome. Pergunta só o que faltar.
+2. A IA devolve **códigos curtos do cardápio** (P3, T2, G1.2, B1), nunca preços. O servidor confere tudo com o
+   cardápio do banco (mesma regra de preço do carrinho, `priceCart`) e **monta o resumo** com os valores:
+   itens numerados, subtotal, entrega, total, endereço, pagamento, nome e tempo estimado.
+3. O resumo vai com os botões **✅ Sim, confirmar** e **✏️ Mudar pedido**, e pede para responder **SIM**.
+4. Só um SIM claro (ou o botão) cria o pedido. "Sim, mas sem cebola" não confirma: volta para a IA ajustar.
+   O resumo vale 30 minutos; preço mudou ou loja fechou no meio do caminho → o pedido não é criado e o cliente é avisado.
+5. O pedido entra como **pedido online normal** (`placeOrder`): aparece em Pedidos com o aviso de som, marcado
+   **Pelo WhatsApp**, e a loja aceita ou recusa. O cliente recebe o número e o link de acompanhamento.
+
+Detalhes:
+- Entrega por mapa ou loja que exige localização: a IA pede a **localização pelo WhatsApp** (clipe → Localização).
+  O servidor usa a última localização das últimas 3 horas para achar a zona e a taxa. As coordenadas não vão para a IA.
+- Pagamento na entrega/retirada (dinheiro, cartão ou Pix na hora). Pix online antecipado continua só pelo link.
+- A loja liga/desliga em **WhatsApp com IA → A IA anota pedidos pela conversa** (vem ligado com a IA).
+- Cada resposta da IA conta no limite diário de respostas do plano (Essencial: 100 por dia).

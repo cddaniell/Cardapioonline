@@ -10,6 +10,7 @@ import { withTenant } from '@/server/db';
 import { currentStore } from '@/server/menu/service';
 import { REPLY_WINDOW_HOURS, conversationHistory, listConversations } from '@/server/whatsapp/service';
 import { BUTTONS } from '@/lib/whatsapp-bot';
+import { CONFIRM_BUTTONS } from '@/lib/whatsapp-order';
 import { ReleaseForm, StaffReplyForm, TakeConversationForm } from '../whatsapp/ui';
 import { ArrowLeft } from 'lucide-react';
 import { vapidKeys } from '@/server/push/service';
@@ -88,7 +89,7 @@ export default async function AtendimentoPage({ searchParams }: {
                       {item.lastInAt && <time className="shrink-0 text-xs text-stone-500 dark:text-stone-400" dateTime={item.lastInAt.toISOString()}>{fmtShort(item.lastInAt)}</time>}
                     </span>
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm text-stone-600 dark:text-stone-300">{item.lastText ? (BUTTONS.find(button => button.id === item.lastText)?.title ?? item.lastText) : ' '}</span>
+                      <span className="truncate text-sm text-stone-600 dark:text-stone-300">{item.lastText ? ([...BUTTONS, ...CONFIRM_BUTTONS].find(button => button.id === item.lastText)?.title ?? item.lastText) : ' '}</span>
                       {human && <Badge tone="warning">{item.humanRequestedAt ? 'Pediu atendente' : 'Com a equipe'}</Badge>}
                     </span>
                   </span>
@@ -113,7 +114,7 @@ export default async function AtendimentoPage({ searchParams }: {
         {thread.messages.length === 0 && <p className="text-sm">Nenhuma mensagem disponível nesta página.</p>}
         <ol className="space-y-2">
           {thread.messages.map(message => <li key={message.id} className={`w-fit max-w-[85%] rounded-2xl px-3 py-2 shadow-sm ${message.direction === 'recebida' ? 'rounded-tl-sm bg-stone-100 dark:bg-stone-800' : message.by_staff ? 'ml-auto rounded-tr-sm bg-sky-50 dark:bg-sky-950' : 'ml-auto rounded-tr-sm bg-emerald-50 dark:bg-emerald-950'}`}>
-            <p className="whitespace-pre-wrap break-words">{BUTTONS.find(button => button.id === message.body)?.title ?? message.body}</p>
+            <p className="whitespace-pre-wrap break-words">{[...BUTTONS, ...CONFIRM_BUTTONS].find(button => button.id === message.body)?.title ?? message.body}</p>
             <div className="mt-0.5 flex justify-end gap-2 text-[11px] text-stone-600 dark:text-stone-300">
               <span>{message.direction === 'recebida' ? 'Cliente' : message.by_staff ? 'Equipe' : message.by_ai ? 'IA' : 'Robô'}</span>
               <time dateTime={message.created_at.toISOString()}>{fmtShort(message.created_at)}</time>

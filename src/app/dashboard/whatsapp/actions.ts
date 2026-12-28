@@ -57,6 +57,16 @@ export async function toggleAiAction(_: ActionState, form: FormData): Promise<Ac
   });
 }
 
+export async function toggleAiOrdersAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('integracoes.gerenciar');
+    const enabled = z.enum(['0', '1']).parse(form.get('enabled')) === '1';
+    await withTenant(w.tenantId, async tx => wa.setAiOrders(tx, (await currentStore(tx)).id, w, enabled));
+    done();
+    return { ok: true, message: enabled ? 'Pronto: a IA anota o pedido na conversa, manda o resumo e só cria o pedido depois do SIM do cliente.' : 'A IA não anota mais pedidos: ela manda o link do cardápio.' };
+  });
+}
+
 export async function savePersonaAction(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(form, async () => {
     const w = await ctx('integracoes.gerenciar');

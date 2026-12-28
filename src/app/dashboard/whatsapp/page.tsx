@@ -14,7 +14,7 @@ import { aiConfigured, aiEnvCap } from '@/server/whatsapp/ai';
 import { aiPlanDailyLimit } from '@/server/billing/subscription';
 import { transcriptionConfigured } from '@/server/whatsapp/transcribe';
 import { BUTTONS, greetingText } from '@/lib/whatsapp-bot';
-import { AiToggleForm, ConnectForm, CopyField, DisconnectForm, GreetingForm, PersonaForm, ReleaseForm, TestConnectionForm, ToggleForm } from './ui';
+import { AiOrdersForm, AiToggleForm, ConnectForm, CopyField, DisconnectForm, GreetingForm, PersonaForm, ReleaseForm, TestConnectionForm, ToggleForm } from './ui';
 import { OutLink, WhatsappGuide, type GuideStep } from './guide';
 import { stepStates } from '@/lib/whatsapp-guide';
 
@@ -69,6 +69,7 @@ export default async function WhatsappPage() {
           {aiLimit === 0 && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" data-testid="ia-sem-plano">A IA está pausada porque a mensalidade está em aberto. Regularize em <Link href="/dashboard/cobranca" className="underline">Cobrança</Link> e ela volta na hora. Enquanto isso, o robô responde com os botões.</p>}
           {acc.aiEnabled && aiLimit > 0 && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b>{Number.isFinite(aiLimit) ? <> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</> : <>. Seu plano não tem limite diário.</>}</p>}
           <AiToggleForm enabled={acc.aiEnabled} />
+          {acc.aiEnabled && <AiOrdersForm enabled={acc.aiOrders} />}
         </>
       ) : <p className="text-sm text-stone-600 dark:text-stone-400">A plataforma ainda não ativou a IA. Enquanto isso, o robô responde com os botões. Você já pode escolher o nome e o jeito de falar abaixo.</p>}
     </div>

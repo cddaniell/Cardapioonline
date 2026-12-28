@@ -96,9 +96,10 @@ export class FakeWhatsapp {
 const read = (req: IncomingMessage) => new Promise<string>(r => { let s = ''; req.on('data', c => s += c); req.on('end', () => r(s)); });
 
 /** Monta o aviso que a Meta envia quando o cliente manda mensagem, já assinado com a chave do app. */
-export function incoming(phoneId: string, appSecret: string, from: string, msg: { text?: string; button?: string; audio?: string }, opts: { id?: string; name?: string; at?: Date } = {}) {
+export function incoming(phoneId: string, appSecret: string, from: string, msg: { text?: string; button?: string; audio?: string; location?: { lat: number; lng: number } }, opts: { id?: string; name?: string; at?: Date } = {}) {
   const m: Record<string, unknown> = { from, id: opts.id ?? `wamid.entrada.${Math.random().toString(36).slice(2)}`, timestamp: String(Math.floor((opts.at ?? new Date()).getTime() / 1000)) };
-  if (msg.audio) Object.assign(m, { type: 'audio', audio: { id: msg.audio, mime_type: 'audio/ogg; codecs=opus', voice: true } });
+  if (msg.location) Object.assign(m, { type: 'location', location: { latitude: msg.location.lat, longitude: msg.location.lng } });
+  else if (msg.audio) Object.assign(m, { type: 'audio', audio: { id: msg.audio, mime_type: 'audio/ogg; codecs=opus', voice: true } });
   else if (msg.button) Object.assign(m, { type: 'interactive', interactive: { type: 'button_reply', button_reply: { id: msg.button, title: msg.button } } });
   else Object.assign(m, { type: 'text', text: { body: msg.text ?? '' } });
   const raw = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'waba', changes: [{ field: 'messages', value: {

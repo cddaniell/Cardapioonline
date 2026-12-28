@@ -18,7 +18,7 @@ export const HUMAN_MINUTES = 120;
 /** Mensagem sem sentido logo depois do menu ganha resposta curta (não repete o menu inteiro). */
 export const MENU_REPEAT_MINUTES = 10;
 
-export type Reply = { kind: 'text'; body: string } | { kind: 'buttons'; body: string };
+export type Reply = { kind: 'text'; body: string } | { kind: 'buttons'; body: string } | { kind: 'confirm'; body: string };
 
 export interface BotStore {
   name: string; greeting: string; menuUrl: string;

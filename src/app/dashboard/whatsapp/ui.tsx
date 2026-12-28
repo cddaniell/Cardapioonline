@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
-import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, savePersonaAction, testConnectionAction, toggleAiAction, toggleBotAction, takeConversationAction, staffReplyAction } from './actions';
+import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, savePersonaAction, testConnectionAction, toggleAiAction, toggleAiOrdersAction, toggleBotAction, takeConversationAction, staffReplyAction } from './actions';
 import { AI_TONES, type AiTone } from '@/lib/whatsapp-ai';
 
 const input = 'h-11 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700';
@@ -67,6 +67,19 @@ export function AiToggleForm({ enabled }: { enabled: boolean }) {
     <form action={action} data-testid="form-ia">
       <input type="hidden" name="enabled" value={enabled ? '0' : '1'} />
       <SubmitButton variant={enabled ? 'secondary' : 'primary'}>{enabled ? 'Desligar IA' : 'Ligar IA'}</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function AiOrdersForm({ enabled }: { enabled: boolean }) {
+  const [state, action] = useActionState(toggleAiOrdersAction, undefined);
+  return (
+    <form action={action} data-testid="form-ia-pedidos" className="space-y-2 rounded-xl bg-stone-50 p-3 text-sm ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800">
+      <p className="font-medium">{enabled ? '✅ A IA anota pedidos pela conversa' : 'A IA não anota pedidos (só manda o link)'}</p>
+      <p className="text-stone-600 dark:text-stone-400">O cliente pede escrevendo ou por áudio. A IA monta o pedido com os itens e preços do seu cardápio, manda um resumo numerado e só cria o pedido quando o cliente responde <b>SIM</b>. O pedido chega em Pedidos com o aviso de som, marcado <b>Pelo WhatsApp</b>, e você aceita como os outros.</p>
+      <input type="hidden" name="enabled" value={enabled ? '0' : '1'} />
+      <SubmitButton variant={enabled ? 'secondary' : 'primary'}>{enabled ? 'Não anotar pedidos' : 'Anotar pedidos pela conversa'}</SubmitButton>
       <FormMessage state={state} />
     </form>
   );

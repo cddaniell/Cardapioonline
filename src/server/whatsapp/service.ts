@@ -20,6 +20,10 @@ import { aiPlanDailyLimit } from '../billing/subscription';
 import { audioCostMicroUsd } from '@/lib/ai-cost';
 import { ORDER_STATUS, isFinal, type OrderStatus } from '@/lib/order-status';
 import { stateLabel } from '@/lib/hours';
+import { DRAFT_MINUTES, isYes, locationBody, orderCatalog, parseLocationBody, resolveDraft, summaryText, type AiOrderDraft, type CatalogCodes, type OrderStore, type ResolvedDraft } from '@/lib/whatsapp-order';
+import { priceCart } from '@/lib/cart';
+import { findZone } from '@/lib/zones';
+import { placeOrder } from '../orders/checkout';
 
 export interface Who { tenantId: string; userId: string; ip?: string | null }
 
@@ -42,7 +46,7 @@ export interface WhatsappStatus {
   connected: boolean; hookId: string | null; verifyToken: string | null; displayPhone: string | null; verifiedName: string | null;
   enabled: boolean; greeting: string; webhookVerifiedAt: Date | null; lastMessageAt: Date | null; lastError: string | null;
   /** A loja ligou as respostas com IA. */
-  aiEnabled: boolean;
+  aiEnabled: boolean; aiOrders: boolean;
   /** Respostas com IA hoje (fuso de São Paulo). */
   aiToday: number;
   outboxPending: number;
@@ -57,7 +61,7 @@ export interface WhatsappStatus {
 
 export async function accountStatus(tx: Tx, storeId: string): Promise<WhatsappStatus> {
   const [a] = await tx`
-    SELECT hook_id, verify_token_enc, display_phone, verified_name, enabled, greeting, webhook_verified_at, last_message_at, last_error, ai_enabled, ai_persona, ai_tone, connection, coexistence,
+    SELECT hook_id, verify_token_enc, display_phone, verified_name, enabled, greeting, webhook_verified_at, last_message_at, last_error, ai_enabled, ai_orders, ai_persona, ai_tone, connection, coexistence,
       (SELECT count(*)::int FROM whatsapp_messages m WHERE m.store_id = whatsapp_accounts.store_id AND m.by_ai AND m.created_at >= ${startOfDay()}) AS ai_today,
       (SELECT count(*)::int FROM whatsapp_outbox o WHERE o.store_id = whatsapp_accounts.store_id
         AND o.phone_number_id = whatsapp_accounts.phone_number_id AND o.state IN ('pending', 'sending')) AS outbox_pending,
@@ -65,11 +69,11 @@ export async function accountStatus(tx: Tx, storeId: string): Promise<WhatsappSt
         AND o.phone_number_id = whatsapp_accounts.phone_number_id AND o.state IN ('unknown', 'failed')
         AND o.created_at >= now() - interval '24 hours') AS outbox_attention
     FROM whatsapp_accounts WHERE store_id = ${storeId}`;
-  if (!a) return { connected: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiToday: 0, outboxPending: 0, outboxAttention: 0, aiPersona: '', aiTone: 'equilibrado', connection: 'manual', coexistence: false };
+  if (!a) return { connected: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiOrders: true, aiToday: 0, outboxPending: 0, outboxAttention: 0, aiPersona: '', aiTone: 'equilibrado', connection: 'manual', coexistence: false };
   return {
     connected: true, hookId: a.hook_id, verifyToken: decrypt(a.verify_token_enc), displayPhone: a.display_phone, verifiedName: a.verified_name,
     enabled: a.enabled, greeting: a.greeting, webhookVerifiedAt: a.webhook_verified_at, lastMessageAt: a.last_message_at, lastError: a.last_error,
-    aiEnabled: a.ai_enabled, aiToday: a.ai_today, outboxPending: a.outbox_pending, outboxAttention: a.outbox_attention,
+    aiEnabled: a.ai_enabled, aiOrders: a.ai_orders !== false, aiToday: a.ai_today, outboxPending: a.outbox_pending, outboxAttention: a.outbox_attention,
     aiPersona: a.ai_persona, aiTone: isAiTone(a.ai_tone) ? a.ai_tone : 'equilibrado',
     connection: a.connection === 'facebook' ? 'facebook' : 'manual', coexistence: !!a.coexistence,
   };
@@ -154,6 +158,14 @@ export async function setAiEnabled(tx: Tx, storeId: string, w: Who, enabled: boo
   const r = await tx`UPDATE whatsapp_accounts SET ai_enabled = ${enabled} WHERE store_id = ${storeId} RETURNING id`;
   if (!r.length) throw new AppError('nao_encontrado', 'Conecte o WhatsApp primeiro.');
   await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: enabled ? 'whatsapp.ia_ligada' : 'whatsapp.ia_desligada', targetType: 'store', targetId: storeId, ip: w.ip });
+}
+
+/** Liga ou desliga a IA anotar pedidos pela conversa (resumo + SIM do cliente). */
+export async function setAiOrders(tx: Tx, storeId: string, w: Who, enabled: boolean) {
+  const r = await tx`UPDATE whatsapp_accounts SET ai_orders = ${enabled} WHERE store_id = ${storeId} RETURNING id`;
+  if (!r.length) throw new AppError('nao_encontrado', 'Conecte o WhatsApp primeiro.');
+  if (!enabled) await tx`DELETE FROM whatsapp_order_drafts WHERE store_id = ${storeId}`;
+  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: enabled ? 'whatsapp.ia_pedidos_ligado' : 'whatsapp.ia_pedidos_desligado', targetType: 'store', targetId: storeId, ip: w.ip });
 }
 
 /** Nome do atendente virtual e jeito de falar da IA. */
@@ -316,8 +328,11 @@ export function parseIncoming(body: unknown, phoneNumberId: string): Incoming[] 
         const text = m.type === 'text' ? String((m.text as { body?: string })?.body ?? '')
           : m.type === 'interactive' ? String(i?.button_reply?.id ?? i?.list_reply?.id ?? '')
           : m.type === 'button' ? String((m.button as { text?: string })?.text ?? '') : '';
+        const loc = m.type === 'location' ? m.location as { latitude?: number; longitude?: number } | undefined : undefined;
+        const located = loc && Number.isFinite(Number(loc.latitude)) && Number.isFinite(Number(loc.longitude)) && Math.abs(Number(loc.latitude)) <= 90 && Math.abs(Number(loc.longitude)) <= 180
+          ? locationBody(Number(loc.latitude), Number(loc.longitude)) : '';
         const audioId = m.type === 'audio' ? String((m.audio as { id?: string })?.id ?? '') : '';
-        out.push({ wamid, from, at: new Date(Number(m.timestamp ?? 0) * 1000), text: text.slice(0, 1000), name: names.get(from)?.slice(0, 80) ?? null,
+        out.push({ wamid, from, at: new Date(Number(m.timestamp ?? 0) * 1000), text: (located || text).slice(0, 1000), name: names.get(from)?.slice(0, 80) ?? null,
           ...(m.type === 'audio' ? { voice: true, ...(/^[A-Za-z0-9_-]{1,100}$/.test(audioId) ? { audioId } : {}) } : {}) });
       }
     }
@@ -363,7 +378,7 @@ async function recordEcho(acc: Account, m: Echo) {
   });
 }
 
-interface Account { id: string; tenant_id: string; store_id: string; phone_number_id: string; access_token_enc: string; app_secret_enc: string; enabled: boolean; greeting: string; ai_enabled: boolean; ai_persona: string; ai_tone: string }
+interface Account { id: string; tenant_id: string; store_id: string; phone_number_id: string; access_token_enc: string; app_secret_enc: string; enabled: boolean; greeting: string; ai_enabled: boolean; ai_persona: string; ai_tone: string; ai_orders: boolean }
 
 /**
  * Aviso de mensagem nova. Confere a assinatura (X-Hub-Signature-256 com a chave secreta do app
@@ -375,7 +390,7 @@ export async function handleWebhook(
 ): Promise<{ status: number; result: string }> {
   if (!validHook(hookId)) return { status: 404, result: 'desconhecido' };
   const acc = await withPlatform(async tx => (await tx<Account[]>`
-    SELECT id, tenant_id, store_id, phone_number_id, access_token_enc, app_secret_enc, enabled, greeting, ai_enabled, ai_persona, ai_tone FROM whatsapp_accounts WHERE hook_id = ${hookId}`)[0]);
+    SELECT id, tenant_id, store_id, phone_number_id, access_token_enc, app_secret_enc, enabled, greeting, ai_enabled, ai_persona, ai_tone, ai_orders FROM whatsapp_accounts WHERE hook_id = ${hookId}`)[0]);
   if (!acc) return { status: 404, result: 'desconhecido' };
   const expected = 'sha256=' + createHmac('sha256', decrypt(acc.app_secret_enc)).update(raw).digest('hex');
   if (!signature || !sameText(expected, signature)) return { status: 401, result: 'assinatura_invalida' };
@@ -530,6 +545,21 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
       await enqueueReplies(tx, acc, conv.id, m.wamid, fallback.replies);
       return { convId: conv.id as string, fallback, ai: null };
     }
+    // Resumo esperando o SIM: só um SIM claro (ou o botão) cria o pedido. "Mudar pedido" volta para a conversa.
+    const inHumanNow = !!conv.human_until && conv.human_until > now;
+    if (!inHumanNow && acc.ai_orders && (isYes(m.text) || m.text.trim() === 'pedido_mudar')) {
+      const [draft] = await tx`SELECT payload, total_cents, idempotency_key FROM whatsapp_order_drafts WHERE conversation_id = ${conv.id} AND expires_at > ${now}`;
+      if (draft && m.text.trim() === 'pedido_mudar') {
+        await enqueueReplies(tx, acc, conv.id, m.wamid, [{ kind: 'text', body: 'Claro! Me diga o que você quer mudar no pedido 🙂' }]);
+        return { convId: conv.id as string, fallback: { intent: 'menu', replies: [], showedMenu: false } as ReturnType<typeof decide>, ai: null };
+      }
+      if (draft) return { convId: conv.id as string, fallback: { intent: 'menu', replies: [], showedMenu: false } as ReturnType<typeof decide>, ai: null,
+        confirm: { slug: store.slug, draft: draft.payload as DraftPayload, totalCents: draft.total_cents as number, key: draft.idempotency_key as string, phone: phones[0] ?? m.from.slice(-13), origin } };
+      if (m.text.trim() === 'pedido_sim') {
+        await enqueueReplies(tx, acc, conv.id, m.wamid, [{ kind: 'text', body: 'Esse resumo já expirou ⏳. Me diga de novo o que você quer pedir que eu monto outro resumo.' }]);
+        return { convId: conv.id as string, fallback: { intent: 'menu', replies: [], showedMenu: false } as ReturnType<typeof decide>, ai: null };
+      }
+    }
     const [o] = phones.length ? await tx`
       SELECT id, number, status FROM orders WHERE store_id = ${acc.store_id} AND customer_phone = ANY(${phones}::text[])
         AND NOT is_test AND NOT tab_open ORDER BY created_at DESC LIMIT 1` : [];
@@ -556,7 +586,9 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
           categories: store.categories.map(c => ({ name: c.name, products: c.products })),
           persona: { name: acc.ai_persona, tone: isAiTone(acc.ai_tone) ? acc.ai_tone : 'equilibrado' },
         };
-        return { convId: conv.id as string, messageId: ins[0].id as string, fallback: d, ai: { brief: storeBrief(aiStore), customer: customerBrief(lastOrder), turns: toTurns(rows), menuUrl, trackUrl: lastOrder?.trackUrl ?? null } };
+        const canOrder = acc.ai_orders && (!store.status || store.status.state === 'aberta') && (store.delivery || store.pickup);
+        const order = canOrder ? { ...orderCatalog(store), store, profileName: (await tx`SELECT profile_name FROM whatsapp_conversations WHERE id = ${conv.id}`)[0]?.profile_name as string | null } : null;
+        return { convId: conv.id as string, messageId: ins[0].id as string, fallback: d, ai: { brief: storeBrief(aiStore), customer: customerBrief(lastOrder), turns: toTurns(rows), menuUrl, trackUrl: lastOrder?.trackUrl ?? null, order } };
       }
     }
     await applyDecision(tx, conv.id, d, now);
@@ -564,6 +596,7 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
     return d.replies.length ? { convId: conv.id as string, fallback: d, ai: null } : null;
   });
   if (!plan) return false;
+  if ('confirm' in plan && plan.confirm) return confirmDraft(acc, plan.convId, m.wamid, plan.confirm, now);
   if (plan.ai && 'messageId' in plan) {
     // Junta mensagens seguidas: espera um pouco e, se o cliente mandou outra, a resposta sai na mais nova.
     if (moreComing) return false;
@@ -573,9 +606,25 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
   }
   if (plan.ai) {
     let spend: AiSpend | null = null;
-    const got = await askAi(plan.ai.brief, plan.ai.customer, plan.ai.turns, s => { spend = s; }).catch(async err => { await recordError(err, { source: 'tarefa', route: '/whatsapp/ia' }); return null; });
+    const got = await askAi(plan.ai.brief, plan.ai.customer, plan.ai.turns, s => { spend = s; }, plan.ai.order?.text ?? null).catch(async err => { await recordError(err, { source: 'tarefa', route: '/whatsapp/ia' }); return null; });
     const spent = spend as AiSpend | null;
     if (spent) await recordAiUsage(acc, 'resposta', spent.tokens, spent.costMicroUsd).catch(() => {});
+    if (got && got.acao === 'pedido' && got.pedido && plan.ai.order) {
+      const order = plan.ai.order;
+      const replies = await draftReplies(acc, plan.convId, got.pedido, order.codes, order.store, order.profileName, now);
+      return withTenant(acc.tenant_id, async tx => {
+        if (!(await canFinishAi(tx, plan.convId))) return false;
+        if (replies.draft) {
+          await tx`INSERT INTO whatsapp_order_drafts (conversation_id, tenant_id, store_id, payload, total_cents, expires_at)
+            VALUES (${plan.convId}, ${acc.tenant_id}, ${acc.store_id}, ${tx.json(replies.draft as never)}, ${replies.totalCents ?? 0}, ${new Date(now.getTime() + DRAFT_MINUTES * 60_000)})
+            ON CONFLICT (conversation_id) DO UPDATE SET payload = EXCLUDED.payload, total_cents = EXCLUDED.total_cents,
+              expires_at = EXCLUDED.expires_at, idempotency_key = gen_random_uuid(), created_at = now()`;
+        }
+        await tx`UPDATE whatsapp_conversations SET last_menu_at = ${now} WHERE id = ${plan.convId}`;
+        await enqueueReplies(tx, acc, plan.convId, m.wamid, replies.replies, true);
+        return true;
+      });
+    }
     if (got) {
       const body = finalText(got, plan.ai.menuUrl, plan.ai.trackUrl);
       const human = got.acao === 'atendente';
@@ -599,6 +648,88 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
     });
   }
   return true;
+}
+
+// Pedido anotado pela IA ------------------------------------------------------------------
+
+/** O que fica guardado esperando o SIM (sem ids do navegador: tudo saiu do cardápio do banco). */
+type DraftPayload = ResolvedDraft & { location: { lat: number; lng: number } | null };
+
+/** Localização que o cliente mandou pelo WhatsApp nas últimas 3 horas. */
+async function lastLocation(tenantId: string, convId: string, now: Date) {
+  const rows = await withTenant(tenantId, tx => tx<{ body: string }[]>`
+    SELECT body FROM whatsapp_messages WHERE conversation_id = ${convId} AND direction = 'recebida' AND body LIKE '📍 %'
+      AND created_at > ${new Date(now.getTime() - 3 * 3_600_000)} ORDER BY created_at DESC LIMIT 1`);
+  return rows[0] ? parseLocationBody(rows[0].body) : null;
+}
+
+/**
+ * Confere o pedido que a IA entendeu com o cardápio do banco e monta o resumo (valores do servidor).
+ * Faltou algo ou não bate com o cardápio: pergunta ao cliente, sem resumo.
+ */
+async function draftReplies(acc: Account, convId: string, d: AiOrderDraft, codes: CatalogCodes,
+  store: OrderStore & Awaited<ReturnType<typeof loadStorefront>> & object, profileName: string | null, now: Date,
+): Promise<{ replies: Reply[]; draft?: DraftPayload; totalCents?: number }> {
+  const ask = (body: string) => ({ replies: [{ kind: 'text', body } as Reply] });
+  const r = resolveDraft(d, codes, store, profileName);
+  if (!r.ok) return ask(r.error);
+  const v = r.value;
+  let location: { lat: number; lng: number } | null = null;
+  let areaId = v.areaId;
+  if (v.fulfillment === 'entrega' && (store.requireLocation || store.deliveryMode === 'mapa')) {
+    location = await lastLocation(acc.tenant_id, convId, now);
+    if (!location) return ask('Para a entrega, mande a sua *localização* aqui pelo WhatsApp: toque no clipe 📎 (ou no +), depois em *Localização* e em *Enviar localização atual*. 📍');
+    if (store.deliveryMode === 'mapa') {
+      const zone = findZone(store.areas, location, store.location);
+      if (!zone) return ask('Essa localização fica fora da área de entrega da loja 😕. Pode ser retirada no local?');
+      areaId = zone.id;
+    }
+  }
+  const priced = priceCart(store, v.items, v.fulfillment, areaId);
+  if (!priced.ok) return ask(priced.error);
+  if (v.payment === 'dinheiro' && v.changeFor !== null && v.changeFor < priced.value.totalCents) return ask('O troco precisa ser para um valor maior que o total. Troco para quanto?');
+  const resolved = { ...v, areaId };
+  const eta = v.fulfillment === 'entrega' ? priced.value.area?.etaMinutes ?? null : store.pickupEta;
+  const text = summaryText(priced.value, resolved, eta);
+  // Botões do WhatsApp aceitam até 1024 letras: resumo grande vai em texto e a pergunta com os botões logo depois.
+  const replies: Reply[] = text.length <= 1024 ? [{ kind: 'confirm', body: text }]
+    : [{ kind: 'text', body: text }, { kind: 'confirm', body: 'Este é o pedido que você deseja fazer? Responda *SIM* para confirmar.' }];
+  return { replies, draft: { ...resolved, location }, totalCents: priced.value.totalCents };
+}
+
+/** Cliente respondeu SIM: grava o pedido como um pedido online normal (a loja aceita no painel, com o aviso de som). */
+async function confirmDraft(acc: Account, convId: string, wamid: string,
+  c: { slug: string; draft: DraftPayload; totalCents: number; key: string; phone: string; origin: string }, now: Date): Promise<boolean> {
+  const d = c.draft;
+  let reply: Reply;
+  let drop = true;
+  try {
+    const res = await withPlatform(async tx => {
+      const r = await placeOrder(tx, c.slug, {
+        idempotencyKey: c.key, expectedTotalCents: c.totalCents, items: d.items.map(i => ({ ...i, notes: i.notes ?? '' })), name: d.name, phone: c.phone,
+        fulfillment: d.fulfillment, areaId: d.areaId, street: d.street, streetNumber: d.streetNumber, complement: d.complement, reference: d.reference,
+        location: d.location, payment: d.payment, changeFor: d.changeFor, notes: '', pixOnline: false, cpf: '',
+      }, { ip: null, now });
+      await tx`UPDATE orders SET via_whatsapp = true WHERE id = ${r.orderId}`;
+      return r;
+    });
+    reply = { kind: 'text', body: [
+      `✅ *Pedido nº ${res.number} enviado para a loja!*`,
+      'Agora é só aguardar a loja confirmar. 😊',
+      `Acompanhe aqui: ${c.origin}/pedido/${res.token}`,
+    ].join('\n') };
+  } catch (err) {
+    if (!(err instanceof AppError)) { await recordError(err, { source: 'tarefa', route: '/whatsapp/pedido' }); drop = false; }
+    const changed = err instanceof AppError && err.code === 'conflito';
+    reply = { kind: 'text', body: err instanceof AppError
+      ? (changed ? `Não consegui fechar o pedido: ${err.message.replace('Confira o carrinho antes de enviar.', '')} Me diga de novo o que você quer que eu monto um resumo atualizado.`.replace(/\s+/g, ' ') : `Não consegui fechar o pedido: ${err.message}`)
+      : 'Tive um problema para enviar o pedido agora 😕. Responda *SIM* de novo em instantes ou peça para falar com um atendente.' };
+  }
+  return withTenant(acc.tenant_id, async tx => {
+    if (drop) await tx`DELETE FROM whatsapp_order_drafts WHERE conversation_id = ${convId}`;
+    await enqueueReplies(tx, acc, convId, wamid, [reply]);
+    return true;
+  });
 }
 
 async function applyDecision(tx: Tx, convId: string, d: ReturnType<typeof decide>, now: Date) {
