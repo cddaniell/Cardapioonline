@@ -256,6 +256,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
               {canPublish && <PublishToggle storeId={store.id} published={store.is_published} />}
               <a href={`/loja/${store.slug}?previa=1`} target="_blank" className="inline-flex h-9 items-center gap-1 text-sm text-brand-700 underline dark:text-brand-100">Ver prévia <ExternalLink className="size-3.5" aria-hidden /></a>
               <a href="/imprimir/cartaz" target="_blank" className="inline-flex h-9 items-center text-sm text-brand-700 underline dark:text-brand-100">Imprimir cartaz com QR Code</a>
+              {can(access, 'loja.configurar') && <a href="/dashboard/configuracoes#logo-capa" className="inline-flex h-9 items-center text-sm text-brand-700 underline dark:text-brand-100">Trocar logo e capa</a>}
             </div>
           </Card>
 

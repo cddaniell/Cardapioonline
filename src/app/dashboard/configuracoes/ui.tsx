@@ -27,7 +27,21 @@ export function StoreImageForm({ which, url }: { which: 'logo' | 'capa'; url: st
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {shown ? <img src={shown} alt={`${label} atual`} className="size-full object-cover" /> : <ImagePlus className="size-8" aria-hidden />}
       </div>
-      <p className="text-sm text-stone-500 dark:text-stone-300">{which === 'logo' ? 'Quadrado, de preferência 512×512. JPG, PNG ou WebP até 8 MB.' : 'Faixa larga, de preferência 1600×600. JPG, PNG ou WebP até 8 MB.'}</p>
+      {which === 'logo' ? (
+        <ul className="space-y-0.5 text-sm text-stone-600 dark:text-stone-300" data-testid="medidas-logo">
+          <li><strong>Formato:</strong> quadrado, 1 por 1</li>
+          <li><strong>Tamanho ideal:</strong> 512 × 512 pixels</li>
+          <li>Deixe uma folga nas bordas: os cantos ficam arredondados.</li>
+          <li>JPG, PNG ou WebP, até 8 MB.</li>
+        </ul>
+      ) : (
+        <ul className="space-y-0.5 text-sm text-stone-600 dark:text-stone-300" data-testid="medidas-capa">
+          <li><strong>Formato:</strong> faixa larga, 8 por 3 (quase 3 vezes mais larga que alta)</li>
+          <li><strong>Tamanho ideal:</strong> 1600 × 600 pixels</li>
+          <li>Coloque o mais importante no centro. O canto de baixo, à esquerda, fica atrás da logo.</li>
+          <li>Foto de outro formato é cortada sozinha para caber. JPG, PNG ou WebP, até 8 MB.</li>
+        </ul>
+      )}
       <label className="block">
         <span className="sr-only">Escolher {label.toLowerCase()}</span>
         <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={e => { const f = e.target.files?.[0]; setPreview(f ? URL.createObjectURL(f) : null); }}
@@ -39,6 +53,25 @@ export function StoreImageForm({ which, url }: { which: 'logo' | 'capa'; url: st
         {url && <Button type="submit" name="remove" value="1" variant="secondary">Remover</Button>}
       </div>
     </form>
+  );
+}
+
+/** Como a capa e a logo aparecem juntas no topo do cardápio (mesmas proporções da vitrine). */
+export function BrandPreview({ logoUrl, coverUrl, name }: { logoUrl: string | null; coverUrl: string | null; name: string }) {
+  return (
+    <div className="overflow-hidden rounded-2xl ring-1 ring-stone-200 dark:ring-stone-800" data-testid="previa-capa-logo">
+      <div className="grid aspect-[8/3] w-full place-items-center bg-stone-200 text-sm text-stone-500 dark:bg-stone-800 dark:text-stone-400">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" /> : 'Capa (1600 × 600)'}
+      </div>
+      <div className="-mt-6 flex items-end gap-3 px-3 pb-3">
+        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white text-[10px] text-stone-400 shadow-lg ring-4 ring-white dark:bg-stone-900 dark:ring-stone-900">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {logoUrl ? <img src={logoUrl} alt="" className="size-full object-cover" /> : 'Logo'}
+        </div>
+        <p className="truncate pb-1 font-semibold">{name}</p>
+      </div>
+    </div>
   );
 }
 
