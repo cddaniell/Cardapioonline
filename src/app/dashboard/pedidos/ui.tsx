@@ -17,7 +17,7 @@ export function PrintOnAccept() {
     <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm" data-testid="imprimir-ao-aceitar">
       <input type="checkbox" className="size-5 accent-brand-600" checked={on}
         onChange={e => { localStorage.setItem(PRINT_KEY, e.target.checked ? '1' : '0'); setOn(e.target.checked); }} />
-      Imprimir o pedido ao aceitar <span className="text-stone-500">(neste aparelho)</span>
+      Imprimir o pedido ao aceitar <span className="text-stone-600 dark:text-stone-400">(neste aparelho)</span>
     </label>
   );
 }
