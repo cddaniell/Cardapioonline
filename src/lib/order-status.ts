@@ -1,3 +1,4 @@
+import { alertText } from './order-alert-text';
 /** Etapas do pedido, em português simples (iguais no painel e no acompanhamento do cliente). */
 export const ORDER_STATUS = {
   aguardando_pagamento: 'Aguardando pagamento',
@@ -54,6 +55,9 @@ export const isStale = (status: OrderStatus, createdAt: Date, now: Date) =>
 /** Mensagem curta para avisar o cliente pelo WhatsApp sobre a situação do pedido. */
 export function statusMessage(o: { customerName: string; number: number; storeName: string; status: OrderStatus; fulfillment: 'entrega' | 'retirada'; cancelReason?: string | null }, trackUrl: string): string {
   const first = o.customerName.trim().split(/\s+/)[0];
+  // Mesmas mensagens profissionais dos avisos automáticos; o texto antigo fica só para as etapas que elas não cobrem.
+  const pro = alertText(o.status, { firstName: first, storeName: o.storeName, number: o.number, fulfillment: o.fulfillment, trackUrl, cancelReason: o.cancelReason });
+  if (pro) return pro;
   const what: Record<OrderStatus, string> = {
     aguardando_pagamento: 'está aguardando o pagamento do Pix',
     novo: 'foi recebido',

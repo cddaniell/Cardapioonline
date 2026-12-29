@@ -12,7 +12,9 @@ import { formatCents } from '@/lib/money';
 import { formatTime } from '@/lib/hours';
 import { isStale, nextStatuses, ORDER_STATUS, PAYMENT_LABEL, STALE_MINUTES, statusTone } from '@/lib/order-status';
 import { cn } from '@/lib/cn';
-import { PrintOnAccept, StatusButton, TestOrderButton } from './ui';
+import { PrintOnAccept, StatusButton, TestOrderButton, WhatsappOnChange } from './ui';
+import { noticeLink } from '@/server/orders/notice-link';
+import { publicOrigin } from '@/server/origin';
 import { vapidKeys } from '@/server/push/service';
 import { PushToggle } from '@/components/push/push-toggle';
 
@@ -59,6 +61,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   ];
   const initial = params.fila === 'preparo' ? 1 : params.fila === 'saida' ? 2 : Math.max(0, groups.findIndex(g => g.orders.length));
   const push = vapidKeys();
+  const origin = await publicOrigin();
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -73,6 +76,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {canMove && (
         <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2">
           <PrintOnAccept />
+    <WhatsappOnChange />
           {push && <details className="text-sm"><summary className="min-h-11 cursor-pointer py-2.5 font-medium">Avisos de pedido no celular</summary><div className="mt-2 max-w-md"><PushToggle publicKey={push.publicKey} /></div></details>}
         </div>
       )}
@@ -163,7 +167,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       {lines.length > 3 && <p>Mais {lines.length - 3} no detalhe</p>}
                     </div>}
                   </Link>
-                  {next && <StatusButton id={o.id} seen={o.status} to={next} className="mt-auto" />}
+                  {next && <StatusButton id={o.id} seen={o.status} to={next} className="mt-auto" notify={noticeLink(origin, store.name, o, next)} />}
                 </Card>
               </li>
             );

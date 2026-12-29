@@ -31,9 +31,13 @@ describe('passos do pedido no painel', () => {
 describe('mensagens e formatos', () => {
   it('avisa o cliente pelo primeiro nome, com a situação e o link', () => {
     const base = { customerName: 'Maria da Silva', number: 7, storeName: 'Lanche Bom', fulfillment: 'entrega' as const };
-    expect(statusMessage({ ...base, status: 'saiu_entrega' }, 'https://x/pedido/abc'))
-      .toBe('Olá, Maria! Seu pedido #7 em Lanche Bom saiu para entrega.\n\nAcompanhe: https://x/pedido/abc');
-    expect(statusMessage({ ...base, status: 'cancelado', cancelReason: 'acabou o pão' }, 'u')).toContain('foi cancelado. Motivo: acabou o pão');
+    // Mesmas mensagens profissionais dos avisos automáticos.
+    const saiu = statusMessage({ ...base, status: 'saiu_entrega' }, 'https://x/pedido/abc');
+    expect(saiu).toContain('Maria, o pedido #7 da Lanche Bom saiu para entrega.');
+    expect(saiu).toContain('https://x/pedido/abc');
+    expect(statusMessage({ ...base, status: 'cancelado', cancelReason: 'acabou o pão' }, 'u')).toContain('Motivo: acabou o pão');
+    // Etapa que não tem mensagem profissional continua com o texto curto.
+    expect(statusMessage({ ...base, status: 'aguardando_pagamento' }, 'u')).toContain('aguardando o pagamento do Pix');
   });
   it('formata telefone com DDD', () => {
     expect(formatPhone('11988887777')).toBe('(11) 98888-7777');

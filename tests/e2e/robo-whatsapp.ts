@@ -174,7 +174,7 @@ try {
       'dinheiro',2400,2400,gen_random_uuid(),'teste' FROM delivery_areas WHERE store_id=${store.id} LIMIT 1 RETURNING id`);
   await a.goto(`${BASE}/dashboard/pedidos/${order.id}`);
   const manual = await a.getByRole('link', { name: /^Avisar cliente/ }).getAttribute('href');
-  const track = new URL(manual!).searchParams.get('text')!.split('Acompanhe: ')[1];
+  const track = new URL(manual!).searchParams.get('text')!.match(/https?:\/\/\S+\/pedido\/\S+/)![0];
   const customer = await browser.newPage(phone);
   await customer.goto(BASE + new URL(track).pathname);
   const link = await customer.getByRole('link', { name: 'Ativar avisos pelo WhatsApp' }).getAttribute('href');

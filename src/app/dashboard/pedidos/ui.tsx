@@ -22,8 +22,27 @@ export function PrintOnAccept() {
   );
 }
 
+const WA_KEY = 'whatsapp-ao-mudar';
+
+/**
+ * Liga ou desliga, neste aparelho, abrir o WhatsApp com o aviso pronto ao mudar a etapa do pedido.
+ * Sem a API da Meta: usa o link oficial do WhatsApp e o funcionário só toca em Enviar.
+ */
+export function WhatsappOnChange() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => { setOn(localStorage.getItem(WA_KEY) === '1'); }, []);
+  if (on === null) return null;
+  return (
+    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm" data-testid="whatsapp-ao-mudar">
+      <input type="checkbox" className="size-5 accent-brand-600" checked={on}
+        onChange={e => { localStorage.setItem(WA_KEY, e.target.checked ? '1' : '0'); setOn(e.target.checked); }} />
+      Abrir o WhatsApp com o aviso ao mudar a etapa <span className="text-stone-600 dark:text-stone-400">(neste aparelho)</span>
+    </label>
+  );
+}
+
 /** Botão grande que leva o pedido ao próximo passo. Se outra pessoa já mexeu, recusa e atualiza a tela. */
-export function StatusButton({ id, seen, to, size = 'lg', className }: { id: string; seen: OrderStatus; to: OrderStatus; size?: 'md' | 'lg'; className?: string }) {
+export function StatusButton({ id, seen, to, size = 'lg', className, notify }: { id: string; seen: OrderStatus; to: OrderStatus; size?: 'md' | 'lg'; className?: string; notify?: string | null }) {
   const [state, action] = useActionState(changeStatusAction, undefined);
   const router = useRouter();
   useEffect(() => { if (state?.error) router.refresh(); }, [state, router]);
@@ -31,6 +50,8 @@ export function StatusButton({ id, seen, to, size = 'lg', className }: { id: str
     <form action={action} className={className} onSubmit={() => {
       // Impressão ao aceitar (escolha deste aparelho): abre no clique, senão o navegador bloqueia a janela.
       if (to === 'confirmado' && localStorage.getItem(PRINT_KEY) === '1') window.open(`/imprimir/pedido/${id}`, '_blank');
+      // Aviso pelo WhatsApp do aparelho (sem a Meta): abre a conversa com a mensagem da nova etapa já escrita.
+      else if (notify && localStorage.getItem(WA_KEY) === '1') window.open(notify, '_blank', 'noopener');
     }}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seen" value={seen} />
