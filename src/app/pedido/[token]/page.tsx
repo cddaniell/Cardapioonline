@@ -24,6 +24,13 @@ import { orderPix, PIX_STATUS, syncPayment } from '@/server/payments/pix';
 export const metadata: Metadata = { title: 'Acompanhar pedido', robots: { index: false, follow: false } };
 
 /** Acompanhamento do pedido pelo cliente. Só abre com o link assinado; não mostra o telefone completo. */
+/** Ilustração de cada etapa do pedido (arquivos do próprio projeto). */
+const STAGE_ART: Partial<Record<string, string>> = {
+  novo: '/img/ilustracoes/pedido-enviado.webp', confirmado: '/img/ilustracoes/em-preparo.webp', em_preparo: '/img/ilustracoes/em-preparo.webp',
+  pronto: '/img/ilustracoes/pedido-enviado.webp', pronto_retirada: '/img/ilustracoes/pedido-enviado.webp',
+  saiu_entrega: '/img/ilustracoes/saiu-para-entrega.webp', concluido: '/img/ilustracoes/pedido-enviado.webp',
+};
+
 export default async function TrackPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ novo?: string }> }) {
   const { token } = await params;
   const orderId = verifyTrackingToken(token);
@@ -73,7 +80,17 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
           <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">Guarde esta página: ela mostra o andamento do seu pedido.</p>
         </section>
       ) : (
-        <h1 className="text-2xl font-bold">Pedido #{o.number} · {o.store.name}</h1>
+        <section className="flex items-center gap-4" data-testid="etapa-atual">
+          {STAGE_ART[o.status] && (
+            // A imagem muda junto com a etapa (key) e entra com animação curta; sem animação para quem prefere menos movimento.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={o.status} src={STAGE_ART[o.status]} alt="" className="etapa-entra size-24 shrink-0 object-contain" />
+          )}
+          <div>
+            <h1 className="text-2xl font-bold">Pedido #{o.number} · {o.store.name}</h1>
+            <p className="mt-1 font-semibold text-stone-700 dark:text-stone-200">{ORDER_STATUS[o.status as OrderStatus]}</p>
+          </div>
+        </section>
       )}
 
       {alerts && (
