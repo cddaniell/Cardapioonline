@@ -1,4 +1,5 @@
 import { StepButton } from '../../cozinha/ui';
+import { orderAlertHistory } from '@/server/whatsapp/order-alerts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -34,7 +35,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   }
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
-  const { store, o, pix, changes, menu, account } = await withTenant(access.tenantId, async tx => {
+  const { store, o, pix, changes, menu, account, alerts } = await withTenant(access.tenantId, async tx => {
     const store = await orders.storeForOrders(tx);
     const o = await orders.loadStoreOrder(tx, store.id, id.data);
     const canItems = !!o && can(access, 'pedidos.criar') && !editBlock(o);
@@ -42,6 +43,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       store, o, pix: o ? await orderPix(tx, o.id) : null, changes: o ? await listChanges(tx, store.id, o.id) : [],
       menu: canItems ? await loadStoreForStaff(tx, store.id) : null,
       account: o ? await storeCustomerBlocked(tx, store.id, o.id) : null,
+      alerts: o ? await orderAlertHistory(tx, store.id, o.id) : [],
     };
   });
   if (!o) notFound();
@@ -145,6 +147,23 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               ))}
             </ol>
           </Card>
+
+          {alerts.length > 0 && (
+            <details className="rounded-xl bg-white p-4 ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800" data-testid="historico-avisos">
+              <summary className="min-h-11 cursor-pointer py-2 text-lg font-semibold">Histórico de notificações ({alerts.length})</summary>
+              <ol className="mt-2 space-y-2 text-sm">
+                {alerts.map((a, k) => (
+                  <li key={k} className="flex flex-wrap gap-x-2">
+                    <span className="tabular-nums text-stone-600 dark:text-stone-400">{formatTime(a.at, tz)}</span>
+                    <span className="font-medium">WhatsApp · {ORDER_STATUS[a.status]}</span>
+                    <span>{a.label}{a.receiptAt && a.label !== 'Enviado' ? ` às ${formatTime(a.receiptAt, tz)}` : ''}</span>
+                    {a.attempts > 1 && <span className="text-stone-600 dark:text-stone-400">({a.attempts} tentativas)</span>}
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-2 text-xs text-stone-600 dark:text-stone-400">"Enviado" quer dizer que a Meta aceitou. "Entregue" e "Lido" só aparecem quando a Meta confirma.</p>
+            </details>
+          )}
         </div>
 
         {/* No celular, as ações vêm primeiro. */}

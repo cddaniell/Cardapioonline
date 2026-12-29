@@ -48,6 +48,7 @@ export interface WhatsappStatus {
   enabled: boolean; greeting: string; webhookVerifiedAt: Date | null; lastMessageAt: Date | null; lastError: string | null;
   /** A loja ligou as respostas com IA. */
   aiEnabled: boolean; aiOrders: boolean; orderAlerts: boolean; orderTemplate: boolean;
+  alertEvents: string[]; templateStatus: string | null; templateReason: string | null; templateCheckedAt: Date | null; hasWaba: boolean;
   /** Respostas com IA hoje (fuso de São Paulo). */
   aiToday: number;
   outboxPending: number;
@@ -62,7 +63,7 @@ export interface WhatsappStatus {
 
 export async function accountStatus(tx: Tx, storeId: string): Promise<WhatsappStatus> {
   const [a] = await tx`
-    SELECT order_alerts, order_template, hook_id, verify_token_enc, display_phone, verified_name, enabled, greeting, webhook_verified_at, last_message_at, last_error, ai_enabled, ai_orders, ai_persona, ai_tone, connection, coexistence,
+    SELECT order_alerts, order_template, alert_events, order_template_status, order_template_reason, order_template_checked_at, waba_id, hook_id, verify_token_enc, display_phone, verified_name, enabled, greeting, webhook_verified_at, last_message_at, last_error, ai_enabled, ai_orders, ai_persona, ai_tone, connection, coexistence,
       (SELECT count(*)::int FROM whatsapp_messages m WHERE m.store_id = whatsapp_accounts.store_id AND m.by_ai AND m.created_at >= ${startOfDay()}) AS ai_today,
       (SELECT count(*)::int FROM whatsapp_outbox o WHERE o.store_id = whatsapp_accounts.store_id
         AND o.phone_number_id = whatsapp_accounts.phone_number_id AND o.state IN ('pending', 'sending')) AS outbox_pending,
@@ -70,9 +71,10 @@ export async function accountStatus(tx: Tx, storeId: string): Promise<WhatsappSt
         AND o.phone_number_id = whatsapp_accounts.phone_number_id AND o.state IN ('unknown', 'failed')
         AND o.created_at >= now() - interval '24 hours') AS outbox_attention
     FROM whatsapp_accounts WHERE store_id = ${storeId}`;
-  if (!a) return { connected: false, orderAlerts: false, orderTemplate: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiOrders: true, aiToday: 0, outboxPending: 0, outboxAttention: 0, aiPersona: '', aiTone: 'equilibrado', connection: 'manual', coexistence: false };
+  if (!a) return { connected: false, orderAlerts: false, orderTemplate: false, alertEvents: [], templateStatus: null, templateReason: null, templateCheckedAt: null, hasWaba: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiOrders: true, aiToday: 0, outboxPending: 0, outboxAttention: 0, aiPersona: '', aiTone: 'equilibrado', connection: 'manual', coexistence: false };
   return {
-    connected: true, orderAlerts: a.order_alerts, orderTemplate: a.order_template, hookId: a.hook_id, verifyToken: decrypt(a.verify_token_enc), displayPhone: a.display_phone, verifiedName: a.verified_name,
+    connected: true, orderAlerts: a.order_alerts, orderTemplate: a.order_template, alertEvents: a.alert_events ?? [],
+    templateStatus: a.order_template_status, templateReason: a.order_template_reason, templateCheckedAt: a.order_template_checked_at, hasWaba: !!a.waba_id, hookId: a.hook_id, verifyToken: decrypt(a.verify_token_enc), displayPhone: a.display_phone, verifiedName: a.verified_name,
     enabled: a.enabled, greeting: a.greeting, webhookVerifiedAt: a.webhook_verified_at, lastMessageAt: a.last_message_at, lastError: a.last_error,
     aiEnabled: a.ai_enabled, aiOrders: a.ai_orders !== false, aiToday: a.ai_today, outboxPending: a.outbox_pending, outboxAttention: a.outbox_attention,
     aiPersona: a.ai_persona, aiTone: isAiTone(a.ai_tone) ? a.ai_tone : 'equilibrado',
@@ -404,6 +406,7 @@ export async function handleWebhook(
   // Coexistência: o que o dono mandou pelo app do celular entra no histórico antes das mensagens novas.
   const echoes = parseEchoes(body, acc.phone_number_id);
   for (const e of echoes) await recordEcho(acc, e);
+  await applyReceipts(acc, parseReceipts(body, acc.phone_number_id));
   const msgs = parseIncoming(body, acc.phone_number_id);
   let answered = 0;
   const touched = new Map<string, string>();
@@ -667,6 +670,44 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
   return true;
 }
 
+// Recibos da Meta (enviado, entregue, lido, falhou) -----------------------------------------
+
+type Receipt = { wamid: string; status: 'sent' | 'delivered' | 'read' | 'failed'; at: Date };
+const RECEIPT_RANK: Record<Receipt['status'], number> = { sent: 1, delivered: 2, read: 3, failed: 0 };
+
+/** Lê os avisos de situação das mensagens que a loja enviou (só do número desta conta). */
+export function parseReceipts(body: unknown, phoneNumberId: string): Receipt[] {
+  const out: Receipt[] = [];
+  const entries = (body as { entry?: unknown[] })?.entry;
+  if (!Array.isArray(entries)) return out;
+  for (const e of entries) for (const c of ((e as { changes?: unknown[] })?.changes ?? [])) {
+    const v = (c as { value?: { metadata?: { phone_number_id?: string }; statuses?: unknown[] } })?.value;
+    if (!v || v.metadata?.phone_number_id !== phoneNumberId || !Array.isArray(v.statuses)) continue;
+    for (const s of v.statuses.slice(0, 100)) {
+      const r = s as { id?: unknown; status?: unknown; timestamp?: unknown };
+      if (typeof r.id !== 'string' || r.id.length > 200 || !['sent', 'delivered', 'read', 'failed'].includes(String(r.status))) continue;
+      const t = Number(r.timestamp);
+      out.push({ wamid: r.id, status: r.status as Receipt['status'], at: Number.isFinite(t) && t > 0 ? new Date(t * 1000) : new Date() });
+    }
+  }
+  return out;
+}
+
+/**
+ * Atualiza o recibo do aviso. Nunca volta atrás: "lido" não vira "entregue" por um aviso atrasado,
+ * e "falhou" não apaga uma entrega já confirmada. Repetido não muda nada.
+ */
+async function applyReceipts(acc: Account, receipts: Receipt[]) {
+  if (!receipts.length) return;
+  await withTenant(acc.tenant_id, async tx => {
+    for (const r of receipts) {
+      const allowed = Object.entries(RECEIPT_RANK).filter(([, rank]) => r.status === 'failed' ? rank <= 1 : rank < RECEIPT_RANK[r.status]).map(([k]) => k);
+      await tx`UPDATE whatsapp_outbox SET receipt = ${r.status}, receipt_at = ${r.at}
+        WHERE store_id = ${acc.store_id} AND sent_wamid = ${r.wamid} AND (receipt IS NULL OR receipt = ANY(${allowed}::text[]))`;
+    }
+  });
+}
+
 // Retomada: não deixar o cliente ir embora -------------------------------------------------
 
 /** Resumo sem SIM há 10 minutos: lembra uma vez. */
@@ -800,13 +841,20 @@ async function confirmDraft(acc: Account, convId: string, wamid: string,
         location: d.location, payment: d.payment, changeFor: d.changeFor, notes: '', pixOnline: false, cpf: '',
       }, { ip: null, now });
       await tx`UPDATE orders SET via_whatsapp = true WHERE id = ${r.orderId}`;
-      return r;
+      // Pedido feito nesta conversa (número já confirmado pelo próprio WhatsApp): avisos do pedido aqui mesmo,
+      // se a loja usa avisos. O cliente para quando quiser com PARAR AVISOS.
+      const alerts = await tx`INSERT INTO whatsapp_order_alerts (tenant_id, store_id, order_id, account_id, phone_number_id, conversation_id)
+        SELECT ${acc.tenant_id}, ${acc.store_id}, ${r.orderId}, a.id, a.phone_number_id, ${convId}
+        FROM whatsapp_accounts a WHERE a.id = ${acc.id} AND a.order_alerts AND a.enabled AND a.webhook_verified_at IS NOT NULL
+        ON CONFLICT (order_id) DO NOTHING RETURNING order_id`;
+      return { ...r, alerts: alerts.length > 0 };
     });
     if (res.created) await alertNewOrder(acc.tenant_id, { number: res.number, totalCents: res.totalCents, viaWhatsapp: true });
     reply = { kind: 'text', body: [
       `✅ *Pedido nº ${res.number} enviado para a loja!*`,
       'Agora é só aguardar a loja confirmar. 😊',
       `Acompanhe aqui: ${c.origin}/pedido/${res.token}`,
+      ...(res.alerts ? ['', `Vou te avisar aqui a cada etapa. Para parar, envie PARAR AVISOS #${res.number}.`] : []),
     ].join('\n') };
   } catch (err) {
     if (!(err instanceof AppError)) { await recordError(err, { source: 'tarefa', route: '/whatsapp/pedido' }); drop = false; }

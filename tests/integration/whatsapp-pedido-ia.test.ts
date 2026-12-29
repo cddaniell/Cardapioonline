@@ -216,4 +216,25 @@ describe('IA anota o pedido no WhatsApp', () => {
     expect(sent.filter(m => m.to === b)).toHaveLength(0);
     expect(sent.filter(m => m.to === a)).toHaveLength(0);
   });
+
+  it('pedido feito pela conversa já recebe os avisos ali, se a loja usa avisos; e o cliente pode parar', async () => {
+    const s = await shop('ia-pedido-avisos');
+    await withPlatform(tx => tx`UPDATE whatsapp_accounts SET order_alerts = true, webhook_verified_at = now() WHERE store_id = ${s.storeId}`);
+    const from = '5511988880008';
+    const { simple } = pick(s);
+    ai.queue.push({ resposta: 'Anotei!', acao: 'pedido', pedido: { itens: [{ produto: simple.code, tamanho: null, sabores: null, adicionais: null, quantidade: 1, observacao: null }], tipo: 'retirada', bairro: null, rua: null, numero: null, complemento: null, referencia: null, pagamento: 'dinheiro', troco: null, nome: 'Bia' } });
+    await send(s, from, { text: 'quero um ' + simple.name });
+    await send(s, from, { text: 'sim' });
+    expect(sentTo(s, from).at(-1)!.body).toContain('PARAR AVISOS #1');
+    const [o] = await orders(s);
+    const { changeStatus } = await import('@/server/orders/admin');
+    const [{ id }] = await withPlatform(tx => tx`SELECT id FROM orders WHERE store_id = ${s.storeId}`);
+    await withTenant(s.tenantId, tx => changeStatus(tx, s.storeId, s.who, id, 'novo', 'confirmado'));
+    const { drainWhatsappStore } = await import('@/server/whatsapp/outbox');
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    expect(sentTo(s, from).at(-1)!.body).toContain('confirmou seu pedido #1');
+    expect(o.via_whatsapp).toBe(true);
+    await send(s, from, { text: 'PARAR AVISOS #1' });
+    expect((await withPlatform(tx => tx`SELECT stopped_at FROM whatsapp_order_alerts WHERE order_id = ${id}`))[0].stopped_at).not.toBeNull();
+  });
 });

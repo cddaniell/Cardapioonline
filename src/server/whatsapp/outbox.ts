@@ -85,7 +85,7 @@ export async function drainWhatsappStore(tenantId: string, storeId: string, limi
           INSERT INTO whatsapp_messages (tenant_id, store_id, conversation_id, direction, wamid, body, by_ai, by_staff)
           VALUES (${tenantId}, ${storeId}, ${job.conversation_id}, 'enviada', ${wamid}, ${(job.alert ? job.alert.body.split('\n')[0] : job.body).slice(0, 1000)}, ${job.by_ai}, ${job.by_staff})
           ON CONFLICT (wamid) DO NOTHING`;
-        await tx`UPDATE whatsapp_outbox SET state = 'sent', body = '' WHERE id = ${job.id}`;
+        await tx`UPDATE whatsapp_outbox SET state = 'sent', body = '', sent_wamid = ${wamid}, receipt = 'sent', receipt_at = now(), sent_at = now() WHERE id = ${job.id}`;
         await tx`UPDATE whatsapp_accounts SET last_message_at = now(), last_error = NULL WHERE id = ${job.account_id} AND phone_number_id = ${job.phone_number_id}`;
         return;
       }

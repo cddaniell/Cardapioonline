@@ -197,7 +197,7 @@ export default async function WhatsappPage() {
                   {acc.outboxAttention > 0 && <p className="text-sm">Respostas com falha ou sem confirmação nas últimas 24 horas: {acc.outboxAttention}. Confira a conversa no WhatsApp.</p>}
                   {acc.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200 dark:bg-red-950/30 dark:text-red-200 dark:ring-red-900">Última falha ao responder: {acc.lastError}</p>}
                   <ToggleForm enabled={acc.enabled} />
-                  {manage && acc.webhookVerifiedAt && <OrderAlertsForm enabled={acc.orderAlerts} template={acc.orderTemplate} />}
+                  {manage && acc.webhookVerifiedAt && <OrderAlertsForm enabled={acc.orderAlerts} template={acc.orderTemplate} events={acc.alertEvents} templateStatus={acc.templateStatus} templateReason={acc.templateReason} templateCheckedAt={acc.templateCheckedAt} hasWaba={acc.hasWaba} />}
                   <GreetingForm greeting={acc.greeting} placeholder={defaultHello} />
                   <details className="text-sm"><summary className="cursor-pointer py-2 underline">Trocar número ou token…</summary>{fb && <div className="mb-4"><FacebookConnect appId={fb.appId} configId={fb.configId} /></div>}<ConnectForm reconnect /></details>
                   <DisconnectForm />

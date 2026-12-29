@@ -5,6 +5,7 @@ import { requireTenant } from '@/server/auth/next';
 import { currentStore } from '@/server/menu/service';
 import { pulse } from '@/server/orders/admin';
 import { sweepExpired } from '@/server/payments/pix';
+import { drainWhatsappStore } from '@/server/whatsapp/outbox';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,9 @@ export async function GET() {
     lastSweep.set(storeId, now);
     if (lastSweep.size > 5000) lastSweep.clear();
     await sweepExpired(storeId).catch(() => {});
+    // Rede de segurança dos avisos do WhatsApp: com o painel aberto, mensagens pendentes desta loja saem
+    // mesmo sem a tarefa agendada (a fila trava cada mensagem, então não duplica com outro processo).
+    await drainWhatsappStore(access.tenantId, storeId).catch(() => {});
   }
   return NextResponse.json(data, { headers: { 'Cache-Control': 'no-store' } });
 }

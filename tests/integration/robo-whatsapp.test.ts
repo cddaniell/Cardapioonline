@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as orders from '@/server/orders/admin';
-import { alertOption, alertCommand, queueOrderAlert } from '@/server/whatsapp/order-alerts';
+import { alertOption, alertCommand, orderAlertHistory, queueOrderAlert } from '@/server/whatsapp/order-alerts';
 import { randomUUID } from 'node:crypto';
 import { withPlatform, withTenant } from '@/server/db';
 import { drainWhatsappStore } from '@/server/whatsapp/outbox';
@@ -9,6 +9,7 @@ import * as pos from '@/server/pos/service';
 import { counterSaleSchema } from '@/lib/pos-validation';
 import { newOwnerWithStore } from '../support/factory';
 import { FakeWhatsapp, echo, incoming } from '../support/fake-whatsapp';
+import { receipt } from '../support/fake-whatsapp';
 
 process.env.APP_ENCRYPTION_KEY ??= 'chave-de-desenvolvimento-com-mais-de-32-caracteres';
 const fake = new FakeWhatsapp();
@@ -331,22 +332,24 @@ describe('avisos transacionais do pedido', () => {
     await send(s, from, { text: command }, { id: 'wamid.avisos.1' });
     expect((await withPlatform(tx => alertOption(tx, id)))?.active).toBe(true);
     expect(await withTenant(other.tenantId, tx => tx`SELECT * FROM whatsapp_order_alerts WHERE order_id=${id}`)).toHaveLength(0);
-    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'novo', 'confirmado'));
-    await withTenant(s.tenantId, tx => orders.kitchenStep(tx, s.storeId, s.who, id, 'confirmado'));
-    await withTenant(s.tenantId, tx => orders.kitchenStep(tx, s.storeId, s.who, id, 'em_preparo'));
+    const drainTwice = () => Promise.all([drainWhatsappStore(s.tenantId, s.storeId), drainWhatsappStore(s.tenantId, s.storeId)]);
+    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'novo', 'confirmado')); await drainTwice();
+    await withTenant(s.tenantId, tx => orders.kitchenStep(tx, s.storeId, s.who, id, 'confirmado')); await drainTwice();
+    await withTenant(s.tenantId, tx => orders.kitchenStep(tx, s.storeId, s.who, id, 'em_preparo')); await drainTwice();
     expect(await withTenant(s.tenantId, tx => queueOrderAlert(tx, s.storeId, id, 'pronto'))).toBe(false);
-    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'pronto', 'saiu_entrega'));
-    await Promise.all([drainWhatsappStore(s.tenantId,s.storeId),drainWhatsappStore(s.tenantId,s.storeId)]);
+    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'pronto', 'saiu_entrega')); await drainTwice();
     const out = sentTo(s, from).map(m => m.body);
     expect(out).toHaveLength(5);
-    expect(out[1]).toContain('Olá, Maria! Seu pedido #1 em Loja avisos-pizza foi confirmado');
+    expect(out[0]).toContain('Situação agora: Recebido');
+    expect(out[1]).toContain('Maria, a Loja avisos-pizza confirmou seu pedido #1');
     expect(out[2]).toContain('está sendo preparado');
-    expect(out[3]).toContain('está pronto');
+    expect(out[3]).toContain('está pronto e aguardando a saída para entrega');
     expect(out[4]).toContain('saiu para entrega');
+    expect(out.join(' ')).not.toContain('pronto para retirada');
     expect(out[4]).toContain('/pedido/');
     await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'saiu_entrega', 'concluido'));
     await send(s, from, { text: 'PARAR AVISOS #1' });
-    expect(sentTo(s, from).map(m => m.body).join(' ')).not.toContain('foi concluído');
+    expect(sentTo(s, from).map(m => m.body).join(' ')).not.toContain('Pedido concluído');
   });
 
   it('sem autorização não envia e após 24h só permite o modelo habilitado', async () => {
@@ -360,10 +363,73 @@ describe('avisos transacionais do pedido', () => {
     await withTenant(s.tenantId, tx => orders.kitchenStep(tx, s.storeId, s.who, id, 'confirmado'));
     await drainWhatsappStore(s.tenantId, s.storeId);
     expect(sentTo(s, from)).toHaveLength(1);
+    // Marcar a caixa não basta: o modelo só é usado depois que a Meta confirma a aprovação.
     await withTenant(s.tenantId, tx => tx`UPDATE whatsapp_accounts SET order_template=true WHERE store_id=${s.storeId}`);
-    await withTenant(s.tenantId, tx => orders.cancelOrder(tx, s.storeId, s.who, id, 'em_preparo', 'Sem estoque'));
+    await withTenant(s.tenantId, tx => orders.kitchenStep(tx, s.storeId, s.who, id, 'em_preparo'));
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    expect(sentTo(s, from)).toHaveLength(1);
+    await withTenant(s.tenantId, tx => tx`UPDATE whatsapp_accounts SET order_template_status='APPROVED' WHERE store_id=${s.storeId}`);
+    await withTenant(s.tenantId, tx => orders.cancelOrder(tx, s.storeId, s.who, id, 'pronto', 'Sem estoque'));
     await drainWhatsappStore(s.tenantId, s.storeId);
     expect(sentTo(s, from).at(-1)?.type).toBe('template');
     expect(sentTo(s, from).at(-1)?.body).toContain('nextmenu_pedido_v1');
+  });
+
+  it('fila parada (Meta fora): sai só o aviso da etapa atual, nunca um aviso velho', async () => {
+    const s = await shop('avisos-atraso');
+    const id = await onlineOrder(s);
+    await send(s, from, { text: alertCommand(id, 1) });
+    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'novo', 'confirmado'));
+    await withTenant(s.tenantId, tx => orders.kitchenStep(tx, s.storeId, s.who, id, 'confirmado'));
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    const out = sentTo(s, from).map(m => m.body);
+    expect(out.filter(b => b.includes('confirmou seu pedido'))).toHaveLength(0);
+    expect(out.at(-1)).toContain('está sendo preparado');
+  });
+
+  it('a loja escolhe as etapas: etapa desligada não gera aviso', async () => {
+    const s = await shop('avisos-etapas');
+    const id = await onlineOrder(s);
+    await withTenant(s.tenantId, tx => tx`UPDATE whatsapp_accounts SET alert_events='{saiu_entrega}' WHERE store_id=${s.storeId}`);
+    await send(s, from, { text: alertCommand(id, 1) });
+    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'novo', 'confirmado'));
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    expect(sentTo(s, from)).toHaveLength(1); // só a confirmação da ativação
+    expect(await withTenant(s.tenantId, tx => tx`SELECT 1 FROM whatsapp_outbox WHERE order_id=${id}`)).toHaveLength(0);
+  });
+
+  it('recibos da Meta: enviado → entregue → lido, sem voltar atrás com aviso atrasado ou repetido', async () => {
+    const s = await shop('avisos-recibos');
+    const id = await onlineOrder(s);
+    await send(s, from, { text: alertCommand(id, 1) });
+    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'novo', 'confirmado'));
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    const [row] = await withPlatform(tx => tx`SELECT sent_wamid, receipt FROM whatsapp_outbox WHERE order_id=${id}`);
+    expect(row.receipt).toBe('sent');
+    const hook = async (st: 'delivered' | 'read' | 'failed', sec = SECRET) => {
+      const r = receipt(s.phoneId, sec, row.sent_wamid, st);
+      return wa.handleWebhook(s.hookId, r.signature, r.raw);
+    };
+    expect((await hook('read', 'segredo-errado-0123456789abcdef00')).status).toBe(401);
+    await hook('read');
+    await hook('delivered'); // atrasado
+    await hook('failed');
+    await hook('read');      // repetido
+    const hist = await withTenant(s.tenantId, tx => orderAlertHistory(tx, s.storeId, id));
+    expect(hist.map(h => [h.status, h.label])).toEqual([['confirmado', 'Lido']]);
+  });
+
+  it('modelo da Meta: a situação vem da API, nunca de uma caixa marcada', async () => {
+    const s = await shop('avisos-modelo');
+    const token = (await withPlatform(tx => tx`SELECT access_token_enc FROM whatsapp_accounts WHERE store_id=${s.storeId}`))[0].access_token_enc as string;
+    const { decrypt } = await import('@/server/crypto');
+    const { orderTemplateStatus } = await import('@/server/whatsapp/graph');
+    fake.templates.set('waba-teste-1', { token: decrypt(token), data: [{ name: 'nextmenu_pedido_v1', language: 'pt_BR', status: 'REJECTED', rejected_reason: 'INVALID_FORMAT' }] });
+    expect(await orderTemplateStatus('waba-teste-1', decrypt(token))).toEqual({ status: 'REJECTED', reason: 'INVALID_FORMAT' });
+    fake.templates.set('waba-teste-1', { token: decrypt(token), data: [{ name: 'nextmenu_pedido_v1', language: 'pt_BR', status: 'APPROVED' }] });
+    expect((await orderTemplateStatus('waba-teste-1', decrypt(token))).status).toBe('APPROVED');
+    fake.templates.set('waba-teste-1', { token: decrypt(token), data: [] });
+    expect((await orderTemplateStatus('waba-teste-1', decrypt(token))).status).toBe('NAO_ENCONTRADO');
+    await expect(orderTemplateStatus('waba-teste-1', 'token-errado')).rejects.toThrow();
   });
 });
