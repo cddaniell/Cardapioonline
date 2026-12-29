@@ -98,11 +98,15 @@ try {
   ok((await a.title()).startsWith('(1) '), 'título da aba mostra 1 pedido novo');
   ok(await seen(a.getByTestId('pedido-1').getByText('Maria Cliente')), 'pedido aparece na lista');
   ok(await a.evaluate(() => document.documentElement.scrollWidth) <= 390, 'painel de pedidos cabe no celular');
+  const stages = a.getByRole('navigation', { name: 'Etapas do pedido' });
+  ok(await seen(stages.getByRole('button', { name: /Novos/, pressed: true })), 'celular abre na fila de novos');
+  ok(await seen(a.getByTestId('pedido-1').getByText('1× X-Burguer')), 'item visível sem abrir o detalhe');
   await shot(a, 'lista-pedido-novo');
 
   console.log('Loja leva o pedido adiante');
   await a.getByTestId('pedido-1').getByRole('button', { name: 'Confirmar pedido' }).click();
   ok(await seen(a.getByTestId('pedido-1').getByRole('button', { name: 'Começar preparo' })), 'confirmado com um toque; próximo passo: começar preparo');
+  ok(await seen(stages.getByRole('button', { name: /Em preparo/, pressed: true })), 'acompanha a confirmação no celular');
   await a.getByTestId('pedido-1').getByRole('link').first().click();
   await a.waitForURL('**/dashboard/pedidos/*');
   ok(await seen(a.getByTestId('status-pedido').getByText('Confirmado')), 'detalhe mostra "Confirmado"');
@@ -152,6 +156,8 @@ try {
   await a.goto(`${BASE}/dashboard`);
   ok(await seen(a.getByTestId('pedido-parado').getByText('1 pedido está esperando confirmação há mais de 10 minutos.'), 20000), 'alerta de pedido parado no painel');
   ok(await seen(a.getByTestId('vendas-hoje')), 'visão geral mostra as vendas de hoje');
+  const queues = a.getByRole('region', { name: 'Agora', exact: true });
+  ok(await seen(queues.getByRole('link', { name: /Aguardando aceite 1/ })), 'fila mostra o pedido pendente');
   await shot(a, 'pedido-parado');
   ok(await seen(a.getByTestId('ultimos-pedidos').getByText('#2')) && await seen(a.getByTestId('ultimos-pedidos').getByText('#1')), 'visão geral lista os últimos pedidos');
   const vendido = (await a.getByTestId('vendas-hoje').locator('dd').first().innerText()).trim();
@@ -164,6 +170,17 @@ try {
   await a.goto(`${BASE}/dashboard/relatorios?periodo=hoje`);
   ok(await seen(a.getByText(vendido, { exact: true })), `relatório de hoje bate com a visão geral (${vendido})`);
   await a.goto(`${BASE}/dashboard/pedidos`);
+  await a.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [320, 768, 1440]) {
+    await a.setViewportSize({ width, height: 900 });
+    ok(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `quadro cabe em ${width}px`);
+    if (width === 1440) {
+      ok(await a.getByTestId('lista-pedidos').locator('section:visible').count() === 4, 'quatro etapas visíveis no computador');
+      await shot(a, 'quadro-desktop');
+    }
+  }
+  ok(await a.getByTestId('lista-pedidos').evaluate(el => el.getAnimations({ subtree: true }).length === 0), 'quadro sem animações com movimento reduzido');
+  await a.setViewportSize({ width: 390, height: 844 });
   await a.getByTestId('pedido-2').getByRole('link').first().click();
   await a.waitForURL('**/dashboard/pedidos/*');
   const detail2 = a.url();

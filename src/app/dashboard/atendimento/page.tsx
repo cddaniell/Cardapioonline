@@ -67,8 +67,8 @@ export default async function AtendimentoPage({ searchParams }: {
       <Card className={`space-y-4 ${thread ? 'hidden lg:block' : ''}`}>
         {push && <PushToggle publicKey={push.publicKey} />}
         <nav aria-label="Filtro" className="flex gap-2">
-          <Link href={filterHref(false)} aria-current={!waiting ? 'page' : undefined} className="min-h-10 rounded-full px-4 py-2 text-sm ring-1 ring-stone-300 aria-[current=page]:bg-stone-900 aria-[current=page]:text-white dark:ring-stone-700 dark:aria-[current=page]:bg-stone-100 dark:aria-[current=page]:text-stone-900">Todas</Link>
-          <Link href={filterHref(true)} aria-current={waiting ? 'page' : undefined} className="min-h-10 rounded-full px-4 py-2 text-sm ring-1 ring-stone-300 aria-[current=page]:bg-stone-900 aria-[current=page]:text-white dark:ring-stone-700 dark:aria-[current=page]:bg-stone-100 dark:aria-[current=page]:text-stone-900">Esperando a equipe</Link>
+          <Link href={filterHref(false)} aria-current={!waiting ? 'page' : undefined} className="min-h-11 rounded-full px-4 py-2 text-sm ring-1 ring-stone-300 aria-[current=page]:bg-stone-900 aria-[current=page]:text-white dark:ring-stone-700 dark:aria-[current=page]:bg-stone-100 dark:aria-[current=page]:text-stone-900">Todas</Link>
+          <Link href={filterHref(true)} aria-current={waiting ? 'page' : undefined} className="min-h-11 rounded-full px-4 py-2 text-sm ring-1 ring-stone-300 aria-[current=page]:bg-stone-900 aria-[current=page]:text-white dark:ring-stone-700 dark:aria-[current=page]:bg-stone-100 dark:aria-[current=page]:text-stone-900">Esperando a equipe</Link>
         </nav>
         <form className="flex gap-2" action="/dashboard/atendimento" role="search">
           {waiting && <input type="hidden" name="fila" value="humano" />}

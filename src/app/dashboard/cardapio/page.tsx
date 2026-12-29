@@ -51,21 +51,6 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       <MenuTabs active={archived ? 'arquivados' : 'produtos'} />
       {sp.salvo && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Produto salvo.</p>}
 
-      {tips.length > 0 && (
-        <details open data-testid="dicas-cardapio" className="mb-6 rounded-xl bg-amber-50/70 p-4 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:ring-amber-900">
-          <summary className="flex cursor-pointer items-center gap-2 font-semibold"><Lightbulb className="size-5 text-amber-600" aria-hidden />Dicas para vender mais ({tips.length})</summary>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {tips.map(t => (
-              <li key={t.id} className="rounded-lg bg-white p-3 text-sm ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-700">
-                <p className="flex items-center gap-1.5 font-semibold">{t.tone === 'aviso' ? <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-hidden /> : <Lightbulb className="size-4 shrink-0 text-brand-600 dark:text-neon" aria-hidden />}{t.title}</p>
-                <p className="mt-1 text-stone-600 dark:text-stone-300">{t.text}</p>
-                {t.href && <Link href={t.href} className="mt-1 inline-block font-medium text-brand-700 underline dark:text-brand-200">{t.cta}</Link>}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-
       {categories.length === 0 ? (
         <EmptyState title="Comece criando uma categoria">
           <p>Ex.: Lanches, Pizzas, Bebidas, Sobremesas. Depois cadastre os produtos de cada uma.</p>
@@ -144,6 +129,21 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           )}
         </div>
       )}
+      {tips.length > 0 && (
+        <details open data-testid="dicas-cardapio" className="mt-6 rounded-xl border border-stone-200 p-4 dark:border-stone-800">
+          <summary className="flex cursor-pointer items-center gap-2 font-semibold"><Lightbulb className="size-5 text-amber-600" aria-hidden />Dicas para vender mais ({tips.length})</summary>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {tips.map(t => (
+              <li key={t.id} className="rounded-lg bg-white p-3 text-sm ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-700">
+                <p className="flex items-center gap-1.5 font-semibold">{t.tone === 'aviso' ? <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-hidden /> : <Lightbulb className="size-4 shrink-0 text-brand-600 dark:text-neon" aria-hidden />}{t.title}</p>
+                <p className="mt-1 text-stone-600 dark:text-stone-300">{t.text}</p>
+                {t.href && <Link href={t.href} className="mt-1 inline-block font-medium text-brand-700 underline dark:text-brand-200">{t.cta}</Link>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
     </>
   );
 }

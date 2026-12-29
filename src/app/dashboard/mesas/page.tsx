@@ -58,7 +58,7 @@ export default async function TablesPage({ searchParams }: { searchParams: Promi
       )}
 
       {canConfig && (
-        <Card className="mt-8 space-y-3">
+        <Card className="mt-10 space-y-3 border-dashed shadow-none">
           <h2 className="text-lg font-semibold">Configurar mesas</h2>
           <p className="text-sm text-stone-600 dark:text-stone-400">Mude os nomes, acrescente ou retire mesas. Mesa com comanda aberta não pode ser retirada.</p>
           <TablesEditor initial={tables.map(t => ({ id: t.id, name: t.name }))} />

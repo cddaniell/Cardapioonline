@@ -1,3 +1,4 @@
+import './turno.css';
 import { Logo } from '@/components/logo';
 import { Sidebar, type NavItem } from '@/components/shell/sidebar';
 import { UserMenu } from '@/components/shell/user-menu';
@@ -20,11 +21,13 @@ import { withTenant } from '@/server/db';
 import { loadSubscription, phaseOf } from '@/server/billing/subscription';
 
 const groups: Record<string, string> = {
-  'visao-geral': 'Início', pedidos: 'Operação', pdv: 'Operação', caixa: 'Operação', cozinha: 'Operação',
-  mesas: 'Operação', entregas: 'Operação', cardapio: 'Catálogo', estoque: 'Catálogo', compras: 'Catálogo',
-  clientes: 'Relacionamento', avaliacoes: 'Relacionamento', atendimento: 'Relacionamento', whatsapp: 'Relacionamento', fidelidade: 'Relacionamento', marketing: 'Relacionamento',
-  financeiro: 'Gestão', relatorios: 'Gestão', funcionarios: 'Gestão', pagamentos: 'Gestão', cobranca: 'Gestão',
-  configuracoes: 'Administração', integracoes: 'Administração', privacidade: 'Administração',
+  'visao-geral': '', pedidos: 'Vender', pdv: 'Vender', caixa: 'Vender', mesas: 'Vender',
+  atendimento: 'Atender', cozinha: 'Atender', entregas: 'Atender',
+  cardapio: 'Cardápio', estoque: 'Cardápio', compras: 'Cardápio',
+  clientes: 'Gestão', avaliacoes: 'Gestão', fidelidade: 'Gestão', marketing: 'Gestão',
+  financeiro: 'Gestão', relatorios: 'Gestão', cobranca: 'Gestão',
+  configuracoes: 'Configurações', funcionarios: 'Configurações', pagamentos: 'Configurações',
+  whatsapp: 'Configurações', integracoes: 'Configurações', privacidade: 'Configurações',
 };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -51,7 +54,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="turno flex min-h-dvh">
       <Sidebar items={items} badges={badges} title={<Logo name={brand.nome} href="/dashboard" />}
         footer={<div className="space-y-2">
           {user.platformRole && <a href="/admin" className="flex h-9 items-center justify-center rounded-lg bg-stone-900 text-sm font-medium text-white dark:bg-white dark:text-stone-900">Admin da plataforma</a>}
