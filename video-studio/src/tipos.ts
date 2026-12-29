@@ -38,6 +38,7 @@ export const zCena = z.discriminatedUnion('tipo', [
     src: z.string().describe('Gravação real em public/gravacoes/'), de: z.number().optional().describe('Segundo inicial'), vel: z.number().optional(), aparelho: z.enum(['celular', 'janela', 'duo']).optional(),
     titulo: z.string().optional(), mira: z.number().optional().describe('Celular: altura da tela que a câmera acompanha, de 0 a 1'), foco: zRecorte.optional().describe('Janela: pedaço para aproximar'), focoEm: z.number().optional(),
     src2: z.string().optional().describe('Duo: gravação do computador'), de2: z.number().optional(), rotulos: z.array(z.string()).optional(), selo: z.string().optional(), seloEm: z.number().optional(), ...zGatilho })) }),
+  z.object({ tipo: z.literal('impressora'), ...base, src: z.string().describe('Imagem da comanda real, em public/telas/'), titulo: z.string().optional(), letreiro: z.string().optional(), marcas: z.array(z.object({ texto: z.string(), y: z.number().describe('Altura na comanda, de 0 a 1'), ...zGatilho })).optional() }),
   z.object({ tipo: z.literal('marca'), ...base, cta: z.string(), contato: z.string().optional(), ...zGatilho }),
 ]);
 export type Cena = z.infer<typeof zCena>;

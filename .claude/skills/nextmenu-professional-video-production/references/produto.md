@@ -20,7 +20,8 @@ Conferido em 24/12/2026 no site e no código. **Confira de novo antes de usar**:
 ## Diga com cuidado
 
 - **WhatsApp**: o pedido entra no painel sozinho. No WhatsApp, o cliente toca no botão e a mensagem já vai pronta. Não diga que o sistema manda sozinho.
-- **IA no WhatsApp**: a conversa com IA só funciona se a plataforma ligar a chave no servidor. Sem confirmar isso, diga "atendimento automático". A gravação `robo-responde` mostra o robô de botões.
+- **IA no WhatsApp**: conversa, conhece o cardápio e manda o link; o pedido é sempre feito pelo link. Precisa do WhatsApp Business da loja conectado. A gravação `ia-responde` é uma conversa simulada: use `"aviso"` no briefing dizendo isso (veja `ap2-ia.json`). A `robo-responde` mostra o robô de botões.
+- **Impressão**: a loja toca em "Imprimir pedido" e sai em térmica de 58 ou 80 mm. Não diga que imprime sozinho.
 - **Atendimento automático**: precisa da conta da loja no WhatsApp Business (Meta). Avise no vídeo.
 - **Pix online**: depende de a loja conectar a conta dela.
 

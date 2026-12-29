@@ -47,7 +47,7 @@ export default async function AtendimentoPage({ searchParams }: {
   };
 
   return <>{header}
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
       <Card className="space-y-4">
         <form className="space-y-3" action="/dashboard/atendimento">
           <label htmlFor="busca-atendimento" className="block text-sm font-medium">Nome ou número</label>

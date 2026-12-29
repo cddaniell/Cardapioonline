@@ -316,5 +316,29 @@
   "w": 390,
   "h": 844,
   "dpr": 2
+ },
+ "hamburgueria-comanda": {
+  "w": 288,
+  "h": 454,
+  "dpr": 3,
+  "focos": {}
+ },
+ "marmitaria-comanda": {
+  "w": 288,
+  "h": 472,
+  "dpr": 3,
+  "focos": {}
+ },
+ "cafeteria-comanda": {
+  "w": 287,
+  "h": 454,
+  "dpr": 3,
+  "focos": {}
+ },
+ "acaiteria-comanda": {
+  "w": 287,
+  "h": 471,
+  "dpr": 3,
+  "focos": {}
  }
 }

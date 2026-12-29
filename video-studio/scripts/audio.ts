@@ -9,7 +9,7 @@ import { PYTHON, RAIZ, rodar } from './comum';
 interface Fala { id: string; texto: string; wav: string; duracao: number; palavras: Palavra[]; ouvido: string; fidelidade: number; velocidade?: number }
 /** 1 = ritmo natural do estilo. Acima do limite a voz perde a graça: melhor encurtar o texto. */
 const ACELERA_MAX = 1.22;
-const ENERGIA: Record<Cena['tipo'], number> = { mensagens: 1, problemas: 2, celular: 3, paineis: 4, notebook: 3, reuniao: 5, texto: 1, antesDepois: 3, planos: 3, lista: 3, oferta: 4, depoimento: 5, grafico: 3, gritos: 4, gravacao: 3, marca: 6 };
+const ENERGIA: Record<Cena['tipo'], number> = { mensagens: 1, problemas: 2, celular: 3, paineis: 4, notebook: 3, reuniao: 5, texto: 1, antesDepois: 3, planos: 3, lista: 3, oferta: 4, depoimento: 5, grafico: 3, gritos: 4, gravacao: 3, impressora: 3, marca: 6 };
 
 /** Narra, alinha palavra por palavra e monta a linha do tempo. Se a fala não couber na cena, acelera até o limite e narra de novo. */
 export async function montar(b: Briefing, pasta: string, avisar: (s: string) => void) {

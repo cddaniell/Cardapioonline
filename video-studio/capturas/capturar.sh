@@ -12,7 +12,8 @@ rm -rf "$DADOS"; mkdir -p "$DADOS"; [ "$(id -u)" = 0 ] && chown postgres "$DADOS
 como_pg "$PG/initdb -D $DADOS/data -U postgres -A trust >/dev/null && $PG/pg_ctl -D $DADOS/data -o '-p $PORTA_PG -k $DADOS' -l $DADOS/log -w start >/dev/null"
 psql -q -h localhost -p $PORTA_PG -U postgres -c "CREATE ROLE app_runtime LOGIN PASSWORD 'app'" -c "CREATE DATABASE cardapio_video OWNER app_runtime"
 export DATABASE_URL="postgres://app_runtime:app@localhost:$PORTA_PG/cardapio_video" APP_ENCRYPTION_KEY=chave-local-video-com-mais-de-32-caracteres \
-  APP_URL="http://localhost:$PORTA" BASE="http://localhost:$PORTA" MAIL_DRIVER=console WHATSAPP_GRAPH_URL=http://127.0.0.1:3198 NEXT_TELEMETRY_DISABLED=1
+  APP_URL="http://localhost:$PORTA" BASE="http://localhost:$PORTA" MAIL_DRIVER=console WHATSAPP_GRAPH_URL=http://127.0.0.1:3198 NEXT_TELEMETRY_DISABLED=1 \
+  ANTHROPIC_API_KEY=chave-falsa-local-0000000000 ANTHROPIC_BASE_URL=http://127.0.0.1:3199 WHATSAPP_AI_GROUP_MS=300
 cd "$RAIZ"
 npm run -s db:migrate >/dev/null
 npx tsx video-studio/capturas/demo.ts

@@ -1,7 +1,7 @@
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Acabamento, Ambiente } from './anim/ambiente';
 import { Legendas } from './anim/legendas';
-import { CenaGravacao, CenaGritos, dadosGravacao, temposBatidas, temposClipes } from './cenas/dinamica';
+import { CenaGravacao, CenaGritos, CenaImpressora, dadosGravacao, temposBatidas, temposClipes } from './cenas/dinamica';
 import { CenaAntesDepois, CenaDepoimento, CenaGrafico, CenaLista, CenaMarca, CenaOferta, CenaPlanos, CenaTexto } from './cenas/mensagem';
 import { Mensagens, Problemas } from './cenas/problema';
 import { CenaCelular, CenaNotebook, CenaPaineis, CenaReuniao } from './cenas/produto';
@@ -10,8 +10,8 @@ import { VazamentoDeLuz } from './remocn/light-leak';
 import { COR, CORPO, EASE, useQuadro, vai } from './tema';
 import { gatilho, linhaDoTempo, type Cena, type Projeto } from './tipos';
 
-const CENAS = { mensagens: Mensagens, problemas: Problemas, celular: CenaCelular, paineis: CenaPaineis, notebook: CenaNotebook, reuniao: CenaReuniao, texto: CenaTexto, antesDepois: CenaAntesDepois, planos: CenaPlanos, lista: CenaLista, oferta: CenaOferta, depoimento: CenaDepoimento, grafico: CenaGrafico, gritos: CenaGritos, gravacao: CenaGravacao, marca: CenaMarca } as const;
-const COM_TELAS = new Set(['celular', 'paineis', 'notebook', 'reuniao', 'gravacao']);
+const CENAS = { mensagens: Mensagens, problemas: Problemas, celular: CenaCelular, paineis: CenaPaineis, notebook: CenaNotebook, reuniao: CenaReuniao, texto: CenaTexto, antesDepois: CenaAntesDepois, planos: CenaPlanos, lista: CenaLista, oferta: CenaOferta, depoimento: CenaDepoimento, grafico: CenaGrafico, gritos: CenaGritos, gravacao: CenaGravacao, impressora: CenaImpressora, marca: CenaMarca } as const;
+const COM_TELAS = new Set(['celular', 'paineis', 'notebook', 'reuniao', 'gravacao', 'impressora']);
 export type Linha = ReturnType<typeof linhaDoTempo>[number];
 
 /** Efeitos sonoros de cada cena, presos aos mesmos gatilhos da animação. */
@@ -29,6 +29,7 @@ export function efeitos(c: Cena, l: Linha): { som: string; em: number; vol: numb
     case 'gritos': return temposBatidas(c, l.palavras, l.atraso, l.duracao).map((em, i) => ({ som: c.batidas[i].modo === 'resposta' ? 'batida' : 'vento', em: Math.max(0, em - (c.batidas[i].modo === 'resposta' ? 0 : 0.2)), vol: c.batidas[i].modo === 'resposta' ? 0.36 : i ? 0.3 : 0.14 }));  // baixos o bastante para não cobrir a fala que começa junto
     // Os toques e avisos soam no instante em que aconteceram na gravação.
     case 'gravacao': { const em = temposClipes(c, l.palavras, l.atraso, l.duracao); return c.clipes.flatMap((k, i) => { const fim = em[i + 1] ?? l.duracao, vel = k.vel ?? 1, m = (src: string | undefined, de = 0) => Object.entries(src ? dadosGravacao(src)?.marcas ?? {} : {}).map(([n, s]) => ({ som: n === 'novo' ? 'aviso' : n === 'recebido' ? 'confirma' : 'toque', em: em[i] + (s - de) / vel + (n === 'novo' || n === 'recebido' ? 0 : 0.17), vol: n === 'novo' ? 0.7 : 0.45 })).filter(x => x.em >= em[i] && x.em < fim - 0.1); return [{ som: 'vento', em: Math.max(0, em[i] - 0.12), vol: 0.32 }, ...m(k.src, k.de), ...m(k.src2, k.de2), ...(k.selo ? [{ som: 'estalo', em: em[i] + (k.seloEm ?? 0.7), vol: 0.4 }] : [])]; }); }
+    case 'impressora': return [{ som: 'vento', em: 0, vol: 0.35 }, ...Array.from({ length: 10 }, (_, i) => ({ som: 'estalo', em: 0.35 + (i * Math.min(2.2, l.duracao * 0.5)) / 10, vol: 0.16 })), { som: 'confirma', em: 0.4 + Math.min(2.2, l.duracao * 0.5), vol: 0.3 }];
     case 'marca': return [{ som: 'brilho', em: 0.35, vol: 0.45 }, { som: 'estalo', em: g(c, 0.95), vol: 0.45 }];
     default: return [];
   }

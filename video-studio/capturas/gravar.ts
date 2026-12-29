@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LOJAS } from './lojas/lojas';
 import { FakeWhatsapp, incoming } from '../../tests/support/fake-whatsapp';
+import { FakeAnthropic } from '../../tests/support/fake-anthropic';
 
 const BASE = process.env.BASE ?? 'http://localhost:3100';
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(BASE)) throw new Error('As gravações só rodam no sistema local, nunca em produção.');
@@ -50,7 +51,7 @@ const rolar = (p: Page, ate: number, ms: number) => p.evaluate(([ate, ms]) => ne
 
 const browser = await chromium.launch(), base = { locale: 'pt-BR', timezoneId: 'America/Araguaina', baseURL: BASE } as const;
 const cel = { ...base, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, pc = { ...base, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 };
-const fake = await new FakeWhatsapp().start(3198);
+const fake = await new FakeWhatsapp().start(3198), ia = await new FakeAnthropic().start(3199);
 try {
   const ctx = await browser.newContext(pc), a = await ctx.newPage(); await ctx.addInitScript('globalThis.__name = f => f'); await ctx.addInitScript(semLocal); await a.goto('/login');
   await a.getByLabel('E-mail').fill('demo@exemplo.test'); await a.getByLabel('Senha', { exact: true }).fill('demo-senha-123'); await a.getByRole('button', { name: /^Entrar$/ }).click();
@@ -90,6 +91,24 @@ try {
   for (const [nome, rota, ate] of [['estoque', '/estoque', 620], ['financeiro', '/financeiro', 420], ['relatorios', '/relatorios?periodo=30d', 700], ['clientes', '/clientes', 300], ['entregas', '/entregas', 380]] as const) {
     await m.goto(`/dashboard${rota}`); await limpa(m); await espera(700); await gravar(m, nome, 2, async () => { await espera(400); await rolar(m, ate, 1500); await espera(1400); });
   }
+  // Painéis no computador, comanda impressa e monitor da cozinha. A comanda vira imagem para a cena "impressora".
+  await a.goto('/dashboard/pedidos'); await limpa(a); await espera(600);
+  const ficha = (await a.locator('a[href^="/dashboard/pedidos/"]').evaluateAll(l => l.map(x => x.getAttribute('href')!).find(h => /[0-9a-f-]{36}$/.test(h))))!;
+  await a.goto(ficha); await limpa(a); await espera(600);
+  const imprimir = a.getByRole('link', { name: /Imprimir pedido/ }).first();
+  await gravar(a, 'imprimir', 2, async marca => { await espera(500); await rolar(a, Math.max(0, await imprimir.evaluate(e => e.getBoundingClientRect().top + scrollY - 420)), 700); await espera(300); marca('imprimir'); await tocar(a, imprimir, 200); await a.bringToFront(); await espera(900); });
+  const papel = await (await browser.newContext({ ...base, viewport: { width: 420, height: 1200 }, deviceScaleFactor: 3, storageState: sessao })).newPage(); await papel.addInitScript('globalThis.print = () => {}');
+  await papel.goto(ficha.replace('/dashboard/pedidos/', '/imprimir/pedido/')); await limpa(papel); await papel.getByTestId('comanda').screenshot({ path: join(OUT, `../telas/${DE ?? 'burger'}-comanda.png`) });
+  { const t = join(OUT, '../telas/telas.json'), c = (await papel.getByTestId('comanda').boundingBox())!, d = JSON.parse(readFileSync(t, 'utf8')); d[`${DE ?? 'burger'}-comanda`] = { w: Math.round(c.width), h: Math.round(c.height), dpr: 3, focos: {} }; writeFileSync(t, JSON.stringify(d, null, 1) + '\n'); }
+  await a.goto('/dashboard/cozinha'); await limpa(a); await espera(700);
+  await gravar(a, 'cozinha-monitor', 2, async marca => {
+    await espera(900); marca('comecar'); await tocar(a, a.getByTestId('coluna-a-preparar').getByRole('button', { name: 'Começar preparo' }).last(), 1900);
+    marca('pronto'); await tocar(a, a.getByTestId('coluna-em-preparo').getByRole('button', { name: 'Pronto' }).first(), 2000);
+  });
+  for (const [nome, rota, ate] of [['visao-geral', '', 520], ['financeiro-pc', '/financeiro', 420], ['relatorios-pc', '/relatorios?periodo=30d', 520], ['estoque-pc', '/estoque', 420]] as const) {
+    await a.goto(`/dashboard${rota}`); await limpa(a); await espera(900); await gravar(a, nome, 2, async () => { await espera(900); await rolar(a, ate, 1700); await espera(1500); });
+  }
+  await m.goto('/dashboard'); await limpa(m); await espera(900); await gravar(m, 'visao-cel', 2, async () => { await espera(700); await rolar(m, 700, 1900); await espera(1500); });
   await a.goto('/dashboard'); await limpa(a); await espera(700);
   await gravar(a, 'pc-tour', 2, async marca => {
     await espera(700); for (const n of ['Pedidos', 'Cozinha', 'Estoque', 'Financeiro', 'Relatórios']) { const l = a.getByRole('link', { name: n, exact: true }).first(); if (!await l.isVisible().catch(() => false)) { console.warn('  ! menu', n); continue; } marca(n); await tocar(a, l, 0); await a.waitForLoadState('networkidle').catch(() => {}); await espera(1100); }
@@ -104,7 +123,16 @@ try {
   await fetch(`${BASE}${hook}?hub.mode=subscribe&hub.verify_token=${encodeURIComponent(verify)}&hub.challenge=1`);
   const chega = async (msg: { text: string } | { button: string }) => { const i = incoming(phoneId, secret, '5563900000001', msg as never, { name: 'Marina (demo)' }); const r = await fetch(`${BASE}${hook}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': i.signature }, body: i.raw }); if (!r.ok) throw new Error(`webhook ${r.status}`); };
   await chega({ text: 'Oi! Vocês estão abertos?' }); await m.goto('/dashboard/atendimento'); await m.getByRole('link', { name: /Marina/ }).first().click(); await espera(1200); await limpa(m);
-  await gravar(m, 'robo-responde', 2, async marca => {
+  if (quer('robo-responde')) await gravar(m, 'robo-responde', 2, async marca => {
     await espera(700); for (const [n, msg] of [['cardapio', { button: 'cardapio' }], ['horario', { text: 'Qual o endereço de vocês?' }]] as const) { marca(n); await chega(msg); await m.reload(); await limpa(m); await rolar(m, 99999, 700); await espera(1400); }
   });
-} finally { writeFileSync(`${OUT}/gravacoes.json`, JSON.stringify(mapa, null, 1) + '\n'); await browser.close(); await fake.stop(); }
+
+  // Conversa com a IA: o caminho é o do sistema (webhook, banco, tela). O texto da resposta é roteirizado aqui, com os dados da loja fictícia: no vídeo, avisar que é simulação.
+  if (quer('ia-responde') && X?.conversa) {
+    const manda = async (text: string) => { const i = incoming(phoneId, secret, '5563900000002', { text } as never, { name: 'Rafael (demo)' }); await fetch(`${BASE}${hook}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': i.signature }, body: i.raw }); };
+    const atualiza = async () => { await m.evaluate('window.next.router.refresh()'); await espera(900); await rolar(m, await m.evaluate(() => document.documentElement.scrollHeight - innerHeight), 500); }, [abre, ...resto] = X.conversa;
+    ia.queue.push(...X.conversa.map(x => ({ resposta: x.ia, acao: x.acao }))); await manda(abre.cliente); await espera(2500);
+    await m.goto('/dashboard/atendimento'); await m.getByRole('link', { name: /Rafael/ }).first().click(); await espera(1200); await limpa(m); await m.evaluate(() => scrollTo(0, 99999));
+    await gravar(m, 'ia-responde', 2, async marca => { await espera(1500); for (const [n, x] of resto.entries()) { marca(`pergunta${n + 1}`); await manda(x.cliente); await espera(150); await atualiza(); await espera(1300); marca(`resposta${n + 1}`); await atualiza(); await espera(2300); } });
+  }
+} finally { writeFileSync(`${OUT}/gravacoes.json`, JSON.stringify(mapa, null, 1) + '\n'); await browser.close(); await fake.stop(); await ia.stop(); }

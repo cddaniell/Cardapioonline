@@ -10,6 +10,8 @@ export interface Loja {
   grupos: { nome: string; min: number; max: number; itens: [nome: string, centavos: number][] }[];
   cardapio: { nome: string; montavel?: boolean; itens: [nome: string, descricao: string, centavos: number, ilu: string, fundo: Fundo, estoque: [number, number]][] }[];
   gravar: { secao: string; produto: RegExp; passos: string[] };
+  /** Conversa simulada com a IA do WhatsApp. Só fatos desta loja fictícia. */
+  conversa?: { cliente: string; ia: string; acao: 'responder' | 'cardapio' | 'atendente' }[];
 }
 const BEBIDAS: Loja['cardapio'][number] = { nome: 'Bebidas', itens: [['Refrigerante 350 ml', 'Lata bem gelada.', 700, 'bebida', ['#ffd58a', '#c4681a'], [60, 24]], ['Suco de laranja', 'Natural, feito na hora.', 990, 'bebida', ['#ffe3a3', '#d98a1f'], [18, 6]]] };
 
@@ -21,6 +23,11 @@ export const LOJAS: Record<string, Loja> = {
     cardapio: [
       { nome: 'Hambúrgueres', montavel: true, itens: [['X-Burger da Casa', 'Pão brioche, carne na brasa, queijo, alface e tomate.', 2890, 'hamburguer', ['#ff8a3d', '#8a2f06'], [42, 10]], ['Duplo Cheddar', 'Duas carnes, cheddar cremoso e cebola crocante.', 3690, 'hamburguer', ['#ffc067', '#b3500d'], [28, 10]], ['Smash da Brasa', 'Carne prensada na chapa, queijo e molho da casa.', 2490, 'hamburguer', ['#5a4636', '#17110d'], [8, 10]]] }, BEBIDAS],
     gravar: { secao: 'Hambúrgueres', produto: /^X-Burger da Casa/, passos: ['Ao ponto', 'Bacon'] },
+    conversa: [
+      { cliente: 'Boa noite! Vocês entregam no Centro?', ia: 'Boa noite! Entregamos no Centro, sim 😄 A taxa é R$ 6,00 e leva uns 40 minutos.', acao: 'responder' },
+      { cliente: 'Quero um lanche com bastante cheddar. Qual você indica?', ia: 'Vai de Duplo Cheddar! Duas carnes, cheddar cremoso e cebola crocante, por R$ 36,90.', acao: 'responder' },
+      { cliente: 'Fechou! Como eu peço?', ia: 'É só montar pelo cardápio. O pedido cai direto na loja 👇', acao: 'cardapio' },
+    ],
   },
   acaiteria: {
     slug: 'acai-modelo', nome: 'Açaí Modelo', segmento: 'Açaíteria', descricao: 'Açaí cremoso, montado com os adicionais que você escolher.', cor: '#7E22CE', ilu: 'acai',
@@ -30,6 +37,11 @@ export const LOJAS: Record<string, Loja> = {
     cardapio: [
       { nome: 'Açaí', montavel: true, itens: [['Açaí tradicional', 'Açaí cremoso batido na hora.', 1400, 'acai', ['#c77ae0', '#5b1a73'], [36, 10]], ['Açaí com banana', 'Açaí, banana e granola.', 1600, 'acai', ['#f7c76b', '#a8571c'], [7, 10]], ['Açaí com morango', 'Açaí, morango e leite condensado.', 1700, 'acai', ['#f58aa8', '#8f1d45'], [22, 10]]] }, BEBIDAS],
     gravar: { secao: 'Açaí', produto: /^Açaí tradicional/, passos: ['500 ml', 'Leite em pó', 'Granola'] },
+    conversa: [
+      { cliente: 'Oi! Vocês entregam no Centro?', ia: 'Oi! Entregamos no Centro, sim 😄 A taxa é R$ 6,00 e leva uns 40 minutos.', acao: 'responder' },
+      { cliente: 'Tem açaí com morango?', ia: 'Tem! Açaí com morango e leite condensado, a partir de R$ 17,00 no de 300 ml.', acao: 'responder' },
+      { cliente: 'Quero! Como eu peço?', ia: 'É só montar o seu pelo cardápio. O pedido cai direto na loja 👇', acao: 'cardapio' },
+    ],
   },
   marmitaria: {
     slug: 'marmita-modelo', nome: 'Marmita Modelo', segmento: 'Marmitaria', descricao: 'Comida caseira, feita todo dia, no almoço e no jantar.', cor: '#15803D', ilu: 'marmita',
