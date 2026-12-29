@@ -3,6 +3,58 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
+    "id": "ap3-cozinha",
+    "modelo": "apresentacao",
+    "objetivo": "Mostrar a comanda impressa e o monitor da cozinha",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-29T12:51:35.183Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "ap4-diferenca",
+    "modelo": "apresentacao",
+    "objetivo": "Explicar por que o sistema é melhor que papel, caderno e conversa solta",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-29T12:51:05.924Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "ap1-sistema",
+    "modelo": "apresentacao",
+    "objetivo": "Apresentar o sistema atualizado, do pedido ao painel",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-29T12:39:11.305Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "ap2-ia",
+    "modelo": "apresentacao",
+    "objetivo": "Mostrar a IA que atende no WhatsApp",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-29T12:38:54.302Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
     "id": "cat-cafeteria",
     "modelo": "categoria",
     "objetivo": "Mostrar o NextMenu para donos de cafeteria e doceria",
