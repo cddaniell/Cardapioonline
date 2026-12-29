@@ -23,6 +23,7 @@ export interface OrderRow {
   /** Pedido de teste feito pela própria loja: não conta em vendas nem gera taxa. */
   isTest: boolean;
   pixPaid: boolean;
+  customerPhone: string | null;
   /** online (vitrine), balcao (PDV) ou mesa (comanda). */
   channel: 'online' | 'balcao' | 'mesa';
   /** Pedido anotado pela IA na conversa do WhatsApp. */
@@ -50,7 +51,7 @@ export async function listOrders(tx: Tx, storeId: string, view: 'abertos' | 'fin
         ORDER BY o.created_at DESC LIMIT 200`;
   return rows.map(o => ({
     id: o.id, number: o.number, status: o.status, fulfillment: o.fulfillment, customerName: o.customer_name, areaName: o.area_name,
-    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test, pixPaid: o.pix_paid, channel: o.channel, viaWhatsapp: o.via_whatsapp === true,
+    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test, pixPaid: o.pix_paid, customerPhone: o.customer_phone ?? null, channel: o.channel, viaWhatsapp: o.via_whatsapp === true,
   }));
 }
 

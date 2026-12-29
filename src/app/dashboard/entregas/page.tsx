@@ -12,7 +12,9 @@ import { formatCents } from '@/lib/money';
 import { courierText, routeLink, wazeLink } from '@/lib/courier';
 import { nextStatuses, ORDER_STATUS, PAYMENT_LABEL, statusTone } from '@/lib/order-status';
 import { formatPhone, whatsappLink } from '@/lib/text';
-import { StatusButton } from '../pedidos/ui';
+import { StatusButton, WhatsappOnChange } from '../pedidos/ui';
+import { noticeLink } from '@/server/orders/notice-link';
+import { publicOrigin } from '@/server/origin';
 
 export const metadata: Metadata = { title: 'Entregas' };
 export const dynamic = 'force-dynamic';
@@ -23,20 +25,22 @@ export default async function DeliveriesPage() {
     return <><PageHeader title="Entregas" /><EmptyState title="Seu papel não permite ver as entregas.">Peça acesso ao responsável pelo estabelecimento.</EmptyState></>;
   }
   const now = new Date();
-  const { list, today, areas, city } = await withTenant(access.tenantId, async tx => {
+  const { list, today, areas, city, storeName } = await withTenant(access.tenantId, async tx => {
     const store = await storeForOrders(tx);
     const [{ city }] = await tx`SELECT coalesce(city, '') AS city FROM stores WHERE id = ${store.id}`;
     return {
       list: await listActiveDeliveries(tx, store.id), today: await deliveriesToday(tx, store.id, store.timezone, now),
-      areas: await activeDeliveryAreas(tx, store.id), city: city as string,
+      areas: await activeDeliveryAreas(tx, store.id), city: city as string, storeName: store.name as string,
     };
   });
   const canMove = can(access, 'pedidos.atualizar_status');
   const onTheWay = list.filter(d => d.status === 'saiu_entrega').length;
+  const origin = await publicOrigin();
 
   return (
     <>
       <PageHeader title="Entregas" description="Pedidos para entregar agora, o endereço no mapa e os setores com a taxa de cada um." />
+      {canMove && <div className="mb-3"><WhatsappOnChange /></div>}
       <h2 className="mb-3 text-lg font-semibold">Em andamento</h2>
       {list.length === 0 ? <EmptyState title="Nenhuma entrega em andamento.">Quando chegar um pedido de entrega, ele aparece aqui.</EmptyState> : (
         <ul className="grid gap-3 md:grid-cols-2" data-testid="lista-entregas">
@@ -72,7 +76,7 @@ export default async function DeliveriesPage() {
                       <Phone className="size-4" aria-hidden />{formatPhone(d.customerPhone)}
                     </a>
                   </div>
-                  {canMove && next.length > 0 && <div className="grid gap-2 sm:grid-cols-2">{next.map(to => <StatusButton key={to} id={d.id} seen={d.status} to={to} size="md" />)}</div>}
+                  {canMove && next.length > 0 && <div className="grid gap-2 sm:grid-cols-2">{next.map(to => <StatusButton key={to} id={d.id} seen={d.status} to={to} size="md" notify={noticeLink(origin, storeName, { ...d, fulfillment: 'entrega' }, to)} />)}</div>}
                 </Card>
               </li>
             );

@@ -1,5 +1,20 @@
 # Avisos de pedido pelo WhatsApp
 
+## Sem a Meta (modo atual, de graça)
+
+Enquanto a loja não conecta a API oficial da Meta, o aviso sai pelo WhatsApp do próprio aparelho da loja, com o link oficial do WhatsApp (`wa.me`):
+
+1. Em **Pedidos** (ou **Entregas**), marque **Abrir o WhatsApp com o aviso ao mudar a etapa** (vale para aquele celular ou computador).
+2. Ao tocar em *Confirmar pedido*, *Começar preparo*, *Saiu para entrega* etc., o WhatsApp abre na conversa do cliente com a mensagem da etapa já escrita.
+3. O funcionário só toca em **Enviar**.
+
+- Sem custo, sem cadastro na Meta, sem CNPJ. Não é automação de WhatsApp Web: quem envia é a pessoa, pelo app oficial.
+- Balcão, mesa e pedido de teste não abrem aviso. O botão verde *Avisar cliente* no detalhe do pedido continua para reenviar.
+- Ao aceitar com "Imprimir ao aceitar" ligado, abre a impressão (o navegador só deixa abrir uma janela por toque); o aviso pode ser mandado pelo botão do detalhe.
+- As mensagens são as mesmas da tabela abaixo.
+
+## Com a API oficial da Meta (automático)
+
 Mensagens automáticas e transacionais para o cliente a cada etapa do pedido, pelo número oficial da loja (WhatsApp Cloud API da Meta). Nada de WhatsApp Web, QR clonado ou automação não oficial.
 
 ## Quem recebe (adesão e LGPD)

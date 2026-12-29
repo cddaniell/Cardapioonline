@@ -112,11 +112,18 @@ try {
   ok(await seen(a.getByTestId('status-pedido').getByText('Confirmado')), 'detalhe mostra "Confirmado"');
   ok(await seen(a.getByText('Levar troco de R$ 25,00 (cliente paga com R$ 50,00)')), 'troco calculado: 50,00 − 25,00');
   ok(await seen(a.getByText('Rua das Flores, 123')), 'endereço de entrega');
-  await a.getByRole('button', { name: 'Começar preparo' }).click();
+  // Aviso sem a Meta: com a opção ligada neste aparelho, mudar a etapa abre o WhatsApp com a mensagem pronta.
+  await a.context().route('https://wa.me/**', r => r.fulfill({ body: 'WhatsApp (simulado)' }));
+  await a.evaluate(() => localStorage.setItem('whatsapp-ao-mudar', '1'));
+  const [wa] = await Promise.all([a.context().waitForEvent('page'), a.getByRole('button', { name: 'Começar preparo' }).click()]);
+  const waText = new URL(wa.url()).searchParams.get('text') ?? '';
+  ok(wa.url().startsWith('https://wa.me/5511988887777') && waText.includes('está sendo preparado'), 'ao mudar a etapa, abre o WhatsApp com o aviso pronto (sem a Meta)');
+  await wa.close();
+  await a.evaluate(() => localStorage.removeItem('whatsapp-ao-mudar'));
   ok(await seen(a.getByTestId('status-pedido').getByText('Em preparo')), 'em preparo');
   const notify = await a.getByRole('link', { name: /^Avisar cliente/ }).getAttribute('href');
   const msg = decodeURIComponent(notify!.split('?text=')[1] ?? '');
-  ok(notify!.startsWith('https://wa.me/5511988887777?text=') && msg.includes('Olá, Maria! Seu pedido #1') && msg.includes('está sendo preparado') && msg.includes('/pedido/'), 'aviso ao cliente no WhatsApp com a situação e o link');
+  ok(notify!.startsWith('https://wa.me/5511988887777?text=') && msg.includes('Maria, seu pedido #1 está sendo preparado') && msg.includes('/pedido/'), 'aviso ao cliente no WhatsApp com a situação e o link');
   ok(await seen(a.getByTestId('historico').getByText('por Pessoa painel-a')), 'histórico mostra quem mudou');
   await shot(a, 'detalhe');
 

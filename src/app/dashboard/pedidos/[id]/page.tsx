@@ -1,4 +1,5 @@
 import { StepButton } from '../../cozinha/ui';
+import { noticeLink } from '@/server/orders/notice-link';
 import { orderAlertHistory } from '@/server/whatsapp/order-alerts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -56,7 +57,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   const now = new Date();
   const tz = store.timezone;
-  const trackUrl = `${await publicOrigin()}/pedido/${trackingToken(o.id)}`;
+  const origin = await publicOrigin();
+  const trackUrl = `${origin}/pedido/${trackingToken(o.id)}`;
   const notify = o.customerPhone ? whatsappLink(o.customerPhone, statusMessage({ ...o, storeName: store.name }, trackUrl)) : null;
   const next = can(access, 'pedidos.atualizar_status') ? nextStatuses(o.status, o.fulfillment) : [];
   const canCancel = can(access, 'pedidos.cancelar') && !isFinal(o.status);
@@ -172,7 +174,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <h2 className="text-lg font-semibold">O que fazer agora</h2>
             {next.length > 0 && o.status === 'em_preparo' && o.fulfillment === 'entrega' && hasFeature(access.entitlements, 'cozinha') &&
               <StepButton id={o.id} seen="em_preparo" label="Marcar como pronto" />}
-            {next.map(to => <StatusButton key={to} id={o.id} seen={o.status} to={to} />)}
+            {next.map(to => <StatusButton key={to} id={o.id} seen={o.status} to={to} notify={noticeLink(origin, store.name, o, to)} />)}
             {o.status === 'cancelado' && <p className="rounded-lg bg-red-50 px-4 py-3 text-red-800 dark:bg-red-950 dark:text-red-200">Cancelado. Motivo: {o.cancelReason}</p>}
             {o.status === 'concluido' && <p className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Pedido concluído.</p>}
             {account?.hasAccount && can(access, 'pedidos.cancelar') && <CustomerBlockForm id={o.id} blocked={account.blocked} reason={account.reason} />}
