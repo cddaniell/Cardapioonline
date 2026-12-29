@@ -1,8 +1,9 @@
+import { Valor } from './valor';
 import { RollingNumber } from '@/components/rolling-number';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { publicOrigin, shareLink } from '@/server/origin';
-import { AlertTriangle, ArrowRight, BookOpen, ChefHat, ClipboardList, ExternalLink, MessageCircle, MonitorSmartphone, Share2 } from 'lucide-react';
+import { Bike, Inbox, AlertTriangle, ArrowRight, BookOpen, ChefHat, ClipboardList, ExternalLink, MessageCircle, MonitorSmartphone, Share2 } from 'lucide-react';
 import { Badge, Card } from '@/components/ui/card';
 import { ButtonLink, buttonClass } from '@/components/ui/button';
 import { requireTenant } from '@/server/auth/next';
@@ -43,14 +44,23 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
   const period: OverviewPeriod = isOverviewPeriod(sp.periodo) ? sp.periodo : 'hoje';
   const now = new Date();
   const seesOrders = can(access, 'pedidos.visualizar');
+  const seesChat = can(access, 'clientes.visualizar') && hasFeature(access.entitlements, 'whatsapp_api');
   const data = await withTenant(access.tenantId, async tx => {
     const store = (await listStores(tx))[0];
     const billing = await loadSubscription(tx, access.tenantId);
     if (!store) return { store: null, billing } as const;
     const st = await currentState(tx, store.id, now);
     const tz = st.ops.timezone;
+    // As contagens não podem depender do limite de 200 cartões de listOrders.
+    const [queue] = seesOrders ? await tx<{ preparing: number; leaving: number }[]>`
+      SELECT count(*) FILTER (WHERE status = 'em_preparo')::int AS preparing,
+             count(*) FILTER (WHERE status = 'saiu_entrega')::int AS leaving
+      FROM orders WHERE store_id = ${store.id} AND NOT tab_open
+        AND status IN ('em_preparo', 'saiu_entrega')` : [];
     return {
       store, billing, st, tz,
+      preparing: queue?.preparing ?? null,
+      leaving: queue?.leaving ?? null,
       checklist: await storeSetup(tx, store.id),
       privacy: can(access, 'loja.configurar') ? await countPendingPrivacy(tx, store.id) : 0,
       low: can(access, 'estoque.visualizar') ? await lowStock(tx, store.id) : [],
@@ -120,20 +130,22 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {overview && (
-            <nav aria-label="Período" className="order-last inline-flex w-full rounded-xl bg-stone-100 p-1 sm:order-none sm:w-auto dark:bg-stone-900">
-              {(Object.keys(OVERVIEW_PERIODS) as OverviewPeriod[]).map(p => (
-                <Link key={p} href={p === 'hoje' ? '/dashboard' : `/dashboard?periodo=${p}`} aria-current={p === period ? 'page' : undefined} scroll={false}
-                  className={cn('nav-motion flex-1 rounded-lg px-3 py-1.5 text-center text-sm font-medium sm:flex-none', p === period ? 'bg-white shadow-sm dark:bg-stone-700' : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white')}>
-                  {OVERVIEW_PERIODS[p]}
-                </Link>
-              ))}
-            </nav>
-          )}
           <a href="#compartilhar" className={buttonClass({ variant: 'ghost', size: 'md' })}><Share2 className="size-4" aria-hidden />Compartilhar</a>
           {seesOrders && <ButtonLink href="/dashboard/pedidos"><ClipboardList className="size-4" aria-hidden />Pedidos</ButtonLink>}
         </div>
       </header>
+
+      {(live || seesChat) && (
+        <section aria-label="Agora" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {live && <>
+            <QueueLink href="/dashboard/pedidos" icon={<Inbox />} label="Aguardando aceite" count={live.novos}
+              hint={`Atualizado às ${formatTime(now, tz)}`} urgent={live.novos > 0} />
+            <QueueLink href="/dashboard/pedidos?fila=preparo" icon={<ChefHat />} label="Em preparo" count={data.preparing} hint="Ver preparo" />
+            <QueueLink href="/dashboard/pedidos?fila=saida" icon={<Bike />} label="Saiu para entrega" count={data.leaving} hint="Ver saídas" />
+          </>}
+          {seesChat && <QueueLink href="/dashboard/atendimento?fila=humano" icon={<MessageCircle />} label="WhatsApp" count={human} hint="Esperando a equipe" />}
+        </section>
+      )}
 
       {/* 2. Exceções acionáveis */}
       {notices.length > 0 && (
@@ -148,19 +160,26 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
         </section>
       )}
 
-      {/* 3. Quatro métricas (mesma regra dos Relatórios) */}
+      {/* 3. Métricas (mesma regra dos Relatórios) */}
       {overview && live && (
         <section aria-labelledby="metricas">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="metricas" className="font-semibold">Vendas · {OVERVIEW_PERIODS[period].toLowerCase()}</h2>
+            <nav aria-label="Período" className="order-last inline-flex w-full rounded-xl bg-stone-100 p-1 sm:order-none sm:w-auto dark:bg-stone-900">
+              {(Object.keys(OVERVIEW_PERIODS) as OverviewPeriod[]).map(p => (
+                <Link key={p} href={p === 'hoje' ? '/dashboard' : `/dashboard?periodo=${p}`} aria-current={p === period ? 'page' : undefined} scroll={false}
+                  className={cn('nav-motion flex-1 rounded-lg px-3 py-1.5 text-center text-sm font-medium sm:flex-none', p === period ? 'bg-white shadow-sm dark:bg-stone-700' : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white')}>
+                  {OVERVIEW_PERIODS[p]}
+                </Link>
+              ))}
+            </nav>
             {can(access, 'relatorios.exportar') && <a href={`/dashboard/relatorios?periodo=${period}`} className="text-sm font-medium text-brand-700 underline dark:text-brand-100">Ver relatório</a>}
           </div>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="vendas-hoje">
-            <Metric label="Vendas" value={formatCents(overview.current.revenueCents)}
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>div:first-child]:col-span-2" data-testid="vendas-hoje">
+            <Metric label="Vendas" value={<Valor cents={overview.current.revenueCents} />}
               hint={pct === null ? (overview.previous ? 'Sem vendas no período anterior para comparar' : 'Sem histórico para comparar') : `${pct > 0 ? '+' : ''}${pct}% em relação a ${prevLabel}`} />
             <Metric label="Pedidos" value={String(overview.current.orders)} hint="Sem teste, cancelados e comandas abertas" />
-            <Metric label="Ticket médio" value={overview.current.orders ? formatCents(overview.current.averageCents) : '—'} hint="Vendas ÷ pedidos" />
-            <Metric label="Novos agora" value={String(live.novos)} hint={`Atualizado às ${formatTime(now, tz)}`} emphasis={live.novos > 0} />
+            <Metric label="Ticket médio" value={overview.current.orders ? <Valor cents={overview.current.averageCents} /> : '—'} hint="Vendas ÷ pedidos" />
           </dl>
         </section>
       )}
@@ -307,11 +326,28 @@ function NoticeRow({ n }: { n: Notice }) {
   );
 }
 
-function Metric({ label, value, hint, emphasis }: { label: string; value: string; hint: string; emphasis?: boolean }) {
+function QueueLink({ href, icon, label, count, hint, urgent }: {
+  href: string; icon: React.ReactNode; label: string; count: number | null; hint: string; urgent?: boolean;
+}) {
   return (
-    <div className={cn('min-w-0 rounded-2xl border bg-white p-4 dark:bg-graphite', emphasis ? 'border-brand-400 dark:border-neon/60' : 'border-stone-200 dark:border-stone-800')}>
+    <Link href={href} className={cn('fila-link flex min-w-0 flex-col gap-2 rounded-2xl border bg-white p-3 sm:p-5 dark:bg-graphite',
+      urgent ? 'fila-urgente border-brand-500 dark:border-neon' : 'border-stone-200 dark:border-stone-800')}>
+      <span className="flex items-center gap-2 text-sm font-semibold [&>svg]:size-5 [&>svg]:shrink-0">{icon}{label}</span>
+      <strong className="mt-auto text-3xl tracking-tight tabular-nums sm:text-4xl">
+        {count === null ? '—' : <RollingNumber value={String(count)} />}
+      </strong>
+      <span className="flex items-center justify-between gap-1 text-xs text-stone-600 dark:text-stone-300">
+        {count === null ? 'Lista parcial' : hint}<ArrowRight aria-hidden className="size-4 shrink-0" />
+      </span>
+    </Link>
+  );
+}
+
+function Metric({ label, value, hint }: { label: string; value: React.ReactNode; hint: string }) {
+  return (
+    <div className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-graphite">
       <dt className="text-sm text-stone-600 dark:text-stone-400">{label}</dt>
-      <dd className="mt-1 break-words text-2xl font-bold tabular-nums"><RollingNumber value={value} /></dd>
+      <dd className="mt-1 break-words text-xl font-bold tabular-nums sm:text-2xl">{typeof value === 'string' ? <RollingNumber value={value} /> : value}</dd>
       <dd className="mt-1 text-xs text-stone-600 dark:text-stone-400">{hint}</dd>
     </div>
   );

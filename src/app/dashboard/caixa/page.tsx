@@ -45,7 +45,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
         ) : (
           <>
             <Card className="space-y-3" data-testid="caixa-aberto">
-              <div className="flex items-center gap-2"><h2 className="text-lg font-semibold">Caixa aberto</h2><Badge tone="success">Aberto</Badge></div>
+              <div className="flex items-center gap-2"><h2 className="text-lg font-semibold">Caixa aberto</h2></div>
               <p className="text-sm text-stone-600 dark:text-stone-400">Desde {when(open.openedAt, tz)}{open.openedBy ? ` por ${open.openedBy}` : ''}.</p>
               <Summary s={open.summary} showExpected={canClose} />
               <Moves list={open.movements} tz={tz} />
@@ -54,7 +54,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
               <Card className="space-y-3"><h2 className="text-lg font-semibold">Sangria (tirar dinheiro)</h2><MovementForm sessionId={open.id} kind="sangria" /></Card>
               <Card className="space-y-3"><h2 className="text-lg font-semibold">Suprimento (pôr dinheiro)</h2><MovementForm sessionId={open.id} kind="suprimento" /></Card>
               {canClose
-                ? <Card className="space-y-3"><h2 className="text-lg font-semibold">Fechar caixa</h2><CloseCashForm sessionId={open.id} /></Card>
+                ? <Card className="space-y-3 border-t-4 border-t-stone-400"><h2 className="text-lg font-semibold">Fechar caixa</h2><CloseCashForm sessionId={open.id} /></Card>
                 : <p className="text-sm text-stone-600 dark:text-stone-400">O fechamento é feito pelo gerente ou pelo dono.</p>}
             </div>
           </>

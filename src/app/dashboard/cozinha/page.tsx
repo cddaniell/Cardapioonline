@@ -1,3 +1,4 @@
+import { Clock3 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, EmptyState, PageHeader } from '@/components/ui/card';
@@ -33,7 +34,7 @@ export default async function KitchenPage({ searchParams }: { searchParams: Prom
   });
   const todo = board.filter(o => o.status === 'confirmado');
   const doing = board.filter(o => o.status === 'em_preparo');
-  const chip = (active: boolean) => cn('inline-flex h-10 items-center rounded-full px-4 text-sm font-medium ring-1', active ? 'bg-stone-900 text-white ring-stone-900 dark:bg-white dark:text-stone-900' : 'ring-stone-300 hover:bg-stone-50 dark:ring-stone-700 dark:hover:bg-stone-800');
+  const chip = (active: boolean) => cn('inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium ring-1', active ? 'bg-stone-900 text-white ring-stone-900 dark:bg-white dark:text-stone-900' : 'ring-stone-300 hover:bg-stone-50 dark:ring-stone-700 dark:hover:bg-stone-800');
 
   return (
     <>
@@ -72,7 +73,7 @@ function Ticket({ o, tz, now }: { o: KitchenOrder; tz: string; now: Date }) {
         <h3 className="text-2xl font-bold">#{o.number}</h3>
         <Badge tone="neutral">{where}</Badge>
         <span className="text-sm font-medium">{o.customerName.split(/\s+/)[0]}</span>
-        <span className={cn('ml-auto text-sm font-semibold tabular-nums', min >= LATE_MIN ? 'text-red-700' : min >= WARN_MIN ? 'text-amber-800' : 'text-stone-600')}>{min} min</span>
+        <span className={cn('ml-auto inline-flex items-center gap-1 text-sm font-semibold tabular-nums', min >= LATE_MIN ? 'text-red-700 dark:text-red-300' : min >= WARN_MIN ? 'text-amber-800 dark:text-amber-300' : 'text-stone-600 dark:text-stone-300')}><Clock3 aria-hidden className="size-4" />{min >= LATE_MIN ? 'Atrasado · ' : min >= WARN_MIN ? 'Atenção · ' : ''}{min} min</span>
       </header>
       {o.editedAt && o.changes.length > 0 && (
         <div role="alert" className="rounded-lg bg-amber-200 px-3 py-2 text-sm font-semibold text-amber-950" data-testid="alterado-cozinha">
