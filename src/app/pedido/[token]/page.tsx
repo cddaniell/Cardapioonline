@@ -1,3 +1,4 @@
+import { alertOption } from '@/server/whatsapp/order-alerts';
 import { MarketingOptOut } from './marketing';
 import { marketingRequestForOrder } from '@/server/marketing/service';
 import type { Metadata } from 'next';
@@ -46,8 +47,10 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
   const message = orderMessage({ ...o, storeName: o.store.name, trackUrl });
   const wa = o.store.whatsapp ? whatsappLink(o.store.whatsapp, message) : null;
   const steps = trackingSteps(o.fulfillment);
-  const current = steps.indexOf(o.status === 'pronto' ? 'em_preparo' : o.status as OrderStatus);
+  if (o.fulfillment === 'entrega' && o.history.some(h => h.status === 'pronto')) steps.splice(3, 0, 'pronto');
+  const current = steps.indexOf(o.status as OrderStatus);
   const final = o.status === 'concluido' || o.status === 'cancelado';
+  const alerts = !waiting && !final && !o.isTest ? await withPlatform(tx => alertOption(tx, orderId)) : null;
   const btn = { background: o.store.primaryColor, color: textOn(o.store.primaryColor) };
 
   return (
@@ -60,7 +63,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
             ? <PixBox token={token} image={pix.image} payload={pix.payload} expiresAt={pix.expiresAt.toISOString()} amount={formatCents(pix.amountCents)} />
             : <p className="rounded-xl bg-amber-50 px-4 py-3 font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">Gerando o Pix… atualize a página em alguns segundos.</p>}
         </>
-      ) : isNew || (pix?.status === 'pago' && o.status === 'novo') ? (
+      ) : (isNew || pix?.status === 'pago') && o.status === 'novo' ? (
         <section className="rounded-2xl bg-white p-5 text-center ring-1 ring-stone-200 dark:bg-graphite dark:ring-stone-800">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/img/ilustracoes/pedido-enviado.webp" alt="" className="mx-auto w-40" />
@@ -73,6 +76,18 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
         <h1 className="text-2xl font-bold">Pedido #{o.number} · {o.store.name}</h1>
       )}
 
+      {alerts && (
+        <section aria-label="Avisos do pedido" className="rounded-2xl bg-white p-4 ring-1 ring-stone-200 dark:bg-graphite dark:ring-stone-800">
+          <h2 className="font-semibold">{alerts.active ? 'Avisos pelo WhatsApp ativados' : 'Receba as etapas pelo WhatsApp'}</h2>
+          <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">{alerts.active
+            ? 'Só para este pedido. Para parar, envie a mensagem abaixo.'
+            : 'Envie a mensagem pronta pelo número do pedido. A loja avisará a cada mudança, sem ofertas.'}</p>
+          <a href={whatsappLink(alerts.destination, alerts.command)} target="_blank" rel="noopener noreferrer"
+            className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-stone-400 px-3 text-center font-semibold">
+            <MessageCircle className="size-5 shrink-0" aria-hidden />{alerts.active ? 'Parar avisos' : 'Ativar avisos pelo WhatsApp'}
+          </a>
+        </section>
+      )}
       {marketing && (marketing.pending || marketing.consent) && (
         <section className="rounded-xl bg-white p-4 text-sm ring-1 ring-stone-200 dark:bg-graphite dark:ring-stone-800">
           {marketing.pending && marketing.destination && <a className="block font-medium underline" href={whatsappLink(marketing.destination, 'ACEITO OFERTAS')}>Confirmar ofertas pelo WhatsApp</a>}
@@ -88,6 +103,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
       )}
       {points > 0 && <p className="feedback-in rounded-xl bg-emerald-50 px-4 py-3 font-medium text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{points} {points === 1 ? 'ponto registrado' : 'pontos registrados'} nesta compra.</p>}
       <section aria-labelledby="h-andamento" className="rounded-2xl bg-white p-5 ring-1 ring-stone-200 dark:bg-graphite dark:ring-stone-800">
+        <p className="sr-only" role="status" aria-atomic="true">Pedido #{o.number} · {ORDER_STATUS[o.status as OrderStatus]}</p>
         <h2 id="h-andamento" className="text-lg font-bold">Andamento</h2>
         {waiting ? (
           <p className="mt-2 rounded-xl bg-amber-50 px-4 py-3 font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" data-testid="situacao-pedido">Aguardando o pagamento do Pix.</p>

@@ -1,4 +1,6 @@
 'use server';
+import { after } from 'next/server';
+import { drainWhatsappStore } from '@/server/whatsapp/outbox';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { withTenant } from '@/server/db';
@@ -20,6 +22,7 @@ export async function kitchenStepAction(_: ActionState, form: FormData): Promise
     const d = z.object({ id: z.uuid(), seen: z.enum(['confirmado', 'em_preparo']) }).parse(Object.fromEntries(form));
     const a = { tenantId: access!.tenantId, userId: user.userId, ip: await clientIp() };
     const r = await withTenant(a.tenantId, async tx => orders.kitchenStep(tx, (await currentStore(tx)).id, a, d.id, d.seen));
+    if (r.notifyStore) after(() => drainWhatsappStore(a.tenantId, r.notifyStore!));
     revalidatePath('/dashboard', 'layout');
     return { ok: true, message: `Pedido #${r.number}: ${ORDER_STATUS[r.status]}.` };
   });

@@ -1,4 +1,6 @@
 'use server';
+import { audit } from '@/server/audit';
+import { AppError } from '@/server/errors';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { withTenant } from '@/server/db';
@@ -165,5 +167,25 @@ export async function connectFacebookAction(_: ActionState, form: FormData): Pro
     return { ok: true, message: parsed.data.coexistence
       ? `WhatsApp ${info.displayPhone} conectado. Ele continua no app do seu celular e o robô responde junto.`
       : `WhatsApp ${info.displayPhone} conectado. O robô já responde por este número.` };
+  });
+}
+
+export async function orderAlertsAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(form, async () => {
+    const w = await ctx('integracoes.gerenciar');
+    const enabled = form.get('alerts') === 'on';
+    const template = enabled && form.get('template') === 'on';
+    await withTenant(w.tenantId, async tx => {
+      const { id } = await currentStore(tx);
+      const changed = await tx`UPDATE whatsapp_accounts SET order_alerts = ${enabled}, order_template = ${template}
+        WHERE store_id = ${id} AND webhook_verified_at IS NOT NULL RETURNING id`;
+      if (!changed.length) throw new AppError('conflito', 'Confirme a conexão com a Meta primeiro.');
+      if (!enabled) await tx`UPDATE whatsapp_outbox SET state = 'failed', body = ''
+        WHERE store_id = ${id} AND order_id IS NOT NULL AND state = 'pending'`;
+      await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'whatsapp.avisos_pedido',
+        targetType: 'store', targetId: id, metadata: { enabled, template }, ip: w.ip });
+    });
+    done();
+    return { ok: true, message: enabled ? 'Avisos ativados para clientes que autorizarem.' : 'Avisos desligados.' };
   });
 }

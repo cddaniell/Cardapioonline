@@ -84,7 +84,7 @@ export class FakeWhatsapp {
         this.nextSendStatus = 0;
         return [status, { error: { message: 'Falha simulada' } }];
       }
-      const body = b.type === 'text' ? b.text.body : b.interactive.body.text;
+      const body = b.type === 'template' ? JSON.stringify(b.template) : b.type === 'text' ? b.text.body : b.interactive.body.text;
       const buttons = b.type === 'interactive' ? b.interactive.action.buttons.map((x: { reply: { title: string } }) => x.reply.title) : [];
       this.sent.push({ phoneId, to: b.to, type: b.type, body, buttons });
       return [200, { messaging_product: 'whatsapp', contacts: [{ input: b.to, wa_id: b.to }], messages: [{ id: `wamid.saida.${Date.now()}.${++this.seq}` }] }];
