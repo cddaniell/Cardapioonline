@@ -163,7 +163,7 @@ try {
   await release.click();
   await a.getByRole('button', { name: 'Assumir conversa' }).waitFor();
   await a.goto(`${BASE}/dashboard/whatsapp`);
-  await a.getByLabel('Avisar automaticamente a cada mudança').check();
+  await a.getByLabel('Avisar o cliente automaticamente a cada etapa').check();
   await a.getByRole('button', { name: 'Salvar avisos' }).click();
   ok(await seen(a.getByText('Avisos ativados para clientes que autorizarem.')), 'loja ativa avisos');
 
