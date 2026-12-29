@@ -201,7 +201,7 @@ Dentro da janela de 24 horas da última mensagem do cliente, o aviso usa texto l
 
 > Olá, {{1}}! O pedido #{{2}} da loja {{3}} mudou de situação para {{4}}. Acompanhe em {{5}}. Para cancelar estes avisos, responda PARAR AVISOS.
 
-As variáveis são primeiro nome, número do pedido, nome da loja, situação e link assinado. Só marque a opção adicional depois da aprovação pela Meta. A declaração é do responsável pela loja. A Meta decide se aceita o modelo em cada envio e pode cobrar. Não há nova tentativa em texto livre após uma recusa do modelo.
+As variáveis são primeiro nome, número do pedido, nome da loja, situação e link assinado. Depois de criar o modelo, toque em **Consultar na Meta** no painel: o sistema pergunta à própria Meta e só libera a opção quando a situação for **Aprovado**. Sem aprovação confirmada, nenhum aviso fora das 24 horas é enviado, mesmo que a opção tenha sido marcada antes. Detalhes em [WHATSAPP-TEMPLATES.md](WHATSAPP-TEMPLATES.md). A Meta decide se aceita o modelo em cada envio e pode cobrar. Não há nova tentativa em texto livre após uma recusa do modelo.
 
 ### Operação e reversão
 
