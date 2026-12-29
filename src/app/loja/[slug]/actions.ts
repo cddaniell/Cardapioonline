@@ -1,5 +1,6 @@
 'use server';
 import { z, ZodError } from 'zod';
+import { alertNewOrder } from '@/server/push/service';
 import { withPlatform } from '@/server/db';
 import { AppError } from '@/server/errors';
 import { clientIp } from '@/server/auth/next';
@@ -31,6 +32,7 @@ export async function placeOrderAction(slug: string, payload: unknown): Promise<
     const r = await withPlatform(tx => placeOrder(tx, slug, d, { ip, customerAccountId: customer.accountId }));
     // Pix online: cria a cobrança no Asaas depois de o pedido estar gravado (repetir o envio não duplica).
     if (r.pixOnline && r.pixStatus === 'criando') await startCharge(r.orderId, d.cpf);
+    if (!r.pixOnline && r.created) await alertNewOrder(r.tenantId, { number: r.number, totalCents: r.totalCents });
     if (r.pixOnline && r.pixStatus === 'falhou') return { ok: false, error: 'Não foi possível gerar o Pix deste pedido. Atualize a página e tente de novo, ou escolha pagar na entrega.', refresh: true };
     return { ok: true, token: r.token, number: r.number };
   } catch (err) {

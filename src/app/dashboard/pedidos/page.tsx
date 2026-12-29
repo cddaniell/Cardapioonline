@@ -10,7 +10,9 @@ import { formatCents } from '@/lib/money';
 import { formatTime } from '@/lib/hours';
 import { isStale, nextStatuses, ORDER_STATUS, PAYMENT_LABEL, STALE_MINUTES, statusTone } from '@/lib/order-status';
 import { cn } from '@/lib/cn';
-import { StatusButton, TestOrderButton } from './ui';
+import { PrintOnAccept, StatusButton, TestOrderButton } from './ui';
+import { vapidKeys } from '@/server/push/service';
+import { PushToggle } from '@/components/push/push-toggle';
 
 export const metadata: Metadata = { title: 'Pedidos' };
 export const dynamic = 'force-dynamic';
@@ -41,9 +43,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   ];
   const remaining = list.filter(o => !groups.some(g => g.orders.some(p => p.id === o.id)));
   if (remaining.length) groups.push({ title: 'Outros pedidos', orders: remaining });
+  const push = vapidKeys();
   return (
     <>
       <PageHeader title="Pedidos" description="Os pedidos novos aparecem aqui sozinhos, com aviso de som." />
+      {canMove && <div className="-mt-3 mb-4"><PrintOnAccept /></div>}
+      {push && <Card className="mb-6"><PushToggle publicKey={push.publicKey} /></Card>}
       {canMove && (
         <Card className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="max-w-xl text-sm">

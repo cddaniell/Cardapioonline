@@ -127,4 +127,13 @@ describe('avisos no celular', () => {
     expect(await push.devicesOf(s.tenantId, s.userId)).toBe(0);
     await expect(push.saveSubscription(s.tenantId, s.userId, { ...d, endpoint: 'https://exemplo.test/x' }, null)).rejects.toThrow(/não é compatível/);
   });
+
+  it('pedido novo avisa os aparelhos da equipe com número e valor', async () => {
+    const s = await shop('aviso-pedido-novo');
+    const d = device();
+    await push.saveSubscription(s.tenantId, s.userId, d, 'teste');
+    const before = got.length;
+    expect(await push.alertNewOrder(s.tenantId, { number: 7, totalCents: 4590, viaWhatsapp: true })).toBe(1);
+    expect(got.slice(before).map(g => g.path)).toEqual([new URL(d.endpoint).pathname]);
+  });
 });

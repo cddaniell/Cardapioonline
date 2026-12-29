@@ -13,6 +13,16 @@ import { safeReturnPath } from '@/lib/legal';
 import { recordError } from '@/server/monitoring';
 
 /** Registra por que o login com Google falhou (sem dados pessoais nem segredos), para o suporte achar a causa. */
+/** Tipo de navegador, sem dado pessoal: ajuda a achar por que o login não terminou. */
+function browserKind(ua: string) {
+  if (/Instagram/i.test(ua)) return 'Instagram';
+  if (/FBAN|FBAV|FB_IAB/i.test(ua)) return 'Facebook';
+  if (/WhatsApp/i.test(ua)) return 'WhatsApp';
+  if (/; wv\)/.test(ua)) return 'Android WebView';
+  if (/iPhone|iPad/.test(ua)) return /CriOS/.test(ua) ? 'iPhone Chrome' : /Safari\//.test(ua) ? 'iPhone Safari' : 'iPhone app/WebView';
+  if (/Android/.test(ua)) return 'Android navegador';
+  return 'computador';
+}
 const note = (why: string | unknown) => recordError(typeof why === 'string' ? new Error(why) : why, { source: 'requisicao', route: '/auth/google/callback' });
 
 export async function GET(req: NextRequest) {
@@ -30,7 +40,7 @@ export async function GET(req: NextRequest) {
       if (user && !user.support) return redirect(user.platformRole ? '/admin' : '/dashboard');
       if (await currentCustomer()) return redirect('/conta');
     }
-    if (!raw || !googleConfigured()) { await note(!raw ? 'Login Google: cookie do início não voltou (navegador bloqueou ou demorou mais de 10 min)' : 'Login Google: não configurado'); return redirect('/login?google=falhou'); }
+    if (!raw || !googleConfigured()) { await note(!raw ? `Login Google: cookie do início não voltou (${browserKind(req.headers.get('user-agent') ?? '')})` : 'Login Google: não configurado'); return redirect('/login?google=falhou'); }
     const flow = flowSchema.parse(JSON.parse(raw));
     kind = flow.kind;
     back = safeReturnPath(flow.back);

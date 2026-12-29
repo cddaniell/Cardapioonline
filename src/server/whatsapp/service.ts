@@ -6,7 +6,7 @@ import { audit } from '../audit';
 import { decrypt, encrypt } from '../crypto';
 import { recordError } from '../monitoring';
 import { appUrl } from '../mailer';
-import { notifyTenant } from '../push/service';
+import { alertNewOrder, notifyTenant } from '../push/service';
 import { trackingToken } from '../orders/token';
 import { loadStorefront } from '../storefront/service';
 import { downloadMedia, exchangeSignupCode, markReadTyping, phoneInfo, registerNumber, subscribeWaba } from './graph';
@@ -791,6 +791,7 @@ async function confirmDraft(acc: Account, convId: string, wamid: string,
       await tx`UPDATE orders SET via_whatsapp = true WHERE id = ${r.orderId}`;
       return r;
     });
+    if (res.created) await alertNewOrder(acc.tenant_id, { number: res.number, totalCents: res.totalCents, viaWhatsapp: true });
     reply = { kind: 'text', body: [
       `✅ *Pedido nº ${res.number} enviado para a loja!*`,
       'Agora é só aguardar a loja confirmar. 😊',
