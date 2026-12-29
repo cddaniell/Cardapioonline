@@ -9,7 +9,7 @@ export class FakeAnthropic {
   server!: Server;
   url = '';
   requests: { headers: IncomingMessage['headers']; body: { model: string; system: { text: string }[]; messages: { role: string; content: string }[]; fallbacks?: unknown; output_config?: { effort?: string } } }[] = [];
-  queue: ({ resposta: string; acao: string } | { status: number } | { refusal: true })[] = [];
+  queue: ({ resposta: string; acao: string; pedido?: unknown } | { status: number } | { refusal: true })[] = [];
 
   async start(port = 0) {
     this.server = createServer((req, res) => this.handle(req).then(([status, body]) => {

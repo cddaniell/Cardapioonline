@@ -15,7 +15,7 @@ function Toast({ text, tone }: { text?: string; tone: 'ok' | 'erro' }) {
   const [shown, setShown] = useState(text);
   useEffect(() => { setShown(text); if (!text) return; const t = setTimeout(() => setShown(undefined), 3500); return () => clearTimeout(t); }, [text]);
   if (!shown) return null;
-  return <p role={tone === 'erro' ? 'alert' : 'status'} className={cn('fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-xl px-4 py-3 text-center text-sm font-medium shadow-lg', tone === 'erro' ? 'bg-red-600 text-white' : 'bg-stone-900 text-white dark:bg-white dark:text-stone-900')}>{shown}</p>;
+  return <p role={tone === 'erro' ? 'alert' : 'status'} className={cn('fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md lg:bottom-4 rounded-xl px-4 py-3 text-center text-sm font-medium shadow-lg', tone === 'erro' ? 'bg-red-600 text-white' : 'bg-stone-900 text-white dark:bg-white dark:text-stone-900')}>{shown}</p>;
 }
 
 function QuickSubmit({ children, className, title }: { children: React.ReactNode; className?: string; title?: string }) {
@@ -203,6 +203,9 @@ export function ProductForm({ product, categories, groups, canChangePrice }: {
   groups: { id: string; name: string; min_choices: number; max_choices: number; items: { name: string }[] }[]; canChangePrice: boolean;
 }) {
   const [state, action] = useActionState(saveProductAction, undefined);
+  // O React limpa o formulário depois de enviar; remontar faz as caixas de seleção mostrarem o valor certo.
+  const [round, setRound] = useState(0);
+  useEffect(() => { if (state) setRound(r => r + 1); }, [state]);
   const [hasSizes, setHasSizes] = useState(product.sizes.length > 0);
   const [sizes, setSizes] = useState<Row[]>(product.sizes.length ? product.sizes.map(s => ({ ...s, key: rowKey++ })) : [{ key: rowKey++, name: '', price: '' }]);
   const [preview, setPreview] = useState<string | null>(product.imageUrl ?? null);
@@ -216,7 +219,7 @@ export function ProductForm({ product, categories, groups, canChangePrice }: {
   useEffect(() => { if (isPizza) setHasSizes(true); }, [isPizza]);
 
   return (
-    <form action={action} className="space-y-6" noValidate encType="multipart/form-data">
+    <form action={action} key={round} className="space-y-6" noValidate encType="multipart/form-data">
       {product.id && <input type="hidden" name="id" value={product.id} />}
       <FormMessage state={state} />
 
@@ -304,7 +307,7 @@ export function ProductForm({ product, categories, groups, canChangePrice }: {
         <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="featured" defaultChecked={product.featured ?? false} className="size-5 accent-brand-600" />Destaque (aparece primeiro no cardápio)</label>
       </section>
 
-      <div className="sticky bottom-0 -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-stone-800 dark:bg-stone-950/95">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-stone-800 dark:bg-stone-950/95">
         <SubmitButton size="lg" className="w-full sm:w-auto" pendingText="Salvando…">{product.id ? 'Salvar produto' : 'Criar produto'}</SubmitButton>
       </div>
     </form>

@@ -5,7 +5,7 @@ import { can } from '@/server/authz/access';
 import { withTenant } from '@/server/db';
 import { currentStore } from '@/server/menu/service';
 import { loadStoreOps } from '@/server/stores/settings';
-import { publicOrigin } from '@/server/origin';
+import { shareLink } from '@/server/origin';
 import { qrSvg } from '@/server/qrcode';
 import { formatPhone } from '@/lib/text';
 import { PosterControls } from './controls';
@@ -26,7 +26,7 @@ export default async function PosterPage({ searchParams }: { searchParams: Promi
     const [w] = await tx`SELECT whatsapp FROM stores WHERE id = ${store.id}`;
     return { store, ops: await loadStoreOps(tx, store.id), whatsapp: w.whatsapp as string | null };
   });
-  const url = `${await publicOrigin()}/loja/${store.slug}`;
+  const url = await shareLink(store.slug);
   const svg = await qrSvg(url);
   const shown = url.replace(/^https?:\/\//, '');
   const big = size === 'a4';

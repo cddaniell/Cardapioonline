@@ -106,6 +106,7 @@ export default async function PrivacyPage() {
       <ul>
         <li><strong>Cookies de sessão</strong>: mantêm você logado no painel ou na sua conta de cliente. São essenciais; sem eles o login não funciona.</li>
         <li><strong>Armazenamento local do navegador</strong>: guarda o carrinho de compras, o tema claro/escuro, preferências do painel e pedidos do PDV que ainda não foram enviados quando a internet cai. Fica só no seu aparelho.</li>
+        <li><strong>Avisos no celular (só equipe da loja, se ativar)</strong>: guardamos o endereço de aviso que o navegador do aparelho fornece, para avisar quando um cliente pedir atendente. Não inclui localização nem contatos. Desligar os avisos, ou desinstalar o app do aparelho, apaga esse registro.</li>
       </ul>
       <p>Não usamos cookies de publicidade nem de rastreamento de terceiros.</p>
 

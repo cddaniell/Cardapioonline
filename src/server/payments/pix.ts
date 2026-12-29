@@ -1,4 +1,5 @@
 import { reverseOrderPoints } from '@/server/loyalty/service';
+import { alertNewOrder } from '../push/service';
 import 'server-only';
 import { syncOrderStock } from '@/server/stock/service';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -206,6 +207,7 @@ export async function syncPayment(orderId: string, now = new Date()) {
     }
     return { ...res, expired: false };
   });
+  if (r.changed && p.order_status === 'aguardando_pagamento') await alertNewOrder(p.tenant_id, { number: p.order_number, totalCents: p.amount_cents });
   if (r.expired) await asaas.deletePayment(keyOf(p), p.external_id).catch(() => {});
   if (r.refundNeeded) await refundPayment(orderId, 'Pix pago depois do cancelamento do pedido').catch(() => {});
   return (await withPlatform(tx => loadPay(tx, { orderId })))?.status ?? null;

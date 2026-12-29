@@ -33,7 +33,7 @@ Com a IA ligada, o cliente pode escrever do jeito dele ("tem pizza de calabresa?
 - **O que ela não faz:** não anota pedido pela conversa (o pedido é sempre pelo link, onde os preços são conferidos), não inventa preço nem promoção e não manda link de outro site (links estranhos são apagados antes de enviar).
 - **Reclamação ou problema:** a IA passa para a equipe ("Falar com atendente") e o robô fica quieto com aquele cliente.
 - **Botões continuam:** quem toca nos botões recebe a resposta fixa, sem IA. Se a IA falhar ou demorar, o robô de botões responde no lugar.
-- **Limites:** respostas com IA por loja por dia conforme o plano: Essencial 100, Pro 300, Premium 800 (teste grátis e cortesia: 800). `WHATSAPP_AI_DAILY_LIMIT` só reduz. E 30 por cliente por dia. Passando disso, o robô de botões responde até o dia seguinte.
+- **Limites:** respostas com IA por loja por dia conforme o plano: Essencial 100; Pro e Premium sem limite diário (teste grátis e cortesia também). O dia zera à meia-noite (horário de São Paulo). `WHATSAPP_AI_DAILY_LIMIT` só reduz o teto de todas as lojas. Cada cliente recebe no máximo 30 respostas da IA por dia (antiabuso). Passando disso, o robô de botões responde até o dia seguinte.
 - **Privacidade:** vai para a IA o texto da conversa (últimas 12 mensagens) e os dados públicos da loja. O telefone e o nome do cliente **não** vão.
 - **Modelo:** `claude-haiku-5-5` por padrão, o mais barato (menos de R$ 0,01 por resposta). Para respostas mais caprichadas (e cerca de 30 vezes mais caras), troque `WHATSAPP_AI_MODEL` para `claude-sonnet-5-5` ou `claude-opus-5-5`.
 
@@ -52,8 +52,8 @@ Quem paga é a plataforma: a Anthropic cobra as respostas da IA e o Google cobra
 | Movimentada: os 100 falam com o robô, 5 respostas cada, 50 áudios de 20 s | 500 (US$ 0,15) | 17 min (US$ 0,27) | US$ 0,42 (cerca de R$ 2,30) | US$ 13 (cerca de R$ 70) |
 
 Valores em reais com o dólar a R$ 5,50, sem o IOF do cartão. Ou seja: de **1 a 3 centavos por pedido**.
-O limite diário padrão (300 respostas por loja) não dá conta da noite movimentada: para lojas desse tamanho,
-use `WHATSAPP_AI_DAILY_LIMIT=800` (no pior caso, cerca de US$ 0,25 por dia por loja).
+Pro e Premium não têm limite diário de respostas, então a noite movimentada não trava a IA. Para pôr um teto de custo
+em todas as lojas, use `WHATSAPP_AI_DAILY_LIMIT` (ex.: 800, cerca de US$ 0,40 por dia por loja no pior caso).
 
 **Acompanhar o custo de verdade:** em **Admin → Financeiro → Custo da IA do WhatsApp** aparecem o total do mês,
 a projeção para 30 dias, o custo médio por resposta e o custo de cada loja, calculados pelo uso real de cada
@@ -127,3 +127,85 @@ Para testar como dono de restaurante, crie uma loja com outra conta e siga as et
 - A IA marca a mensagem como lida e mostra "digitando..." enquanto pensa.
 - Áudio de até 1 minuto vira texto (Google Speech-to-Text) e a IA responde como se fosse escrito. Áudio que não deu para entender: o robô pede para escrever ou mandar um mais curto.
 - Nome do atendente e jeito de falar: escolhidos pela loja no passo a passo.
+
+## Atender pelo celular (sem o app do WhatsApp)
+
+O lojista atende pelo **painel da NextMenu no celular**, como se fosse um app de conversas:
+
+1. No celular, abra o painel e instale: no Android (Chrome) aparece **Instalar app**; no iPhone, no **Safari**,
+   toque em **Compartilhar → Adicionar à Tela de Início** (iOS 16.4 ou mais novo).
+2. Abra pelo ícone da NextMenu, vá em **Conversas** (barra de baixo) e toque em **Ligar avisos neste aparelho**.
+   Use **Mandar aviso de teste** para conferir.
+3. Pronto: quando um cliente tocar em "Falar com atendente", ou escrever com o robô pausado ou desligado,
+   chega um aviso no celular. Tocar no aviso abre a conversa direto. A resposta sai pelo número do robô.
+
+Regras:
+- Um aviso por conversa a cada 90 segundos (cliente que manda várias mensagens seguidas não enche o celular).
+- Só recebe quem é da equipe ativa da loja. Funcionário desativado deixa de receber na hora.
+- Aparelho desinstalado é apagado sozinho no primeiro aviso que falhar.
+- A tela de conversas se atualiza sozinha a cada 8 segundos enquanto está aberta.
+- Chaves: o servidor usa `WEB_PUSH_PUBLIC_KEY` e `WEB_PUSH_PRIVATE_KEY` se existirem; senão, gera um par fixo a partir
+  da `APP_ENCRYPTION_KEY`. Nada a configurar. Trocar a `APP_ENCRYPTION_KEY` exige ligar os avisos de novo em cada aparelho.
+- O aviso sai só para os serviços oficiais dos navegadores (Google, Apple, Mozilla, Microsoft), sem custo.
+
+
+## IA anota o pedido pela conversa
+
+Para clientes com pouca prática de internet: eles pedem escrevendo ou por áudio, do jeito que falariam com uma pessoa.
+
+1. A IA entende os itens (nome, tamanho, sabores, adicionais, quantidade, observação), entrega ou retirada,
+   endereço, pagamento (e troco) e nome. Pergunta só o que faltar.
+2. A IA devolve **códigos curtos do cardápio** (P3, T2, G1.2, B1), nunca preços. O servidor confere tudo com o
+   cardápio do banco (mesma regra de preço do carrinho, `priceCart`) e **monta o resumo** com os valores:
+   itens numerados, subtotal, entrega, total, endereço, pagamento, nome e tempo estimado.
+3. O resumo vai com os botões **✅ Sim, confirmar** e **✏️ Mudar pedido**, e pede para responder **SIM**.
+4. Só um SIM claro (ou o botão) cria o pedido. "Sim, mas sem cebola" não confirma: volta para a IA ajustar.
+   O resumo vale 30 minutos; preço mudou ou loja fechou no meio do caminho → o pedido não é criado e o cliente é avisado.
+5. O pedido entra como **pedido online normal** (`placeOrder`): aparece em Pedidos com o aviso de som, marcado
+   **Pelo WhatsApp**, e a loja aceita ou recusa. O cliente recebe o número e o link de acompanhamento.
+
+Detalhes:
+- Entrega por mapa ou loja que exige localização: a IA pede a **localização pelo WhatsApp** (clipe → Localização).
+  O servidor usa a última localização das últimas 3 horas para achar a zona e a taxa. As coordenadas não vão para a IA.
+- Pagamento na entrega/retirada (dinheiro, cartão ou Pix na hora). Pix online antecipado continua só pelo link.
+- A loja liga/desliga em **WhatsApp com IA → A IA anota pedidos pela conversa** (vem ligado com a IA).
+- Cada resposta da IA conta no limite diário de respostas do plano (Essencial: 100 por dia).
+
+### Link primeiro, conversa quando precisar, e retomada
+
+- O caminho principal é **o link do cardápio**: na primeira vez que o cliente quer pedir, a IA manda o link e avisa
+  que, se tiver dificuldade, é só falar.
+- Se o cliente disser que não conseguiu abrir o link, criar a conta, que é complicado ou que prefere pedir por ali,
+  a IA oferece na hora: "eu anoto seu pedido aqui mesmo pela conversa" e segue o fluxo do resumo + SIM.
+- A IA age como um bom vendedor: sugere os mais pedidos, oferece outra opção quando algo acabou e nunca inventa promoção.
+- **Retomada (para não perder o cliente)**, no máximo uma mensagem de cada tipo, só com a loja aberta, sem atendente
+  na conversa e dentro da janela de 24 horas da Meta:
+  - recebeu o link e não pediu em 15 minutos → "Conseguiu ver o cardápio? Se tiver dificuldade, eu anoto aqui mesmo";
+    não manda se ele já fez pedido com o mesmo telefone;
+  - recebeu o resumo e não respondeu em 10 minutos → lembrete com os botões Sim / Mudar (o resumo ganha mais 20 minutos).
+- A retomada roda a cada mensagem que chega no robô e na tarefa agendada `/api/tarefas/whatsapp` (uma vez por minuto,
+  ver acima). Com a tarefa agendada ligada, ela chega na hora certa mesmo em horário calmo.
+
+## Avisos automáticos de pedido
+
+Após aplicar a migração 0049, os avisos começam desligados. Conecte o número da loja, confirme o webhook e mantenha o robô ligado. Em **WhatsApp com IA → Avisos de pedido**, marque **Avisar automaticamente a cada mudança** e salve. É preciso ter permissão para gerenciar integrações.
+
+1. O cliente abre o acompanhamento de um pedido online em andamento e toca em **Ativar avisos pelo WhatsApp**. Para concluir, envia a mensagem pronta pelo mesmo número informado no pedido. A autorização vale apenas para aquele pedido. O aceite de ofertas é separado.
+2. O sistema confere a assinatura da Meta, loja, número, pedido e código. A confirmação no WhatsApp e a opção **Parar avisos** no site indicam a ativação. Os avisos cobrem mudanças posteriores. Para parar pelo WhatsApp, envie `PARAR AVISOS #123` com o número do pedido ou `PARAR AVISOS` para todos os pedidos dessa conversa.
+3. O painel registra confirmação, preparo, pronto, saída, retirada, conclusão ou cancelamento. Para dois avisos de entrega, marque **Pronto** na cozinha ou **Marcar como pronto** nos detalhes. Depois, quando o entregador retirar o pedido, marque **Saiu para entrega**. Ir direto do preparo para a saída envia apenas o aviso de saída. Não há etapa de saída na retirada.
+4. O site mostra cada etapa registrada e atualiza a cada 10 segundos enquanto visível, além de atualizar ao voltar à aba. A opção manual no painel permanece disponível. Confira o histórico antes de usá-la para evitar repetir o aviso.
+
+### Janela de atendimento
+
+Dentro da janela de 24 horas da última mensagem do cliente, o aviso usa texto livre. Após a janela, o sistema bloqueia texto livre. Se precisar desse envio, cadastre na conta WhatsApp Business da loja um modelo de **utilidade**, nome `nextmenu_pedido_v1`, idioma `pt_BR`, com cinco parâmetros posicionais no corpo e sem cabeçalho ou botões parametrizados. Sugestão de corpo para análise da Meta:
+
+> Olá, {{1}}! O pedido #{{2}} da loja {{3}} mudou de situação para {{4}}. Acompanhe em {{5}}. Para cancelar estes avisos, responda PARAR AVISOS.
+
+As variáveis são primeiro nome, número do pedido, nome da loja, situação e link assinado. Depois de criar o modelo, toque em **Consultar na Meta** no painel: o sistema pergunta à própria Meta e só libera a opção quando a situação for **Aprovado**. Sem aprovação confirmada, nenhum aviso fora das 24 horas é enviado, mesmo que a opção tenha sido marcada antes. Detalhes em [WHATSAPP-TEMPLATES.md](WHATSAPP-TEMPLATES.md). A Meta decide se aceita o modelo em cada envio e pode cobrar. Não há nova tentativa em texto livre após uma recusa do modelo.
+
+### Operação e reversão
+
+- Validar APP_URL e a execução periódica de `npm run whatsapp:outbox` antes do piloto. A primeira tentativa usa o processamento após a resposta da ação do painel. Agendar o processamento da fila a cada minuto para recuperar interrupções e limites temporários.
+- Atualizar juntos o site e o processo da fila. Não habilitar enquanto houver processos antigos. Usar uma loja piloto com números autorizados. Confirmar a entrega no aparelho, inclusive a ordem dos dois avisos. Conferir o painel em caso de recusa ou resultado desconhecido. Aceite pela API não comprova leitura ou entrega.
+- A fila separa avisos de pedido das respostas da IA e não reenvia automaticamente resultados ambíguos. Pedidos de teste da loja, balcão, mesas e pedidos sem adesão ficam de fora. Mensagens em trânsito não podem ser retiradas.
+- Para reverter, desligar a opção nas lojas piloto, aguardar envios em andamento e voltar site e processador à versão anterior. Manter a migração aditiva e o histórico. A exclusão de conversas, contas ou pedidos remove os respectivos vínculos de autorização.

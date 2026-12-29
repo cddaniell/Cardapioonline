@@ -18,6 +18,14 @@ export class FakeWhatsapp {
   addAudio(mediaId: string, token: string, data: Buffer, mime = 'audio/ogg; codecs=opus') { this.media.set(mediaId, { token, mime, data }); }
   private seq = 0;
   nextSendStatus = 0;
+  /** Cadastro incorporado: código de login → token, e o que a plataforma pediu à Meta. */
+  signupCodes = new Map<string, { token: string; appId: string; appSecret: string }>();
+  subscriptions: { wabaId: string; token: string; callback: string; verifyToken: string }[] = [];
+  registered: { phoneId: string; pin: string }[] = [];
+  /** Modelos de mensagem por conta (WABA): token exigido e lista que a Meta devolveria. */
+  templates = new Map<string, { token: string; data: { name: string; language: string; status: string; rejected_reason?: string }[] }>();
+  /** Próxima assinatura da conta falha (Meta fora do ar). */
+  failNextSubscribe = false;
 
   addNumber(phoneId: string, token: string, display = '+55 11 4000-0000', name = 'Loja Teste') { this.numbers.set(phoneId, { token, display, name }); }
 
@@ -42,6 +50,28 @@ export class FakeWhatsapp {
   private async handle(req: IncomingMessage): Promise<[number, unknown]> {
     const url = new URL(req.url!, 'http://x');
     const [phoneId, sub] = url.pathname.replace(/^\//, '').split('/');
+    if (phoneId === 'oauth' && sub === 'access_token') {
+      const c = this.signupCodes.get(url.searchParams.get('code') ?? '');
+      if (!c || c.appId !== url.searchParams.get('client_id') || c.appSecret !== url.searchParams.get('client_secret')) return [400, { error: { message: 'Invalid verification code' } }];
+      return [200, { access_token: c.token, token_type: 'bearer' }];
+    }
+    if (sub === 'subscribed_apps' && req.method === 'POST') {
+      const b = JSON.parse(await read(req));
+      if (this.failNextSubscribe) { this.failNextSubscribe = false; return [500, { error: { message: 'Falha simulada' } }]; }
+      this.subscriptions.push({ wabaId: phoneId, token: String(req.headers.authorization).replace('Bearer ', ''), callback: b.override_callback_uri, verifyToken: b.verify_token });
+      return [200, { success: true }];
+    }
+    if (sub === 'register' && req.method === 'POST') {
+      const b = JSON.parse(await read(req));
+      this.registered.push({ phoneId, pin: b.pin });
+      return [200, { success: true }];
+    }
+    if (sub === 'message_templates' && req.method === 'GET') {
+      const t = this.templates.get(phoneId);
+      if (!t) return [400, { error: { message: 'Unsupported get request', code: 100 } }];
+      if (req.headers.authorization !== `Bearer ${t.token}`) return [401, { error: { message: 'Invalid OAuth access token', code: 190 } }];
+      return [200, { data: t.data.filter(x => x.name === url.searchParams.get('name')) }];
+    }
     const media = this.media.get(phoneId);
     if (media && req.method === 'GET' && !sub) {
       if (req.headers.authorization !== `Bearer ${media.token}`) return [401, { error: { message: 'Invalid OAuth access token', code: 190 } }];
@@ -62,7 +92,7 @@ export class FakeWhatsapp {
         this.nextSendStatus = 0;
         return [status, { error: { message: 'Falha simulada' } }];
       }
-      const body = b.type === 'text' ? b.text.body : b.interactive.body.text;
+      const body = b.type === 'template' ? JSON.stringify(b.template) : b.type === 'text' ? b.text.body : b.interactive.body.text;
       const buttons = b.type === 'interactive' ? b.interactive.action.buttons.map((x: { reply: { title: string } }) => x.reply.title) : [];
       this.sent.push({ phoneId, to: b.to, type: b.type, body, buttons });
       return [200, { messaging_product: 'whatsapp', contacts: [{ input: b.to, wa_id: b.to }], messages: [{ id: `wamid.saida.${Date.now()}.${++this.seq}` }] }];
@@ -74,13 +104,30 @@ export class FakeWhatsapp {
 const read = (req: IncomingMessage) => new Promise<string>(r => { let s = ''; req.on('data', c => s += c); req.on('end', () => r(s)); });
 
 /** Monta o aviso que a Meta envia quando o cliente manda mensagem, já assinado com a chave do app. */
-export function incoming(phoneId: string, appSecret: string, from: string, msg: { text?: string; button?: string; audio?: string }, opts: { id?: string; name?: string; at?: Date } = {}) {
+export function incoming(phoneId: string, appSecret: string, from: string, msg: { text?: string; button?: string; audio?: string; location?: { lat: number; lng: number } }, opts: { id?: string; name?: string; at?: Date } = {}) {
   const m: Record<string, unknown> = { from, id: opts.id ?? `wamid.entrada.${Math.random().toString(36).slice(2)}`, timestamp: String(Math.floor((opts.at ?? new Date()).getTime() / 1000)) };
-  if (msg.audio) Object.assign(m, { type: 'audio', audio: { id: msg.audio, mime_type: 'audio/ogg; codecs=opus', voice: true } });
+  if (msg.location) Object.assign(m, { type: 'location', location: { latitude: msg.location.lat, longitude: msg.location.lng } });
+  else if (msg.audio) Object.assign(m, { type: 'audio', audio: { id: msg.audio, mime_type: 'audio/ogg; codecs=opus', voice: true } });
   else if (msg.button) Object.assign(m, { type: 'interactive', interactive: { type: 'button_reply', button_reply: { id: msg.button, title: msg.button } } });
   else Object.assign(m, { type: 'text', text: { body: msg.text ?? '' } });
   const raw = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'waba', changes: [{ field: 'messages', value: {
     messaging_product: 'whatsapp', metadata: { display_phone_number: '551140000000', phone_number_id: phoneId },
     contacts: [{ wa_id: from, profile: { name: opts.name ?? 'Ana Cliente' } }], messages: [m] } }] }] });
   return { raw, signature: 'sha256=' + createHmac('sha256', appSecret).update(raw).digest('hex'), id: m.id as string };
+}
+
+/** Aviso de mensagem que a loja mandou pelo app WhatsApp Business do celular (coexistência). */
+export function echo(phoneId: string, appSecret: string, to: string, text: string, opts: { id?: string; at?: Date } = {}) {
+  const m = { from: '551140000000', to, id: opts.id ?? `wamid.eco.${Math.random().toString(36).slice(2)}`, timestamp: String(Math.floor((opts.at ?? new Date()).getTime() / 1000)), type: 'text', text: { body: text } };
+  const raw = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'waba', changes: [{ field: 'smb_message_echoes', value: {
+    messaging_product: 'whatsapp', metadata: { display_phone_number: '551140000000', phone_number_id: phoneId }, message_echoes: [m] } }] }] });
+  return { raw, signature: 'sha256=' + createHmac('sha256', appSecret).update(raw).digest('hex'), id: m.id };
+}
+
+/** Aviso de situação (enviado, entregue, lido, falhou) que a Meta manda para uma mensagem da loja. */
+export function receipt(phoneId: string, appSecret: string, wamid: string, status: 'sent' | 'delivered' | 'read' | 'failed', at = new Date()) {
+  const raw = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'waba', changes: [{ field: 'messages', value: {
+    messaging_product: 'whatsapp', metadata: { display_phone_number: '551140000000', phone_number_id: phoneId },
+    statuses: [{ id: wamid, status, timestamp: String(Math.floor(at.getTime() / 1000)), recipient_id: '5511988887777' }] } }] }] });
+  return { raw, signature: 'sha256=' + createHmac('sha256', appSecret).update(raw).digest('hex') };
 }

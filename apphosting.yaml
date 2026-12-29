@@ -72,6 +72,11 @@ env:
   - variable: ASAAS_PLATFORM_WALLET_ID
     value: 8d8a43a1-13ee-4c74-814e-ddad4b0691fb
     availability: [RUNTIME]
+  # Link curto grátis para divulgar o cardápio: nextmenu.web.app/<loja> (Firebase Hosting, só redireciona).
+  # Ver docs/LINK-CURTO.md. Remover esta variável volta a mostrar o link completo.
+  - variable: SHORT_LINK_URL
+    value: https://nextmenu.web.app
+    availability: [RUNTIME]
   - variable: DATABASE_URL
     secret: DATABASE_URL
     availability: [RUNTIME]

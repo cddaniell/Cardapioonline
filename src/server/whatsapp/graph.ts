@@ -1,3 +1,4 @@
+import { CONFIRM_BUTTONS } from '@/lib/whatsapp-order';
 import { AppError } from '../errors';
 import { BUTTONS, type Reply } from '@/lib/whatsapp-bot';
 
@@ -52,7 +53,7 @@ export async function sendReply(phoneNumberId: string, token: string, to: string
     ? { messaging_product: 'whatsapp', to, type: 'text', text: { body: reply.body.slice(0, 4096), preview_url: true } }
     : { messaging_product: 'whatsapp', to, type: 'interactive', interactive: {
         type: 'button', body: { text: reply.body.slice(0, 1024) },
-        action: { buttons: BUTTONS.map(b => ({ type: 'reply', reply: { id: b.id, title: b.title } })) },
+        action: { buttons: (reply.kind === 'confirm' ? CONFIRM_BUTTONS : BUTTONS).map(b => ({ type: 'reply', reply: { id: b.id, title: b.title } })) },
       } };
   const d = await call(`${phoneNumberId}/messages`, token, { method: 'POST', body }) as { messages?: { id?: string }[] };
   return d.messages?.[0]?.id ? String(d.messages[0].id).slice(0, 200) : null;
@@ -100,4 +101,64 @@ export async function markReadTyping(phoneNumberId: string, token: string, wamid
       signal: AbortSignal.timeout(3_000),
     });
   } catch { /* cortesia */ }
+}
+
+// Cadastro incorporado da Meta (botão "Conectar com o Facebook") ------------------------------
+
+/** Troca o código do login do Facebook pelo token da empresa (app da NextMenu como provedor de tecnologia). */
+export async function exchangeSignupCode(code: string, appId: string, appSecret: string): Promise<string> {
+  const q = new URLSearchParams({ client_id: appId, client_secret: appSecret, code });
+  let res: Response;
+  try {
+    res = await fetch(`${base()}/oauth/access_token?${q}`, { signal: AbortSignal.timeout(10_000) });
+  } catch {
+    throw new AppError('recurso_indisponivel', 'Não foi possível falar com a Meta agora. Tente de novo em instantes.');
+  }
+  const d = await res.json().catch(() => ({})) as { access_token?: string; error?: { message?: string } };
+  if (!res.ok || !d.access_token) throw new AppError('invalido', 'A Meta não confirmou o login. Tente conectar de novo.');
+  return d.access_token;
+}
+
+/** Assina os avisos da conta do WhatsApp da loja, apontando para o endereço de aviso desta loja. */
+export async function subscribeWaba(wabaId: string, token: string, callbackUrl: string, verifyToken: string) {
+  const res = await fetch(`${base()}/${wabaId}/subscribed_apps`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ override_callback_uri: callbackUrl, verify_token: verifyToken }), signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  const d = await res?.json().catch(() => ({})) as { success?: boolean; error?: { message?: string } } | undefined;
+  if (!res?.ok || !d?.success) throw new AppError('recurso_indisponivel', `A Meta não aceitou o endereço de aviso: ${String(d?.error?.message ?? res?.status ?? 'sem resposta').slice(0, 200)}`);
+}
+
+/** Número novo (sem o app no celular): registra na API com um PIN de confirmação em duas etapas. */
+export async function registerNumber(phoneNumberId: string, token: string, pin: string) {
+  const res = await fetch(`${base()}/${phoneNumberId}/register`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messaging_product: 'whatsapp', pin }), signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  const d = await res?.json().catch(() => ({})) as { success?: boolean; error?: { message?: string } } | undefined;
+  if (!res?.ok || !d?.success) throw new AppError('recurso_indisponivel', `A Meta não ativou o número: ${String(d?.error?.message ?? res?.status ?? 'sem resposta').slice(0, 200)}`);
+}
+
+/** Modelo de utilidade pt_BR, configurado pela loja somente após aprovação na Meta. */
+export async function sendOrderTemplate(phoneId: string, token: string, to: string, values: string[]) {
+  const response = await call(`${phoneId}/messages`, token, { method: 'POST', body: {
+    messaging_product: 'whatsapp', to, type: 'template',
+    template: { name: ORDER_TEMPLATE.name, language: { code: ORDER_TEMPLATE.language },
+      components: [{ type: 'body', parameters: values.map(text => ({ type: 'text', text })) }] },
+  } }) as { messages?: { id?: string }[] };
+  return response.messages?.[0]?.id || null;
+}
+
+export const ORDER_TEMPLATE = { name: 'nextmenu_pedido_v1', language: 'pt_BR' } as const;
+
+/**
+ * Situação REAL do modelo de aviso na conta da Meta (WABA): APPROVED, PENDING, REJECTED, PAUSED...
+ * Nunca simula aprovação: sem resposta da Meta, devolve erro.
+ */
+export async function orderTemplateStatus(wabaId: string, token: string): Promise<{ status: string; reason: string | null }> {
+  const d = await call(`${encodeURIComponent(wabaId)}/message_templates?name=${ORDER_TEMPLATE.name}&fields=name,status,language,category,rejected_reason&limit=20`, token) as
+    { data?: { name?: string; status?: string; language?: string; rejected_reason?: string }[] };
+  const t = (d.data ?? []).find(x => x.name === ORDER_TEMPLATE.name && x.language === ORDER_TEMPLATE.language);
+  if (!t) return { status: 'NAO_ENCONTRADO', reason: null };
+  return { status: String(t.status ?? 'DESCONHECIDO').toUpperCase().slice(0, 30), reason: t.rejected_reason && t.rejected_reason !== 'NONE' ? String(t.rejected_reason).slice(0, 200) : null };
 }

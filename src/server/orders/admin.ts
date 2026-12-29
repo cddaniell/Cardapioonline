@@ -1,3 +1,4 @@
+import { queueOrderAlert } from '../whatsapp/order-alerts';
 import { creditCompletedOrder } from '@/server/loyalty/service';
 import { syncOrderStock } from '@/server/stock/service';
 import type { Tx } from '../db';
@@ -24,6 +25,8 @@ export interface OrderRow {
   pixPaid: boolean;
   /** online (vitrine), balcao (PDV) ou mesa (comanda). */
   channel: 'online' | 'balcao' | 'mesa';
+  /** Pedido anotado pela IA na conversa do WhatsApp. */
+  viaWhatsapp: boolean;
 }
 
 /** Início e fim do dia de hoje no fuso da loja. */
@@ -47,7 +50,7 @@ export async function listOrders(tx: Tx, storeId: string, view: 'abertos' | 'fin
         ORDER BY o.created_at DESC LIMIT 200`;
   return rows.map(o => ({
     id: o.id, number: o.number, status: o.status, fulfillment: o.fulfillment, customerName: o.customer_name, areaName: o.area_name,
-    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test, pixPaid: o.pix_paid, channel: o.channel,
+    paymentMethod: o.payment_method, totalCents: o.total_cents, createdAt: o.created_at, itemCount: o.item_count, isTest: o.is_test, pixPaid: o.pix_paid, channel: o.channel, viaWhatsapp: o.via_whatsapp === true,
   }));
 }
 
@@ -88,7 +91,8 @@ export async function changeStatus(tx: Tx, storeId: string, a: Actor, id: string
   // Pedido concluído: pontos de fidelidade. Sem taxa por pedido: a plataforma cobra só a mensalidade do plano.
   if (to === 'concluido' && !o.is_test) await creditCompletedOrder(tx, storeId, id);
   await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'pedido.status_alterado', targetType: 'order', targetId: id, metadata: { numero: o.number, de: o.status, para: to }, ip: a.ip });
-  return { number: o.number, status: to };
+  const queued = await queueOrderAlert(tx, storeId, id, to);
+  return { number: o.number, status: to, notifyStore: queued ? storeId : null };
 }
 
 /**
@@ -109,7 +113,8 @@ export async function kitchenStep(tx: Tx, storeId: string, a: Actor, id: string,
   await tx`INSERT INTO order_status_history (tenant_id, store_id, order_id, from_status, to_status, actor_user_id)
     VALUES (${a.tenantId}, ${storeId}, ${id}, ${o.status}, ${to}, ${a.userId})`;
   await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'pedido.status_alterado', targetType: 'order', targetId: id, metadata: { numero: o.number, de: o.status, para: to, cozinha: true }, ip: a.ip });
-  return { number: o.number, status: to };
+  const queued = await queueOrderAlert(tx, storeId, id, to);
+  return { number: o.number, status: to, notifyStore: queued ? storeId : null };
 }
 
 /** Cancela um pedido que ainda não terminou. O motivo é obrigatório e aparece para o cliente. */
@@ -122,7 +127,8 @@ export async function cancelOrder(tx: Tx, storeId: string, a: Actor, id: string,
     VALUES (${a.tenantId}, ${storeId}, ${id}, ${o.status}, 'cancelado', ${a.userId}, ${reason})`;
   // O motivo fica no pedido; a auditoria guarda só o fato (sem texto livre que possa conter dados pessoais).
   await audit(tx, { tenantId: a.tenantId, actorUserId: a.userId, action: 'pedido.cancelado', targetType: 'order', targetId: id, metadata: { numero: o.number, de: o.status }, ip: a.ip });
-  return { number: o.number };
+  const queued = await queueOrderAlert(tx, storeId, id, 'cancelado');
+  return { number: o.number, notifyStore: queued ? storeId : null };
 }
 
 /**

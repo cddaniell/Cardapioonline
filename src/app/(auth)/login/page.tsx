@@ -9,6 +9,7 @@ const GOOGLE_MSG: Record<string, string> = {
   admin: 'A conta de administrador entra só com e-mail, senha e o código do celular.',
   bloqueado: 'Esta conta está bloqueada. Fale com o suporte.',
   indisponivel: 'O login com Google ainda não está disponível. Use seu e-mail e senha.',
+  falhou: 'O login com Google não terminou. Se você abriu por um link dentro do WhatsApp ou do Instagram, ou pelo app instalado no iPhone, abra nextmenu.web.app direto no Chrome ou no Safari e tente de novo. Ou entre com seu e-mail e senha.',
 };
 
 export const metadata: Metadata = { title: 'Entrar' };

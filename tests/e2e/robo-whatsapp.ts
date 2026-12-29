@@ -149,8 +149,50 @@ try {
   const before = fake.sent.length;
   await post({ text: 'ainda preciso de ajuda' });
   ok(fake.sent.length === before, 'robô fica quieto durante o atendimento manual');
+  const replyBox = a.getByLabel('Responder pelo WhatsApp da loja');
+  await replyBox.fill('Oi Maria, aqui é da loja. Já vejo seu pedido!');
+  fake.nextSendStatus = 400;
+  await a.getByRole('button', { name: 'Enviar', exact: true }).click();
+  ok(await seen(a.getByText('O WhatsApp recusou a mensagem', { exact: false })), 'avisa quando a Meta recusa');
+  ok(await replyBox.inputValue() === 'Oi Maria, aqui é da loja. Já vejo seu pedido!', 'texto não some quando a Meta recusa');
+  await a.getByRole('button', { name: 'Enviar', exact: true }).click();
+  ok(await seen(a.getByText('Mensagem enviada.', { exact: false })), 'equipe responde pelo painel');
+  ok(fake.sent.at(-1)?.body === 'Oi Maria, aqui é da loja. Já vejo seu pedido!', 'resposta sai pelo número do robô');
+  ok(await seen(a.locator('ol').getByText('Oi Maria, aqui é da loja. Já vejo seu pedido!')), 'resposta da equipe aparece no histórico');
+  ok(await seen(a.locator('ol li', { hasText: 'Já vejo seu pedido' }).getByText('Equipe', { exact: true })), 'mensagem marcada como da equipe');
   await release.click();
   await a.getByRole('button', { name: 'Assumir conversa' }).waitFor();
+  await a.goto(`${BASE}/dashboard/whatsapp`);
+  await a.getByLabel('Avisar o cliente automaticamente a cada etapa').check();
+  await a.getByRole('button', { name: 'Salvar avisos' }).click();
+  ok(await seen(a.getByText('Avisos ativados para clientes que autorizarem.')), 'loja ativa avisos');
+
+  const [order] = await platform(tx => tx`
+    INSERT INTO orders (tenant_id,store_id,number,channel,fulfillment,customer_name,customer_phone,
+      delivery_area_id,area_name,street,street_number,payment_method,subtotal_cents,total_cents,idempotency_key,request_hash)
+    SELECT ${store.tenant_id},${store.id},1,'online','entrega','Maria Cliente','11912345678',id,name,'Rua A','12',
+      'dinheiro',2400,2400,gen_random_uuid(),'teste' FROM delivery_areas WHERE store_id=${store.id} LIMIT 1 RETURNING id`);
+  await a.goto(`${BASE}/dashboard/pedidos/${order.id}`);
+  const manual = await a.getByRole('link', { name: /^Avisar cliente/ }).getAttribute('href');
+  const track = new URL(manual!).searchParams.get('text')!.split('Acompanhe: ')[1];
+  const customer = await browser.newPage(phone);
+  await customer.goto(BASE + new URL(track).pathname);
+  const link = await customer.getByRole('link', { name: 'Ativar avisos pelo WhatsApp' }).getAttribute('href');
+  const command = new URL(link!).searchParams.get('text')!;
+  await post({ text: command });
+  await customer.reload();
+  ok(await seen(customer.getByText('Avisos pelo WhatsApp ativados')), 'cliente confirma pelo próprio número');
+  const sent = fake.sent.length;
+  for (const name of ['Confirmar pedido', 'Começar preparo', 'Marcar como pronto', 'Saiu para entrega']) {
+    await a.getByRole('button', { name, exact: true }).click();
+    if (name === 'Marcar como pronto' || name === 'Saiu para entrega') {
+      const label = name === 'Marcar como pronto' ? 'Pronto' : name;
+      ok(await seen(customer.locator('[aria-current="step"]').getByText(label, { exact: true }), 18000), `cliente vê ${label} sem atualizar`);
+    }
+  }
+  const alerts = fake.sent.slice(sent);
+  ok(alerts.length === 4 && alerts[2].body.includes('está pronto') && alerts[3].body.includes('saiu para entrega'),
+    'quatro avisos automáticos em ordem, incluindo pronto e saída');
   console.log('Robô do WhatsApp OK');
 } finally {
   await browser.close();

@@ -1,10 +1,10 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { Copy, ImagePlus, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
-import { TIMEZONES, WEEKDAYS, weeklyProblem, type WeeklyShift } from '@/lib/hours';
+import { TIMEZONES, UFS, WEEKDAYS, timezoneFor, timezoneLabel, weeklyProblem, type WeeklyShift } from '@/lib/hours';
 import { MapPicker, type LatLng } from '@/components/map-picker';
 import { addSpecialDayAction, pauseAction, removeSpecialDayAction, saveFulfillmentAction, saveLocationAction, saveHoursAction, storeImageAction } from './actions';
 
@@ -27,7 +27,21 @@ export function StoreImageForm({ which, url }: { which: 'logo' | 'capa'; url: st
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {shown ? <img src={shown} alt={`${label} atual`} className="size-full object-cover" /> : <ImagePlus className="size-8" aria-hidden />}
       </div>
-      <p className="text-sm text-stone-500 dark:text-stone-300">{which === 'logo' ? 'Quadrado, de preferência 512×512. JPG, PNG ou WebP até 8 MB.' : 'Faixa larga, de preferência 1600×600. JPG, PNG ou WebP até 8 MB.'}</p>
+      {which === 'logo' ? (
+        <ul className="space-y-0.5 text-sm text-stone-600 dark:text-stone-300" data-testid="medidas-logo">
+          <li><strong>Formato:</strong> quadrado, 1 por 1</li>
+          <li><strong>Tamanho ideal:</strong> 512 × 512 pixels</li>
+          <li>Deixe uma folga nas bordas: os cantos ficam arredondados.</li>
+          <li>JPG, PNG ou WebP, até 8 MB.</li>
+        </ul>
+      ) : (
+        <ul className="space-y-0.5 text-sm text-stone-600 dark:text-stone-300" data-testid="medidas-capa">
+          <li><strong>Formato:</strong> faixa larga, 8 por 3 (quase 3 vezes mais larga que alta)</li>
+          <li><strong>Tamanho ideal:</strong> 1600 × 600 pixels</li>
+          <li>Coloque o mais importante no centro. O canto de baixo, à esquerda, fica atrás da logo.</li>
+          <li>Foto de outro formato é cortada sozinha para caber. JPG, PNG ou WebP, até 8 MB.</li>
+        </ul>
+      )}
       <label className="block">
         <span className="sr-only">Escolher {label.toLowerCase()}</span>
         <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={e => { const f = e.target.files?.[0]; setPreview(f ? URL.createObjectURL(f) : null); }}
@@ -39,6 +53,25 @@ export function StoreImageForm({ which, url }: { which: 'logo' | 'capa'; url: st
         {url && <Button type="submit" name="remove" value="1" variant="secondary">Remover</Button>}
       </div>
     </form>
+  );
+}
+
+/** Como a capa e a logo aparecem juntas no topo do cardápio (mesmas proporções da vitrine). */
+export function BrandPreview({ logoUrl, coverUrl, name }: { logoUrl: string | null; coverUrl: string | null; name: string }) {
+  return (
+    <div className="overflow-hidden rounded-2xl ring-1 ring-stone-200 dark:ring-stone-800" data-testid="previa-capa-logo">
+      <div className="grid aspect-[8/3] w-full place-items-center bg-stone-200 text-sm text-stone-500 dark:bg-stone-800 dark:text-stone-400">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" /> : 'Capa (1600 × 600)'}
+      </div>
+      <div className="-mt-6 flex items-end gap-3 px-3 pb-3">
+        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white text-[10px] text-stone-400 shadow-lg ring-4 ring-white dark:bg-stone-900 dark:ring-stone-900">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {logoUrl ? <img src={logoUrl} alt="" className="size-full object-cover" /> : 'Logo'}
+        </div>
+        <p className="truncate pb-1 font-semibold">{name}</p>
+      </div>
+    </div>
   );
 }
 
@@ -60,10 +93,18 @@ function TimeSelect({ value, onChange, label, name, defaultValue }: { value?: st
 type Shift = WeeklyShift & { key: number };
 let k = 1;
 
-export function HoursEditor({ timezone, weekly }: { timezone: string; weekly: WeeklyShift[] }) {
+export function HoursEditor({ timezone, city: city0, uf: uf0, weekly }: { timezone: string; city: string; uf: string; weekly: WeeklyShift[] }) {
   const [state, action] = useActionState(saveHoursAction, undefined);
   const [tz, setTz] = useState(timezone);
+  const [uf, setUf] = useState(uf0);
+  const [city, setCity] = useState(city0);
+  // O fuso sai do estado e da cidade. Quem precisar de outro pode trocar à mão em "Mudar o fuso".
+  function place(nextUf: string, nextCity: string) { setUf(nextUf); setCity(nextCity); if (nextUf) setTz(timezoneFor(nextUf, nextCity)); }
   const [shifts, setShifts] = useState<Shift[]>(weekly.map(s => ({ ...s, key: k++ })));
+  // Depois de salvar, o React limpa o formulário sozinho e as caixas de seleção voltavam para a
+  // primeira opção (00:00 e Brasília), embora o salvo estivesse certo. Remontar mostra o que está salvo.
+  const [round, setRound] = useState(0);
+  useEffect(() => { if (state) setRound(r => r + 1); }, [state]);
   const set = (key: number, patch: Partial<Shift>) => setShifts(shifts.map(s => s.key === key ? { ...s, ...patch } : s));
   const plain = shifts.map(({ weekday, opens, closes }) => ({ weekday, opens, closes }));
   const problem = weeklyProblem(plain);
@@ -72,13 +113,34 @@ export function HoursEditor({ timezone, weekly }: { timezone: string; weekly: We
     setShifts([...src, ...[0, 1, 2, 3, 4, 5, 6].filter(d => d !== day).flatMap(d => src.map(s => ({ ...s, weekday: d, key: k++ })))].sort((a, b) => a.weekday - b.weekday));
   }
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} className="space-y-5" key={round}>
       <input type="hidden" name="shifts" value={JSON.stringify(plain)} />
-      <div>
-        <label htmlFor="f-timezone" className="mb-1.5 block text-sm font-medium">Fuso horário da loja</label>
-        <select id="f-timezone" name="timezone" value={tz} onChange={e => setTz(e.target.value)} className={inputClass}>
-          {TIMEZONES.map(([z, l]) => <option key={z} value={z}>{l}</option>)}
-        </select>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div>
+          <label htmlFor="f-uf" className="mb-1.5 block text-sm font-medium">Estado</label>
+          <select id="f-uf" name="state" value={uf} required onChange={e => place(e.target.value, city)} className={inputClass}>
+            <option value="" disabled>Escolha o estado</option>
+            {UFS.map(([u, n]) => <option key={u} value={u}>{n}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="f-city" className="mb-1.5 block text-sm font-medium">Cidade</label>
+          <input id="f-city" name="city" value={city} required minLength={2} maxLength={80} autoComplete="address-level2" placeholder="Ex.: Palmas"
+            onChange={e => setCity(e.target.value)} onBlur={e => place(uf, e.target.value)} className={inputClass} />
+        </div>
+      </div>
+      <input type="hidden" name="timezone" value={tz} />
+      <div className="rounded-xl bg-stone-50 px-3 py-2.5 text-sm dark:bg-stone-800/60" data-testid="fuso-calculado">
+        {uf ? <>Fuso horário: <strong>{timezoneLabel(tz)}</strong></> : 'Escolha o estado e a cidade: o fuso horário é acertado sozinho.'}
+        {uf && (
+          <details className="mt-1">
+            <summary className="cursor-pointer text-brand-700 dark:text-brand-200">Mudar o fuso</summary>
+            <label htmlFor="f-timezone" className="sr-only">Fuso horário da loja</label>
+            <select id="f-timezone" value={tz} onChange={e => setTz(e.target.value)} className={cn(inputClass, 'mt-2')}>
+              {TIMEZONES.map(([z, l]) => <option key={z} value={z}>{l}</option>)}
+            </select>
+          </details>
+        )}
       </div>
       <p className="text-sm text-stone-600 dark:text-stone-400">Se a loja fecha depois da meia-noite, coloque o horário normalmente (ex.: abre 18:00, fecha 02:00). O sistema entende que fecha no dia seguinte.</p>
       <ul className="divide-y divide-stone-200 rounded-xl ring-1 ring-stone-200 dark:divide-stone-800 dark:ring-stone-800">
@@ -113,7 +175,7 @@ export function HoursEditor({ timezone, weekly }: { timezone: string; weekly: We
       </ul>
       {problem && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">{problem}</p>}
       <FormMessage state={state} />
-      <div className="sticky bottom-0 -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:bottom-0 dark:border-stone-800 dark:bg-stone-900/95">
         <SubmitButton pendingText="Salvando…" className="w-full sm:w-auto" >Salvar horários</SubmitButton>
       </div>
     </form>
@@ -242,7 +304,7 @@ export function FulfillmentForm({ initial }: { initial: { delivery: boolean; pic
         <button type="button" onClick={() => setAreas([...areas, { key: k++, name: '', fee: '', minOrder: '', eta: '40', active: true }])} className={ghostBtn}><Plus className="size-4" aria-hidden />Adicionar bairro</button>
       </section>
       <FormMessage state={state} />
-      <div className="sticky bottom-0 -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:bottom-0 dark:border-stone-800 dark:bg-stone-900/95">
         <SubmitButton pendingText="Salvando…" className="w-full sm:w-auto">Salvar entrega e pagamento</SubmitButton>
       </div>
     </form>

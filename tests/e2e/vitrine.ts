@@ -73,7 +73,11 @@ try {
   const storeA = await signupWithStore(a, 'vitrine-a');
   await seedMenu(storeA);
 
-  await a.goto(`${BASE}/dashboard/configuracoes`);
+  await a.goto(`${BASE}/dashboard`);
+  await a.getByRole('link', { name: 'Trocar logo e capa' }).click();
+  await a.waitForURL(/configuracoes#logo-capa/);
+  ok(await seen(a.getByTestId('medidas-capa').getByText('1600 × 600 pixels')) && await seen(a.getByTestId('medidas-logo').getByText('512 × 512 pixels')), 'atalho leva para logo e capa, com as medidas ideais');
+  ok(await seen(a.getByTestId('previa-capa-logo')), 'mostra como a capa e a logo ficam no cardápio');
   const logoForm = a.locator('form', { has: a.locator('input[name=which][value=logo]') });
   await logoForm.locator('input[name=photo]').setInputFiles(join(IMG, 'ilustracoes/acai.webp'));
   await logoForm.getByRole('button', { name: 'Salvar logo' }).click();
@@ -82,10 +86,16 @@ try {
   await capaForm.locator('input[name=photo]').setInputFiles(join(IMG, 'principal.webp'));
   await capaForm.getByRole('button', { name: 'Salvar capa' }).click();
   ok(await seen(a.getByText('Capa atualizada.')), 'capa enviada');
+  ok(await a.getByTestId('previa-capa-logo').locator('img').count() === 2, 'a prévia passa a mostrar a capa e a logo enviadas');
 
   console.log('Horários');
   await a.goto(`${BASE}/dashboard/configuracoes/horarios`);
   ok(await seen(a.getByText('Sem horário cadastrado')), 'loja sem horário avisa');
+  ok(await seen(a.getByTestId('fuso-calculado').getByText('Escolha o estado e a cidade')), 'pede estado e cidade para acertar o fuso');
+  await a.getByRole('combobox', { name: 'Estado' }).selectOption('SP');
+  await a.getByRole('textbox', { name: 'Cidade' }).fill('São Paulo');
+  await a.getByRole('textbox', { name: 'Cidade' }).blur();
+  ok(await seen(a.getByTestId('fuso-calculado').getByText('Brasília', { exact: false })), 'São Paulo/SP: fuso de Brasília');
   await a.getByRole('button', { name: 'Abrir no domingo' }).click();
   await a.getByLabel('Domingo: abre (turno 1)').selectOption('00:00');
   await a.getByLabel('Domingo: fecha (turno 1)').selectOption('00:00');
@@ -101,6 +111,31 @@ try {
   ok(shifts === 7, '7 turnos gravados');
   await a.reload();
   ok(await seen(a.getByTestId('situacao').getByText('Aberta agora')), 'situação: aberta agora');
+  // Estado e cidade acertam o fuso sozinhos; depois de salvar, a tela mostra o que foi salvo.
+  await a.getByRole('combobox', { name: 'Estado' }).selectOption('TO');
+  await a.getByRole('textbox', { name: 'Cidade' }).fill('Palmas');
+  await a.getByRole('textbox', { name: 'Cidade' }).blur();
+  ok(await seen(a.getByTestId('fuso-calculado').getByText('Tocantins')), 'Palmas/TO: fuso do Tocantins');
+  await a.getByLabel('Segunda: abre (turno 1)').selectOption('18:00');
+  await a.getByRole('button', { name: 'Salvar horários' }).click();
+  await seen(a.getByText('Horários salvos.'));
+  await a.waitForTimeout(500);
+  ok(await a.getByLabel('Segunda: abre (turno 1)').inputValue() === '18:00' && await a.getByRole('combobox', { name: 'Estado' }).inputValue() === 'TO' && await a.getByRole('textbox', { name: 'Cidade' }).inputValue() === 'Palmas', 'depois de salvar, a tela mostra horário, estado e cidade salvos');
+  await a.getByRole('button', { name: 'Salvar horários' }).click();
+  await a.waitForTimeout(1500);
+  const [tzRow] = await platform(tx => tx`SELECT timezone, city, state FROM stores WHERE id = ${storeA.id}`);
+  const [mon] = await platform(tx => tx`SELECT to_char(opens_at, 'HH24:MI') AS o FROM business_hours WHERE store_id = ${storeA.id} AND weekday = 1`);
+  ok(tzRow.timezone === 'America/Araguaina' && tzRow.city === 'Palmas' && tzRow.state === 'TO' && mon.o === '18:00', 'grava cidade, estado e o fuso certo; salvar de novo não muda nada');
+  await a.getByRole('combobox', { name: 'Estado' }).selectOption('AM');
+  await a.getByRole('textbox', { name: 'Cidade' }).fill('Tabatinga');
+  await a.getByRole('textbox', { name: 'Cidade' }).blur();
+  ok(await seen(a.getByTestId('fuso-calculado').getByText('horário do Acre', { exact: false })), 'Tabatinga/AM: horário do Acre');
+  await a.getByRole('combobox', { name: 'Estado' }).selectOption('SP');
+  await a.getByRole('textbox', { name: 'Cidade' }).fill('São Paulo');
+  await a.getByRole('textbox', { name: 'Cidade' }).blur();
+  await a.getByLabel('Segunda: abre (turno 1)').selectOption('00:00');
+  await a.getByRole('button', { name: 'Salvar horários' }).click();
+  await a.waitForTimeout(1500);
 
   await a.getByLabel('Data').fill('2099-12-25');
   await a.getByLabel('Motivo (opcional)').fill('Natal');

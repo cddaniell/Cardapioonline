@@ -30,7 +30,7 @@ import { assertCustomerCanOrder } from '../customers/account';
  * - Pela vitrine, só com conta de cliente (a ação exige a sessão): conta ativa, termos aceitos, não
  *   bloqueada pela loja e com até 3 pedidos em andamento na loja.
  */
-export interface PlaceResult { orderId: string; number: number; token: string; created: boolean; pixOnline: boolean; pixStatus: string | null }
+export interface PlaceResult { orderId: string; number: number; token: string; created: boolean; pixOnline: boolean; pixStatus: string | null; tenantId: string; totalCents: number }
 
 export function requestHash(d: CheckoutInput) {
   // O CPF não entra nem no resumo do envio: ele só passa para o Asaas.
@@ -48,12 +48,12 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
   await tx`SELECT 1 FROM stores WHERE id = ${storeId} FOR UPDATE`;
 
   const hash = requestHash(d);
-  const [dup] = await tx<{ id: string; number: number; request_hash: string; pix_status: string | null }[]>`
-    SELECT o.id, o.number, o.request_hash, p.status AS pix_status FROM orders o LEFT JOIN order_payments p ON p.order_id = o.id
+  const [dup] = await tx<{ id: string; number: number; request_hash: string; pix_status: string | null; total_cents: number }[]>`
+    SELECT o.id, o.number, o.request_hash, o.total_cents, p.status AS pix_status FROM orders o LEFT JOIN order_payments p ON p.order_id = o.id
     WHERE o.store_id = ${storeId} AND o.idempotency_key = ${d.idempotencyKey}`;
   if (dup) {
     if (dup.request_hash !== hash) throw new AppError('conflito', 'Este envio já foi usado para outro pedido. Atualize a página e tente de novo.');
-    return { orderId: dup.id, number: dup.number, token: trackingToken(dup.id), created: false, pixOnline: !!dup.pix_status, pixStatus: dup.pix_status };
+    return { orderId: dup.id, number: dup.number, token: trackingToken(dup.id), created: false, pixOnline: !!dup.pix_status, pixStatus: dup.pix_status, tenantId, totalCents: dup.total_cents };
   }
 
   if (ctx.ip) await rateLimit(tx, `pedido:ip:${ctx.ip}`, 8, 600);
@@ -126,7 +126,7 @@ export async function placeOrder(tx: Tx, slug: string, d: CheckoutInput, ctx: { 
     await tx`INSERT INTO order_payments (tenant_id, store_id, order_id, amount_cents, split_fee_cents, expires_at)
       VALUES (${tenantId}, ${storeId}, ${o.id}, ${totalCents}, 0, ${new Date(now.getTime() + PIX_MINUTES * 60_000)})`;
   }
-  return { orderId: o.id, number, token: trackingToken(o.id), created: true, pixOnline: d.pixOnline, pixStatus: d.pixOnline ? 'criando' : null };
+  return { orderId: o.id, number, token: trackingToken(o.id), created: true, pixOnline: d.pixOnline, pixStatus: d.pixOnline ? 'criando' : null, tenantId, totalCents };
 }
 
 export interface TrackedOrder {

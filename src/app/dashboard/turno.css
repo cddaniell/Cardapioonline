@@ -1,0 +1,49 @@
+.turno { --color-graphite: #1a1c20; }
+.turno main { overflow-wrap: anywhere; }
+.turno main :is(button,summary,nav a) { min-height:44px; }
+.turno main button { min-width:44px; }
+.turno main :is(button,a,summary) { scroll-margin-block:100px; }
+.turno .pedido-turno button { min-height:50px; white-space:normal; padding-inline:12px; }
+.turno .pedido-turno { scroll-margin-block:100px; }
+.turno .pedido-turno strong { font-size:1.05rem; }
+.turno .fila-urgente { background-image:linear-gradient(115deg,color-mix(in srgb,var(--color-neon) 14%,transparent),transparent); }
+.valor-turno::before { content:attr(data-value); }
+.turno .valor-turno { display:inline-block; max-width:100%; }
+.turno .quadro { display:grid; gap:16px; align-items:start; }
+@media (width < 768px) {
+  .turno .quadro { gap:12px; }
+  .turno .pedido-turno > div { padding:14px; }
+  .quadro .titulo-etapa,
+  .quadro[data-selected="0"] > section:not([data-column="0"]),
+  .quadro[data-selected="1"] > section:not([data-column="1"]),
+  .quadro[data-selected="2"] > section:not([data-column="2"]),
+  .quadro[data-selected="3"] > section:not([data-column="3"]) { display:none; }
+}
+@media (width >= 768px) {
+  .turno .quadro { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .quadro .etapas { display:none; }
+}
+@media (width >= 1280px) {
+  .turno .quadro { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@keyframes turno-linha { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@keyframes turno-barra { from { transform:scaleY(0); } }
+@keyframes turno-cota { from { transform:scaleX(0); } }
+@keyframes turno-check { from { transform:scale(.65); } 60% { transform:scale(1.15); } }
+@keyframes turno-destaque { from { box-shadow:0 0 0 6px color-mix(in srgb,var(--color-neon) 25%,transparent); } }
+@media (prefers-reduced-motion:no-preference) {
+  .turno .barra-turno { transform-origin:bottom; animation:turno-barra 380ms ease-out backwards; transition:height 300ms ease; }
+  .turno .linha-turno { stroke-dasharray:1; animation:turno-linha 500ms ease-out backwards; }
+  .turno .cota-turno { transform-origin:left; animation:turno-cota 380ms ease-out backwards; transition:width 300ms ease; }
+  .turno .nav-current { position:relative; box-shadow:none; }
+  .turno .nav-current::before { content:""; position:absolute; left:0; width:3px; height:62%; border-radius:4px; background:var(--color-neon); animation:turno-barra 180ms ease-out; }
+  .turno .fila-link { transition:transform 150ms ease,border-color 150ms ease; }
+  .turno .fila-link:active { transform:scale(.98); }
+  .turno .pedido-turno[data-status="novo"] { border-radius:16px; animation:turno-destaque 600ms ease-out,subir 200ms ease-out; }
+  .turno .pedido-turno:not([data-status="novo"]) .status-icon { animation:turno-check 260ms ease-out; }
+  .turno .valor-turno, .turno [data-testid="ticket-cozinha"] { animation:subir 220ms ease-out; }
+  @media (hover:hover) {
+    .turno .fila-link:hover { transform:translateY(-2px); border-color:var(--color-neon); }
+    .turno .nav-motion:hover > svg:first-child { transform:translateX(2px) scale(1.08); }
+  }
+}

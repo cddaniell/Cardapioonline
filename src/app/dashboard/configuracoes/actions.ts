@@ -51,7 +51,7 @@ export async function saveHoursAction(_: ActionState, form: FormData): Promise<A
   return runAction(form, async () => {
     const who = await ctx();
     const d = (() => { try { return hoursSchema.parse(Object.fromEntries(form)); } catch (e) { return firstIssue(e); } })();
-    await inStore(who, (tx, storeId) => ops.saveWeeklyHours(tx, storeId, who, d.timezone, d.shifts));
+    await inStore(who, (tx, storeId) => ops.saveWeeklyHours(tx, storeId, who, d.timezone, d.shifts, { city: d.city, state: d.state }));
     done();
     return { ok: true, message: 'Horários salvos.' };
   });

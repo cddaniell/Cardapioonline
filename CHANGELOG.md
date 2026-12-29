@@ -2,7 +2,7 @@
 
 ## [Não publicado]
 
-- **Atendimento no celular:** mensagem longa não alarga mais a página nem corta a conversa.
+- **Atendimento no celular:** mensagem longa não alarga mais a lista de conversas nem corta a tela.
 
 ## [0.52.0] — 2026-12-27 — Capa inteira, sem cortar o texto
 

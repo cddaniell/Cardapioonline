@@ -43,7 +43,7 @@ try {
   ok(await seen(plans.getByText('R$ 79,99')) && await seen(plans.getByText('R$ 149,99')) && await seen(plans.getByText('R$ 229,99')), 'três planos com os preços aprovados');
   ok(!(await page.getByText(/5%|percentual/).count()), 'nenhuma menção a taxa percentual');
   await shot(page, 'precos');
-  await plans.getByRole('listitem').filter({ hasText: 'de 151 a 350' }).getByRole('link', { name: '14 dias grátis' }).click();
+  await plans.getByRole('listitem').filter({ hasText: 'de 301 a 470' }).getByRole('link', { name: '14 dias grátis' }).click();
   await page.waitForURL('**/cadastro?plano=profissional');
   ok(await seen(page.getByText('14 dias grátis · plano Pro')), 'cadastro lembra o plano escolhido');
 
@@ -74,7 +74,7 @@ try {
   ok(await seen(resumo.getByText('Hoje você paga R$ 0,00')) && await seen(resumo.getByText('R$ 149,99')), 'resumo mostra R$ 0,00 hoje e o valor do plano');
   await shot(page, 'assinar');
   ok((await page.goto(`${BASE}/dashboard`))?.url().includes('/assinar'), 'sem assinar, o painel manda para a assinatura');
-  await page.locator('label', { hasText: 'de 151 a 350' }).click();
+  await page.locator('label', { hasText: 'de 301 a 470' }).click();
   ok(await seen(resumo.getByText('R$ 149,99')), 'escolher o plano Pro na tela de assinatura');
   await page.getByLabel('CPF ou CNPJ').fill('111.111.111-11');
   await page.getByRole('checkbox').check();

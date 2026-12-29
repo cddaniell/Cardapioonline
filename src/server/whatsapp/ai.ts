@@ -26,7 +26,7 @@ export function aiDailyLimit(env: Env = process.env): number {
 }
 /**
  * Teto opcional definido no servidor (WHATSAPP_AI_DAILY_LIMIT). O limite de cada loja vem do plano
- * (Essencial 100, Pro 300, Premium 800 respostas por dia); o teto só reduz, nunca aumenta.
+ * (Essencial 100 respostas por dia; Pro e Premium sem limite); o teto só reduz, nunca aumenta.
  */
 export function aiEnvCap(env: Env = process.env): number | null {
   if (env.WHATSAPP_AI_DAILY_LIMIT === undefined || env.WHATSAPP_AI_DAILY_LIMIT.trim() === '') return null;
@@ -34,9 +34,27 @@ export function aiEnvCap(env: Env = process.env): number | null {
   return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
+const Item = z.object({
+  produto: z.string().describe('Código do produto, ex.: P3'),
+  tamanho: z.string().nullable().describe('Código do tamanho, ex.: T2; null se o produto não tem tamanhos'),
+  sabores: z.array(z.string()).nullable().describe('Pizza com mais de um sabor: códigos das outras pizzas da mesma categoria'),
+  adicionais: z.array(z.string()).nullable().describe('Códigos dos adicionais, ex.: G1.2'),
+  quantidade: z.number().int(),
+  observacao: z.string().nullable().describe('Ex.: sem cebola'),
+});
+const Draft = z.object({
+  itens: z.array(Item),
+  tipo: z.enum(['entrega', 'retirada']),
+  bairro: z.string().nullable().describe('Código do bairro, ex.: B2 (só entrega por bairros)'),
+  rua: z.string().nullable(), numero: z.string().nullable(), complemento: z.string().nullable(), referencia: z.string().nullable(),
+  pagamento: z.enum(['dinheiro', 'cartao', 'pix']),
+  troco: z.string().nullable().describe('Troco para quanto, em reais; null se não precisa'),
+  nome: z.string().nullable().describe('Nome do cliente para o pedido'),
+});
 const Answer = z.object({
-  resposta: z.string().describe('Mensagem para o cliente, curta, em português do Brasil.'),
-  acao: z.enum(['responder', 'cardapio', 'atendente']),
+  resposta: z.string().describe('Mensagem para o cliente, curta, em português do Brasil. Com acao "pedido", uma frase curta (o resumo é montado pelo sistema).'),
+  acao: z.enum(['responder', 'cardapio', 'atendente', 'pedido']),
+  pedido: Draft.nullable().optional().describe('Preencha só com acao "pedido", quando já souber todos os itens, entrega ou retirada, endereço, pagamento e nome.'),
 });
 
 export interface AiSpend { tokens: number; costMicroUsd: number }
@@ -46,7 +64,7 @@ export interface AiSpend { tokens: number; costMicroUsd: number }
  * onSpend recebe o custo de toda chamada que a Anthropic cobrou (também as recusadas).
  */
 export async function askAi(
-  brief: string, customer: string, turns: { role: 'user' | 'assistant'; content: string }[], onSpend?: (s: AiSpend) => void,
+  brief: string, customer: string, turns: { role: 'user' | 'assistant'; content: string }[], onSpend?: (s: AiSpend) => void, catalog?: string | null,
 ): Promise<AiAnswer | null> {
   if (!aiConfigured() || !turns.length) return null;
   const client = new Anthropic({ timeout: 15_000, maxRetries: 1 });
@@ -57,9 +75,9 @@ export async function askAi(
     ...(hasServerFallback(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
     output_config: { effort: 'low', format: betaZodOutputFormat(Answer) },
     system: [
-      { type: 'text', text: systemPrompt() },
-      // Instruções + resumo da loja: iguais para todos os clientes, ficam em cache (leitura a 1/10 do preço).
-      { type: 'text', text: `Resumo da loja (dados oficiais):\n\n${brief}`, cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: systemPrompt(!!catalog) },
+      // Instruções + resumo da loja (+ cardápio com códigos): iguais para todos os clientes, ficam em cache (leitura a 1/10 do preço).
+      { type: 'text', text: `Resumo da loja (dados oficiais):\n\n${brief}${catalog ? `\n\n${catalog}` : ''}`, cache_control: { type: 'ephemeral' } },
       { type: 'text', text: customer },
     ],
     messages: turns,
@@ -72,6 +90,8 @@ export async function askAi(
   }
   if (res.stop_reason === 'refusal' || res.stop_reason === 'max_tokens') return null;
   const out = res.parsed_output;
-  if (!out || !out.resposta.trim()) return null;
-  return out;
+  if (!out) return null;
+  if (out.acao === 'pedido' && !(catalog && out.pedido)) return out.resposta.trim() ? { resposta: out.resposta, acao: 'responder' } : null;
+  if (!out.resposta.trim() && out.acao !== 'pedido') return null;
+  return { resposta: out.resposta, acao: out.acao, ...(out.acao === 'pedido' && out.pedido ? { pedido: out.pedido } : {}) };
 }

@@ -1,3 +1,4 @@
+import './turno.css';
 import { Logo } from '@/components/logo';
 import { Sidebar, type NavItem } from '@/components/shell/sidebar';
 import { UserMenu } from '@/components/shell/user-menu';
@@ -20,11 +21,13 @@ import { withTenant } from '@/server/db';
 import { loadSubscription, phaseOf } from '@/server/billing/subscription';
 
 const groups: Record<string, string> = {
-  'visao-geral': 'Início', pedidos: 'Operação', pdv: 'Operação', caixa: 'Operação', cozinha: 'Operação',
-  mesas: 'Operação', entregas: 'Operação', cardapio: 'Catálogo', estoque: 'Catálogo', compras: 'Catálogo',
-  clientes: 'Relacionamento', avaliacoes: 'Relacionamento', atendimento: 'Relacionamento', whatsapp: 'Relacionamento', fidelidade: 'Relacionamento', marketing: 'Relacionamento',
-  financeiro: 'Gestão', relatorios: 'Gestão', funcionarios: 'Gestão', pagamentos: 'Gestão', cobranca: 'Gestão',
-  configuracoes: 'Administração', integracoes: 'Administração', privacidade: 'Administração',
+  'visao-geral': '', pedidos: 'Vender', pdv: 'Vender', caixa: 'Vender', mesas: 'Vender',
+  atendimento: 'Atender', cozinha: 'Atender', entregas: 'Atender',
+  cardapio: 'Cardápio', estoque: 'Cardápio', compras: 'Cardápio',
+  clientes: 'Gestão', avaliacoes: 'Gestão', fidelidade: 'Gestão', marketing: 'Gestão',
+  financeiro: 'Gestão', relatorios: 'Gestão', cobranca: 'Gestão',
+  configuracoes: 'Configurações', funcionarios: 'Configurações', pagamentos: 'Configurações',
+  whatsapp: 'Configurações', integracoes: 'Configurações', privacidade: 'Configurações',
 };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -43,9 +46,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
     state: m.phase > CURRENT_PHASE ? 'fase' : m.feature && !hasFeature(access.entitlements, m.feature) ? 'bloqueado' : 'ativo',
   }));
 
+  // Número de conversas esperando a equipe, no atalho "Conversas" do celular.
+  const badges: Record<string, number> = {};
+  if (can(access, 'clientes.visualizar') && hasFeature(access.entitlements, 'whatsapp_api')) {
+    const [w] = await withTenant(access.tenantId, tx => tx`SELECT count(*)::int AS n FROM whatsapp_conversations WHERE human_until > now() AND human_requested_at IS NOT NULL`).catch(() => [{ n: 0 }]);
+    badges['/dashboard/atendimento'] = w?.n ?? 0;
+  }
+
   return (
-    <div className="flex min-h-dvh">
-      <Sidebar items={items} title={<Logo name={brand.nome} href="/dashboard" />}
+    <div className="turno flex min-h-dvh">
+      <Sidebar items={items} badges={badges} title={<Logo name={brand.nome} href="/dashboard" />}
         footer={<div className="space-y-2">
           {user.platformRole && <a href="/admin" className="flex h-9 items-center justify-center rounded-lg bg-stone-900 text-sm font-medium text-white dark:bg-white dark:text-stone-900">Admin da plataforma</a>}
           <p className="text-xs text-stone-500">{access.roleName}</p>
@@ -78,7 +88,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {!access.support && !user.emailVerified && emailConfirmationRequired() && <VerifyEmailBanner />}
         {can(access, 'pedidos.visualizar') && !access.entitlements.restricted && <OrderAlerts />}
         <PwaRegister />
-        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>
     </div>
   );

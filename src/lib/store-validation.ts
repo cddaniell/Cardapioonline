@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { parseMoney } from './money';
-import { isTimezone } from './hours';
+import { isTimezone, isUf } from './hours';
 
 /**
  * Validação das telas de horário e de entrega. As linhas chegam como JSON num campo oculto
@@ -20,6 +20,8 @@ const cents = (label: string, max: number) => z.string().transform((v, ctx) => {
 
 export const hoursSchema = z.object({
   timezone: z.string().refine(isTimezone, 'Fuso horário inválido.'),
+  state: z.string().trim().toUpperCase().refine(isUf, 'Escolha o estado da loja.'),
+  city: z.string().trim().min(2, 'Escreva a cidade da loja.').max(80, 'Nome da cidade muito longo.'),
   shifts: json(z.array(z.object({ weekday: z.number().int().min(0).max(6), opens: time, closes: time })).max(28)),
 });
 

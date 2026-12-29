@@ -1,4 +1,6 @@
 'use server';
+import { after } from 'next/server';
+import { drainWhatsappStore } from '@/server/whatsapp/outbox';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { withTenant } from '@/server/db';
@@ -29,6 +31,7 @@ export async function changeStatusAction(_: ActionState, form: FormData): Promis
     const actor = await ctx('pedidos.atualizar_status');
     const d = z.object({ id: z.uuid(), seen: statusSchema, to: statusSchema }).parse(Object.fromEntries(form));
     const r = await withTenant(actor.tenantId, async tx => orders.changeStatus(tx, (await currentStore(tx)).id, actor, d.id, d.seen, d.to));
+    if (r.notifyStore) after(() => drainWhatsappStore(actor.tenantId, r.notifyStore!));
     done();
     return { ok: true, message: `Pedido #${r.number}: ${ORDER_STATUS[r.status]}.` };
   });
@@ -42,6 +45,7 @@ export async function cancelOrderAction(_: ActionState, form: FormData): Promise
       reason: z.string().trim().min(3, 'Escreva o motivo (o cliente vai ver).').max(200, 'Use até 200 caracteres.'),
     }).parse(Object.fromEntries(form));
     const r = await withTenant(actor.tenantId, async tx => orders.cancelOrder(tx, (await currentStore(tx)).id, actor, d.id, d.seen, d.reason));
+    if (r.notifyStore) after(() => drainWhatsappStore(actor.tenantId, r.notifyStore!));
     // Pix online: pendente → cobrança apagada; pago → valor devolvido ao cliente.
     let pix: string | null = null;
     try { pix = await settleCancelledOrder(d.id); } catch { pix = 'falhou'; }

@@ -4,7 +4,7 @@ import { audit } from '../audit';
 import { mediaUrl } from '../media/storage';
 import type { ZoneInput } from '@/lib/zone-validation';
 import type { ZoneShape } from '@/lib/zones';
-import { isTimezone, localDate, storeState, weeklyProblem, type SpecialDay, type WeeklyShift } from '@/lib/hours';
+import { isTimezone, isUf, localDate, storeState, weeklyProblem, type SpecialDay, type WeeklyShift } from '@/lib/hours';
 
 /**
  * Configurações operacionais da loja: horários, datas especiais, pausa, entrega, pagamento, logo e capa.
@@ -26,16 +26,19 @@ export async function loadHours(tx: Tx, storeId: string) {
 }
 
 /** Troca a grade da semana inteira de uma vez (é o que a tela edita). */
-export async function saveWeeklyHours(tx: Tx, storeId: string, w: Who, timezone: string, shifts: WeeklyShift[]) {
+export async function saveWeeklyHours(tx: Tx, storeId: string, w: Who, timezone: string, shifts: WeeklyShift[], place?: { city: string; state: string }) {
   if (!isTimezone(timezone)) throw new AppError('invalido', 'Fuso horário inválido.');
+  if (place && !isUf(place.state)) throw new AppError('invalido', 'Escolha o estado da loja.');
   const problem = weeklyProblem(shifts);
   if (problem) throw new AppError('invalido', problem);
-  const r = await tx`UPDATE stores SET timezone = ${timezone} WHERE id = ${storeId} AND deleted_at IS NULL`;
+  const r = place
+    ? await tx`UPDATE stores SET timezone = ${timezone}, city = ${place.city}, state = ${place.state} WHERE id = ${storeId} AND deleted_at IS NULL`
+    : await tx`UPDATE stores SET timezone = ${timezone} WHERE id = ${storeId} AND deleted_at IS NULL`;
   if (r.count === 0) throw new AppError('nao_encontrado', 'Loja não encontrada.');
   await tx`DELETE FROM business_hours WHERE store_id = ${storeId}`;
   for (const [i, s] of shifts.entries())
     await tx`INSERT INTO business_hours (tenant_id, store_id, weekday, opens_at, closes_at, position) VALUES (${w.tenantId}, ${storeId}, ${s.weekday}, ${s.opens}, ${s.closes}, ${i})`;
-  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'loja.horarios_alterados', targetType: 'store', targetId: storeId, metadata: { turnos: shifts.length, fuso: timezone }, ip: w.ip });
+  await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'loja.horarios_alterados', targetType: 'store', targetId: storeId, metadata: { turnos: shifts.length, fuso: timezone, ...(place ? { cidade: place.city, uf: place.state } : {}) }, ip: w.ip });
 }
 
 export async function addSpecialDay(tx: Tx, storeId: string, w: Who, d: { date: string; closed: boolean; opens: string | null; closes: string | null; note: string }) {
@@ -67,14 +70,14 @@ export async function setPause(tx: Tx, storeId: string, w: Who, p: { off: true }
 }
 
 export interface StoreOps {
-  id: string; slug: string; timezone: string; orders_paused: boolean; paused_until: Date | null;
+  id: string; slug: string; timezone: string; city: string | null; state: string | null; orders_paused: boolean; paused_until: Date | null;
   accepts_delivery: boolean; accepts_pickup: boolean; pickup_eta_minutes: number; pay_cash: boolean; pay_card: boolean; pay_pix: boolean;
   logo: { storage: string; key_large: string; key_small: string } | null; cover: { storage: string; key_large: string; key_small: string } | null;
 }
 
 export async function loadStoreOps(tx: Tx, storeId: string) {
   const [s] = await tx<StoreOps[]>`
-    SELECT s.id, s.slug, s.timezone, s.orders_paused, s.paused_until, s.accepts_delivery, s.accepts_pickup, s.pickup_eta_minutes, s.pay_cash, s.pay_card, s.pay_pix,
+    SELECT s.id, s.slug, s.timezone, s.city, s.state, s.orders_paused, s.paused_until, s.accepts_delivery, s.accepts_pickup, s.pickup_eta_minutes, s.pay_cash, s.pay_card, s.pay_pix,
       CASE WHEN l.id IS NULL THEN NULL ELSE json_build_object('storage', l.storage, 'key_large', l.key_large, 'key_small', l.key_small) END AS logo,
       CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object('storage', c.storage, 'key_large', c.key_large, 'key_small', c.key_small) END AS cover
     FROM stores s LEFT JOIN media_files l ON l.id = s.logo_image_id LEFT JOIN media_files c ON c.id = s.cover_image_id

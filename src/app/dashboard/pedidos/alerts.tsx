@@ -6,7 +6,8 @@ import { BellRing, Volume2, VolumeX } from 'lucide-react';
 import { STALE_MINUTES } from '@/lib/order-status';
 
 const POLL_MS = 15_000;
-const STALE_REMINDER_MS = 60_000;
+/** Enquanto houver pedido esperando aceite, o som se repete (como nos apps de entrega). */
+const REPEAT_MS = 30_000;
 const SOUND_KEY = 'som-pedidos';
 
 type Pulse = { novos: number; parados: number; ultimo: number; chegadas: number };
@@ -83,7 +84,8 @@ export function OrderAlerts() {
           setFresh(p.ultimo);
           ring();
           if (pathRef.current.startsWith('/dashboard/pedidos') || pathRef.current === '/dashboard') router.refresh();
-        } else if (p.parados > 0 && Date.now() - lastStaleDing.current >= STALE_REMINDER_MS) {
+          lastStaleDing.current = Date.now();
+        } else if (p.novos > 0 && Date.now() - lastStaleDing.current >= REPEAT_MS) {
           if (last.current !== null) ring();
           lastStaleDing.current = Date.now();
         } else if (pathRef.current === '/dashboard/pedidos') router.refresh(); // atualiza o tempo de espera
@@ -91,11 +93,22 @@ export function OrderAlerts() {
       } catch { /* sem conexão: tenta de novo no próximo ciclo */ }
     }
     check();
-    const t = setInterval(() => { if (document.visibilityState === 'visible') check(); }, POLL_MS);
+    // Consulta também com a aba em segundo plano ou a tela apagada: o pedido não pode chegar em silêncio.
+    const t = setInterval(check, POLL_MS);
     const onVisible = () => { if (document.visibilityState === 'visible') check(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { stop = true; clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
   }, [ring, router]);
+
+  // Com o som ligado, mantém a tela acesa (tablet ou celular no balcão) enquanto o painel está aberto.
+  useEffect(() => {
+    if (sound !== 'ligado' || !('wakeLock' in navigator)) return;
+    let lock: { release(): Promise<void> } | null = null;
+    const take = () => { if (document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(l => { lock = l; }).catch(() => {}); };
+    take();
+    document.addEventListener('visibilitychange', take);
+    return () => { document.removeEventListener('visibilitychange', take); lock?.release().catch(() => {}); };
+  }, [sound]);
 
   // Quantidade de pedidos novos no título da aba. A navegação troca o título, então ele é reaplicado.
   const novos = pulse?.novos ?? 0;
@@ -132,7 +145,7 @@ export function OrderAlerts() {
       {sound !== 'ligado' && (sound === 'bloqueado' || path === '/dashboard' || path.startsWith('/dashboard/pedidos')) && (
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-200 bg-stone-50 px-4 py-2 text-sm sm:px-6 dark:border-stone-800 dark:bg-stone-900">
           <VolumeX className="size-5 shrink-0 text-stone-500" aria-hidden />
-          <p className="flex-1">{sound === 'bloqueado' ? 'O navegador bloqueou o som. Toque no botão para liberar.' : 'Ligue o som para ouvir quando chegar pedido.'}</p>
+          <p className="flex-1">{sound === 'bloqueado' ? 'O navegador bloqueou o som. Toque no botão para liberar.' : 'Ligue o som: ele toca a cada 30 segundos até alguém aceitar o pedido.'}</p>
           <button onClick={enableSound} className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white"><Volume2 className="size-4" aria-hidden />Ligar som</button>
         </div>
       )}

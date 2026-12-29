@@ -9,6 +9,7 @@ import sharp from 'sharp';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { LOJAS, type Loja } from './lojas/lojas';
+import { TERMS_VERSION } from '../../src/lib/legal';
 import { hashPassword } from '../../src/server/auth/password';
 
 const url = process.env.DATABASE_URL ?? '';
@@ -44,7 +45,7 @@ await sql.begin(async tx => {
   await tx`SELECT set_config('app.scope', 'platform', true)`;
   if ((await tx`SELECT 1 FROM stores WHERE slug = ${DEMO.slug}`).length) { console.log('Loja de demonstração já existe.'); return; }
   const [u] = await tx`INSERT INTO users (full_name, email, phone, whatsapp, password_hash, email_verified_at, terms_accepted_at, terms_version)
-    VALUES ('Dono Demonstração', ${DEMO.email}, '63900000000', '63900000000', ${await hashPassword(DEMO.senha)}, now(), now(), '1') RETURNING id`;
+    VALUES ('Dono Demonstração', ${DEMO.email}, '63900000000', '63900000000', ${await hashPassword(DEMO.senha)}, now(), now(), ${TERMS_VERSION}) RETURNING id`;
   const [t] = await tx`INSERT INTO tenants (name, created_by) VALUES (${DEMO.nome}, ${u.id}) RETURNING id`;
   const [st] = await tx`INSERT INTO stores (tenant_id, slug, name, segment, description, whatsapp, street, number, district, city, state, is_published, timezone, tables_enabled)
     VALUES (${t.id}, ${DEMO.slug}, ${DEMO.nome}, ${X ? X.segmento : LOU ? 'Pizzaria' : 'Hamburgueria'}, ${X ? X.descricao : LOU ? 'Pizzas tradicionais e especiais, esfihas abertas, sucos naturais e cremes.' : 'Hambúrguer na brasa, batata crocante e entrega rápida.'}, '63900000000', 'Rua Exemplo', '100', ${BAIRRO}, 'Palmas', 'TO', true, 'America/Araguaina', true) RETURNING id`;

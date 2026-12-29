@@ -8,12 +8,13 @@ import { hasFeature } from '@/server/authz/entitlements';
 import { withTenant } from '@/server/db';
 import { currentStore } from '@/server/menu/service';
 import { appUrl } from '@/server/mailer';
-import { accountStatus, listConversations } from '@/server/whatsapp/service';
+import { accountStatus, listConversations, metaApp } from '@/server/whatsapp/service';
+import { FacebookConnect } from './facebook-connect';
 import { aiConfigured, aiEnvCap } from '@/server/whatsapp/ai';
 import { aiPlanDailyLimit } from '@/server/billing/subscription';
 import { transcriptionConfigured } from '@/server/whatsapp/transcribe';
 import { BUTTONS, greetingText } from '@/lib/whatsapp-bot';
-import { AiToggleForm, ConnectForm, CopyField, DisconnectForm, GreetingForm, PersonaForm, ReleaseForm, TestConnectionForm, ToggleForm } from './ui';
+import { OrderAlertsForm, AiOrdersForm, AiToggleForm, ConnectForm, CopyField, DisconnectForm, GreetingForm, PersonaForm, ReleaseForm, TestConnectionForm, ToggleForm } from './ui';
 import { OutLink, WhatsappGuide, type GuideStep } from './guide';
 import { stepStates } from '@/lib/whatsapp-guide';
 
@@ -34,6 +35,7 @@ export default async function WhatsappPage() {
     return { store, acc: await accountStatus(tx, store.id), convs: await listConversations(tx, store.id), aiLimit: await aiPlanDailyLimit(tx, access.tenantId, aiEnvCap()) };
   });
   const aiReady = aiConfigured();
+  const fb = metaApp();
   const audioReady = aiReady && transcriptionConfigured();
   const now = new Date();
   const waiting = convs.filter(c => c.humanUntil && c.humanUntil > now);
@@ -65,8 +67,9 @@ export default async function WhatsappPage() {
               : 'Áudios: a plataforma ainda não ativou a escuta de áudios. Quando o cliente mandar áudio, o robô pede para escrever.'}
           </p>
           {aiLimit === 0 && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" data-testid="ia-sem-plano">A IA está pausada porque a mensalidade está em aberto. Regularize em <Link href="/dashboard/cobranca" className="underline">Cobrança</Link> e ela volta na hora. Enquanto isso, o robô responde com os botões.</p>}
-          {acc.aiEnabled && aiLimit > 0 && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</p>}
+          {acc.aiEnabled && aiLimit > 0 && <p className="text-sm text-stone-600 dark:text-stone-400" data-testid="ia-hoje">Respostas com IA hoje: <b>{acc.aiToday}</b>{Number.isFinite(aiLimit) ? <> de {aiLimit}. Passando disso, o robô de botões responde até amanhã.</> : <>. Seu plano não tem limite diário.</>}</p>}
           <AiToggleForm enabled={acc.aiEnabled} />
+          {acc.aiEnabled && <AiOrdersForm enabled={acc.aiOrders} />}
         </>
       ) : <p className="text-sm text-stone-600 dark:text-stone-400">A plataforma ainda não ativou a IA. Enquanto isso, o robô responde com os botões. Você já pode escolher o nome e o jeito de falar abaixo.</p>}
     </div>
@@ -157,7 +160,7 @@ export default async function WhatsappPage() {
       {waiting.length > 0 && (
         <p role="alert" data-testid="aviso-atendente" className="mb-4 flex gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-200 dark:ring-amber-900">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span><b>{waiting.length === 1 ? '1 cliente pediu' : `${waiting.length} clientes pediram`} atendente.</b> Responda pelo WhatsApp da loja. O robô fica quieto com esse cliente por 2 horas, ou até você tocar em &quot;Devolver ao robô&quot;.</span>
+          <span><b>{waiting.length === 1 ? '1 cliente pediu' : `${waiting.length} clientes pediram`} atendente.</b> Responda pelo painel, em Atendimento. O robô fica quieto com esse cliente por 2 horas, ou até você tocar em &quot;Devolver ao robô&quot;.</span>
         </p>
       )}
 
@@ -165,12 +168,25 @@ export default async function WhatsappPage() {
         <div className="space-y-6 xl:col-span-2">
           {manage && (
             <Card className="space-y-5" data-testid="config-whatsapp">
-              <WhatsappGuide steps={steps} />
+              {fb && !acc.connected ? (
+                <>
+                  <div>
+                    <h2 className="text-lg font-semibold">Conecte o WhatsApp da loja</h2>
+                    <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">Escolha como quer usar. Leva uns 3 minutos e é tudo numa janela da Meta.</p>
+                  </div>
+                  <FacebookConnect appId={fb.appId} configId={fb.configId} />
+                  <details className="rounded-xl p-3 text-sm ring-1 ring-stone-200 dark:ring-stone-800">
+                    <summary className="cursor-pointer font-medium">Prefere conectar à mão, com o seu próprio app da Meta? (avançado)</summary>
+                    <div className="mt-4"><WhatsappGuide steps={steps} /></div>
+                  </details>
+                </>
+              ) : <WhatsappGuide steps={steps} />}
               {acc.connected && (
                 <div className="space-y-4 border-t border-stone-200 pt-5 dark:border-stone-800">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-semibold">Número da loja</h2>
                     {acc.enabled ? <Badge tone="success">Robô ligado</Badge> : <Badge tone="warning">Robô desligado</Badge>}
+                    {acc.coexistence && <Badge tone="success">Mesmo número do app no celular</Badge>}
                     {acc.webhookVerifiedAt ? <Badge tone="success">Aviso confirmado pela Meta</Badge> : <Badge tone="warning">Falta salvar o aviso na Meta</Badge>}
                   </div>
                   <p className="text-sm" data-testid="numero-whatsapp">
@@ -181,8 +197,9 @@ export default async function WhatsappPage() {
                   {acc.outboxAttention > 0 && <p className="text-sm">Respostas com falha ou sem confirmação nas últimas 24 horas: {acc.outboxAttention}. Confira a conversa no WhatsApp.</p>}
                   {acc.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200 dark:bg-red-950/30 dark:text-red-200 dark:ring-red-900">Última falha ao responder: {acc.lastError}</p>}
                   <ToggleForm enabled={acc.enabled} />
+                  {manage && acc.webhookVerifiedAt && <OrderAlertsForm enabled={acc.orderAlerts} template={acc.orderTemplate} events={acc.alertEvents} templateStatus={acc.templateStatus} templateReason={acc.templateReason} templateCheckedAt={acc.templateCheckedAt} hasWaba={acc.hasWaba} />}
                   <GreetingForm greeting={acc.greeting} placeholder={defaultHello} />
-                  <details className="text-sm"><summary className="cursor-pointer py-2 underline">Trocar número ou token…</summary><ConnectForm reconnect /></details>
+                  <details className="text-sm"><summary className="cursor-pointer py-2 underline">Trocar número ou token…</summary>{fb && <div className="mb-4"><FacebookConnect appId={fb.appId} configId={fb.configId} /></div>}<ConnectForm reconnect /></details>
                   <DisconnectForm />
                 </div>
               )}
@@ -207,7 +224,7 @@ export default async function WhatsappPage() {
                         <p className="truncate text-sm text-stone-600 dark:text-stone-400">{phoneLabel(c.waId)}{c.lastInAt ? ` · ${when(c.lastInAt)}` : ''}{c.lastText ? ` · “${BUTTONS.find(b => b.id === c.lastText)?.title ?? c.lastText}”` : ''}</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <a href={`https://wa.me/${c.waId}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-700">
+                        <a href={`/dashboard/atendimento?conversa=${c.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-700">
                           <MessageCircle className="size-4" aria-hidden />Responder</a>
                         {human && <ReleaseForm id={c.id} />}
                       </div>
