@@ -1,0 +1,151 @@
+{
+  "id": "ap2-ia",
+  "modelo": "apresentacao",
+  "objetivo": "Mostrar a IA que atende no WhatsApp",
+  "publico": "donos de lanchonete, restaurante e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "comercial",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 118,
+    "volume": 0.3
+  },
+  "capa": {
+    "titulo": "IA no seu *WhatsApp*",
+    "src": "telas/acaiteria-topo.png"
+  },
+  "publicacao": {
+    "legenda": "A IA responde o cliente no WhatsApp com os dados do seu cardápio e manda o link do pedido. Precisa do WhatsApp Business da loja conectado.\n\nConversa simulada para demonstração.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.\n\nGravação do sistema com loja e dados de demonstração.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#acaiteria",
+      "#whatsappbusiness"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Cliente chamou no WhatsApp e você tá ocupado? A IA responde!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Cliente chamou e você tá *ocupado?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "A IA *responde!*",
+          "modo": "resposta",
+          "palavra": "IA"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Ela tira dúvida de entrega, taxa e tempo.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "IA",
+      "clipes": [
+        {
+          "src": "gravacoes/acaiteria/ia-responde.mp4",
+          "de": 0.2,
+          "vel": 0.7,
+          "titulo": "Tira *dúvidas*",
+          "mira": 1
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Conhece o seu cardápio e fala o preço certo.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Cardápio",
+      "clipes": [
+        {
+          "src": "gravacoes/acaiteria/ia-responde.mp4",
+          "de": 1.8,
+          "vel": 0.9,
+          "titulo": "Conhece o *cardápio*",
+          "mira": 1
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "E manda o link pro cliente montar o pedido.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Link",
+      "clipes": [
+        {
+          "src": "gravacoes/acaiteria/ia-responde.mp4",
+          "de": 10.1,
+          "vel": 1,
+          "titulo": "E manda o *link*",
+          "mira": 1
+        },
+        {
+          "src": "gravacoes/acaiteria/cliente-pede.mp4",
+          "de": 2.3,
+          "vel": 0.95,
+          "titulo": "O cliente *monta*",
+          "mira": 0.55,
+          "palavra": "montar"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O pedido cai direto no seu painel.",
+      "energia": 4,
+      "atraso": 0.12,
+      "letreiro": "Pedido novo",
+      "clipes": [
+        {
+          "src": "gravacoes/acaiteria/painel-recebe.mp4",
+          "de": 14.06,
+          "vel": 0.45,
+          "titulo": "Cai no *painel*",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.5,
+          "aparelho": "janela"
+        }
+      ]
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Atendimento com IA, na sua loja!",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Atendimento *com IA*",
+          "modo": "resposta"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "Teste o NextMenu grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ],
+  "aviso": "Telas reais do sistema. Conversa simulada, com loja fictícia"
+}

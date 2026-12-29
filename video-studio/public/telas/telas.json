@@ -291,5 +291,54 @@
   "h": 1891,
   "dpr": 3,
   "focos": {}
+ },
+ "loupizza-topo": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2
+ },
+ "hamburgueria-topo": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2
+ },
+ "acaiteria-topo": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2
+ },
+ "marmitaria-topo": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2
+ },
+ "cafeteria-topo": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2
+ },
+ "hamburgueria-comanda": {
+  "w": 288,
+  "h": 454,
+  "dpr": 3,
+  "focos": {}
+ },
+ "marmitaria-comanda": {
+  "w": 288,
+  "h": 472,
+  "dpr": 3,
+  "focos": {}
+ },
+ "cafeteria-comanda": {
+  "w": 287,
+  "h": 454,
+  "dpr": 3,
+  "focos": {}
+ },
+ "acaiteria-comanda": {
+  "w": 287,
+  "h": 471,
+  "dpr": 3,
+  "focos": {}
  }
 }

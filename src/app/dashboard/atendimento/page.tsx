@@ -63,7 +63,7 @@ export default async function AtendimentoPage({ searchParams }: {
     {/* No celular, com uma conversa aberta, a tela vira a conversa (como no WhatsApp). */}
     <div className={thread ? 'hidden lg:block' : undefined}>{header}</div>
     <LiveRefresh />
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
       <Card className={`space-y-4 ${thread ? 'hidden lg:block' : ''}`}>
         {push && <PushToggle publicKey={push.publicKey} />}
         <nav aria-label="Filtro" className="flex gap-2">

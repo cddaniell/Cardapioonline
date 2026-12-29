@@ -1,0 +1,181 @@
+{
+  "id": "cat-acaiteria",
+  "modelo": "categoria",
+  "objetivo": "Mostrar o NextMenu para donos de açaíteria",
+  "publico": "donos de açaíteria",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "comercial",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 122,
+    "volume": 0.3
+  },
+  "capa": {
+    "titulo": "Pra sua *açaíteria*",
+    "src": "telas/acaiteria-topo.png"
+  },
+  "publicacao": {
+    "legenda": "Tamanho, leite em pó, granola: o cliente monta, o valor soma sozinho e quem prepara vê tudo na tela.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.\n\nGravação do sistema com loja e dados de demonstração.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#acaiteria",
+      "#acai"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Sua açaíteria se perde nos adicionais? Então olha!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Sua açaíteria se perde *nos adicionais?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Então *olha!*",
+          "modo": "resposta",
+          "palavra": "Então"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O cliente abre o cardápio e escolhe o açaí.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Cardápio",
+      "clipes": [
+        {
+          "src": "gravacoes/acaiteria/cliente-pede.mp4",
+          "de": 0,
+          "mira": 0.2,
+          "vel": 0.62,
+          "titulo": "*Abre* o cardápio"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Escolhe o tamanho, coloca leite em pó e granola, e o valor já soma sozinho.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Do seu jeito",
+      "clipes": [
+        {
+          "src": "gravacoes/acaiteria/cliente-pede.mp4",
+          "de": 2.37,
+          "mira": 0.6,
+          "vel": 0.75,
+          "titulo": "*Monta* o açaí"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Escolhe como vai pagar e envia. Pronto, pedido recebido!",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Pedido",
+      "clipes": [
+        {
+          "src": "gravacoes/acaiteria/cliente-envia.mp4",
+          "de": 0.3,
+          "vel": 0.85,
+          "mira": 0.45,
+          "titulo": "*Envia* o pedido"
+        },
+        {
+          "src": "gravacoes/acaiteria/cliente-envia.mp4",
+          "de": 2.87,
+          "vel": 0.8,
+          "mira": 0.35,
+          "titulo": "Pedido *recebido!*",
+          "palavra": "Pronto"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Agora do lado da loja. O painel avisa que chegou pedido novo, e você confirma com um toque.",
+      "energia": 4,
+      "atraso": 0.12,
+      "letreiro": "Na loja",
+      "clipes": [
+        {
+          "src": "gravacoes/acaiteria/painel-recebe.mp4",
+          "de": 14.17,
+          "vel": 0.32,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.9,
+          "titulo": "O painel *avisa*"
+        },
+        {
+          "src": "gravacoes/acaiteria/painel-recebe.mp4",
+          "de": 15.92,
+          "vel": 0.8,
+          "aparelho": "janela",
+          "foco": {
+            "x": 270,
+            "y": 60,
+            "w": 700,
+            "h": 640
+          },
+          "focoEm": 0.1,
+          "titulo": "E você *confirma*",
+          "palavra": "você"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Quem monta o copo vê cada adicional na tela.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Preparo",
+      "clipes": [
+        {
+          "src": "gravacoes/acaiteria/cozinha.mp4",
+          "de": 0.4,
+          "mira": 0.42,
+          "vel": 0.7,
+          "titulo": "Cada *adicional* na tela"
+        }
+      ]
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Sua açaíteria no próximo nível!",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Sua açaíteria no *próximo nível*",
+          "modo": "resposta"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "Teste o NextMenu grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

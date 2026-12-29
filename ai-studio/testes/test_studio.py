@@ -159,6 +159,16 @@ class Conteudo(Base):
         self.assertTrue(marca.conferir('Premium por R$ 349,99')[0]); self.assertEqual(marca.conferir('Planos a partir de R$ 79,99 por mês. Teste grátis por 14 dias.'), ([], [])); self.assertTrue(marca.conferir('a' * 2300)[0]); self.assertTrue(marca.conferir('Aumente suas vendas em 40%')[1])
         with self.assertRaises(Aviso): pecas.aprovar(peca(legenda='R$ 349,99')['id'])
 
+    def test_categorias_alternam(self):
+        e = producao.escolher_categoria; self.assertEqual(e('Vídeo de estoque'), 'pizzaria'); self.assertEqual(e('Vídeo de estoque', ['pizzaria']), 'hamburgueria')
+        self.assertEqual(e('Vídeo novo', ['cafeteria', 'marmitaria', 'acaiteria', 'hamburgueria', 'pizzaria']), 'pizzaria')
+        self.assertEqual(e('Vídeo para açaíteria', ['acaiteria']), 'acaiteria'); self.assertEqual(e('Vídeo para hamburgueria e pizzaria', ['pizzaria']), 'hamburgueria')
+        cenas = [{'tipo': 'grito', 'fala': 'Oi?', 'texto': 'Oi?'}, {'tipo': 'tela', 'fala': 'Olha a cozinha.', 'titulo': 'Cozinha', 'clipe': 'cozinha'}, {'tipo': 'marca', 'fala': 'NextMenu!', 'cta': 'Teste'}]
+        for c, x in producao.CATEGORIAS.items():
+            b = producao.roteiro_video({'titulo': 't', 'capa': 'c', 'cenas': cenas}, 'x', c); self.assertEqual(b['cenas'][1]['clipes'][0]['src'], f'gravacoes/{x[0]}/cozinha.mp4')
+            self.assertTrue((producao.VIDEO / 'public' / b['capa']['src']).is_file())
+            for k in producao.CLIPES.values(): self.assertTrue((producao.VIDEO / 'public' / k['src'].replace('gravacoes/', f'gravacoes/{x[0]}/')).is_file())
+
     def test_roteiro(self):
         c = [{'tipo': 'grito', 'fala': 'Oi?', 'texto': 'Oi?'}, {'tipo': 'tela', 'fala': 'Olha.', 'titulo': 'Olha', 'clipe': 'cozinha'}, {'tipo': 'marca', 'fala': 'NextMenu!', 'cta': 'Teste'}]
         b = producao.roteiro_video({'titulo': 't', 'capa': 'c', 'cenas': c}, 'x'); self.assertEqual((b['voz'], len(b['cenas'])), ('nextmenu', 3))

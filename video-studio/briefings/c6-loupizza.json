@@ -12,7 +12,8 @@
     "volume": 0.3
   },
   "capa": {
-    "titulo": "Veja *funcionando*"
+    "titulo": "Veja *funcionando*",
+    "src": "telas/loupizza-topo.png"
   },
   "publicacao": {
     "legenda": "Do pedido no celular ao financeiro: o NextMenu funcionando, em gravações reais do sistema com dados de demonstração.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.",
@@ -52,8 +53,8 @@
         {
           "src": "gravacoes/loupizza/cliente-pede.mp4",
           "de": 0,
-          "mira": 0.35,
-          "vel": 0.9,
+          "mira": 0.2,
+          "vel": 0.62,
           "titulo": "1. *Abre* o cardápio"
         }
       ],

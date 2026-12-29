@@ -1,5 +1,9 @@
 # Changelog
 
+## [Não publicado]
+
+- **Atendimento no celular:** mensagem longa não alarga mais a lista de conversas nem corta a tela.
+
 ## [0.52.0] — 2026-12-27 — Capa inteira, sem cortar o texto
 
 - **Cardápio:** a capa enviada pela loja aparece inteira no topo, sem cortar textos no celular. Atrás do nome continua a própria imagem, desfocada. Lojas sem capa seguem com a ilustração padrão no topo todo.

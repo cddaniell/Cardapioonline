@@ -11,11 +11,11 @@ export class FakeAnthropic {
   requests: { headers: IncomingMessage['headers']; body: { model: string; system: { text: string }[]; messages: { role: string; content: string }[]; fallbacks?: unknown; output_config?: { effort?: string } } }[] = [];
   queue: ({ resposta: string; acao: string; pedido?: unknown } | { status: number } | { refusal: true })[] = [];
 
-  async start() {
+  async start(port = 0) {
     this.server = createServer((req, res) => this.handle(req).then(([status, body]) => {
       res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body));
     }));
-    await new Promise<void>(r => this.server.listen(0, '127.0.0.1', r));
+    await new Promise<void>(r => this.server.listen(port, '127.0.0.1', r));
     this.url = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
     return this;
   }

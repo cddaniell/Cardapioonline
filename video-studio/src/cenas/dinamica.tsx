@@ -1,4 +1,4 @@
-import { AbsoluteFill, Freeze, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Freeze, Img, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Etiqueta } from '../anim/elementos';
 import { TextoCinetico } from '../anim/texto';
 import { Midia, medidas } from '../anim/aparelhos';
@@ -86,9 +86,9 @@ export const CenaGravacao: React.FC<PropsCena<CenaDe<'gravacao'>>> = ({ c, q, co
   const topo = temTitulo || q.deitado ? v.y : q.topo, fundo = q.deitado ? q.h - q.base : q.legenda.y + q.legenda.h * 0.4, area = { x: v.x, y: topo, w: v.w, h: fundo - topo };
   const giro = `perspective(${1900 * u}px) translateX(${((1 - vir) * lado - sai * lado * -1) * area.w * 0.35}px) rotateY(${(1 - vir) * 62 * lado - sai * 50 * lado + Math.sin(t * 0.8) * 3 - lado * 4}deg) rotateX(${(1 - vir) * 8 + 2}deg) scale(${(0.86 + 0.14 * vir) * (1 + vida * 0.012)})`, op = Math.min(1, vir * 3) * (1 - sai * 0.7), borrado = Math.max(1 - vir, sai) > 0.06 ? `blur(${Math.max(1 - vir, sai) * 9 * u}px)` : undefined;
   const foneL = Math.min(area.w * 0.9, (q.deitado ? 520 : q.compacto ? 560 : 690) * u), foneH = foneL * 2.11, mira = k.mira ?? 0.3, sobra = Math.max(0, foneH - area.h), mira0 = i ? (c.clipes[i - 1].mira ?? 0.3) : mira;
-  const m = mira0 + (mira - mira0) * vai(t, ini, 0.9, 0, 1, EASE.suave), yF = area.y + (sobra ? -Math.min(sobra, Math.max(0, m * foneH - area.h / 2)) : (area.h - foneH) / 2);
+  const m = mira0 + (mira - mira0) * vai(t, ini, 0.9, 0, 1, EASE.suave), yF = area.y + (sobra ? -Math.min(sobra + Math.max(0, m - 0.8) * 650 * u, Math.max(0, m * foneH - area.h / 2)) : (area.h - foneH) / 2);
   const corte = `linear-gradient(transparent ${((area.y - 14 * u) / q.h) * 100}%, #000 ${((area.y + 26 * u) / q.h) * 100}%, #000 ${((fundo - 120 * u) / q.h) * 100}%, transparent ${(fundo / q.h) * 100}%)`;
-  const jw = area.w, jh = Math.min(area.h * 0.94, jw * (q.deitado ? 0.625 : q.compacto ? 0.72 : 0.98)), dW = q.deitado ? area.w * 0.94 : area.w, dH = q.deitado ? dW * 0.6 : Math.min(area.h * 0.5, dW * 0.6), dF = Math.min(dW * 0.44, area.h * 0.36), g = dadosGravacao(k.src), focoEm = ini + (k.focoEm ?? 0.5);
+  const jw = area.w, larga = (k.foco?.w ?? 0) > 860 ? jw * (k.foco!.h / k.foco!.w + 0.05) : Infinity, jh = Math.min(area.h * 0.94, larga, jw * (q.deitado ? 0.625 : q.compacto ? 0.72 : 0.98)), dW = q.deitado ? area.w * 0.94 : area.w, dH = q.deitado ? dW * 0.6 : Math.min(area.h * 0.5, dW * 0.6), dF = Math.min(dW * 0.44, area.h * 0.36), g = dadosGravacao(k.src), focoEm = ini + (k.focoEm ?? 0.5);
   return (
     <AbsoluteFill>
       {c.letreiro && <Letreiro texto={c.letreiro.toUpperCase()} q={q} cor={cor} opaco={0.11} tamanho={250} />}
@@ -101,6 +101,34 @@ export const CenaGravacao: React.FC<PropsCena<CenaDe<'gravacao'>>> = ({ c, q, co
         {!q.deitado && k.rotulos && k.rotulos.map((r, j) => <div key={j} style={{ position: 'absolute', right: 20 * u, top: area.h * (0.62 + j * 0.1), opacity: vai(t, ini + 0.35 + j * 0.25, 0.25), transform: `translateX(${(1 - vai(t, ini + 0.35 + j * 0.25, 0.4)) * 80 * u}px)` }}><Etiqueta texto={r} u={u} cor={cor} tamanho={34} /></div>)}
       </div>}
       {k.selo && g && <div style={{ position: 'absolute', left: 0, right: 0, top: q.deitado ? q.topo : fundo - 250 * u, display: 'flex', justifyContent: 'center', transform: `scale(${0.6 + 0.4 * vai(t, ini + (k.seloEm ?? 0.7), 0.35, 0, 1, EASE.mola)})`, opacity: vai(t, ini + (k.seloEm ?? 0.7), 0.12) * (1 - sai) }}><Etiqueta texto={k.selo} u={u} cor={cor} sino tamanho={44} /></div>}
+    </AbsoluteFill>
+  );
+};
+
+/** Comanda REAL do sistema (imagem da tela de impressão) saindo de uma impressora térmica desenhada, sem marca de fabricante. */
+export const CenaImpressora: React.FC<PropsCena<CenaDe<'impressora'>>> = ({ c, q, cor, atraso, palavras, dur }) => {
+  const t = useT(), { u } = q, v = q.visual, m = medidas(c.src), entra = vai(t, -0.02, 0.5), pw = Math.min(v.w * 0.62, 560 * u), ph = (pw * m.h) / m.w, folga = 26 * u;
+  const alto = 170 * u, base = q.legenda.y - 20 * u - alto, tempo = Math.min(2.2, dur * 0.5);
+  // O papel sai em trancos, linha a linha, como numa térmica. Se for mais alto que o espaço, o topo some por cima.
+  const p = vai(t, 0.35, tempo, 0, 1, x => x), passo = Math.min(1, Math.floor(p * 26) / 26 + Math.min(1, ((p * 26) % 1) * 2.5) / 26), saiu = passo * (ph + folga * 2);
+  const treme = p > 0 && p < 1 ? Math.sin(t * 90) * 1.6 * u : 0, x = v.x + (v.w - pw) / 2 - folga, w = pw + folga * 2;
+  const corte = `linear-gradient(transparent ${((v.y - 10 * u) / q.h) * 100}%, #000 ${((v.y + 50 * u) / q.h) * 100}%)`;
+  return (
+    <AbsoluteFill>
+      {c.letreiro && <Letreiro texto={c.letreiro.toUpperCase()} q={q} cor={cor} opaco={0.11} tamanho={250} />}
+      {c.titulo && <div style={{ position: 'absolute', left: q.titulo.x, top: q.titulo.y, width: q.titulo.w, height: q.titulo.h, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><TextoCinetico texto={c.titulo} tamanho={88 * u} inicio={-0.05} passo={0.045} cor={cor} alinhar="center" /></div>}
+      <AbsoluteFill style={{ transform: `translateY(${(1 - entra) * 300 * u}px)`, opacity: Math.min(1, entra * 3) }}>
+        <AbsoluteFill style={{ maskImage: corte, WebkitMaskImage: corte }}>
+          <div style={{ position: 'absolute', left: x, top: 0, width: w, height: base + 40 * u, overflow: 'hidden' }}>
+            <div style={{ position: 'absolute', left: 0, top: base + 40 * u - saiu, width: w, height: ph + folga * 2 + 60 * u, background: 'linear-gradient(90deg,#e9e7e2,#fff 12%,#fff 88%,#e4e2dd)', boxShadow: `0 0 ${50 * u}px rgba(0,0,0,.6)` }}><Img src={staticFile(c.src)} style={{ position: 'absolute', left: folga, top: folga, width: pw, height: ph }} /></div>
+          </div>
+          {c.marcas?.map((k, i) => { const em = Math.max(gatilho(k, palavras, atraso, tempo * k.y + 0.6), 0.35 + ((k.y * ph + folga + 60 * u) / (ph + folga * 2)) * tempo), a = vai(t, em, 0.35, 0, 1, EASE.mola), y = base + 40 * u - saiu + folga + k.y * ph; return <div key={i} style={{ position: 'absolute', [i % 2 ? 'left' : 'right']: q.lado, top: y, opacity: vai(t, em, 0.12), transform: `translateY(-50%) scale(${0.6 + 0.4 * a})` }}><Etiqueta texto={k.texto} u={u} cor={cor} tamanho={34} /></div>; })}
+        </AbsoluteFill>
+        <div style={{ position: 'absolute', left: x - 70 * u, top: base + treme, width: w + 140 * u, height: alto, borderRadius: 34 * u, background: 'linear-gradient(180deg,#4a4a4e 0%,#2a2a2d 22%,#17171a 100%)', boxShadow: `0 ${40 * u}px ${90 * u}px rgba(0,0,0,.8), 0 0 ${90 * u}px ${alfa(cor, 0.28)}, inset 0 ${2 * u}px 0 rgba(255,255,255,.25)` }}>
+          <div style={{ position: 'absolute', left: 46 * u, right: 46 * u, top: 28 * u, height: 16 * u, borderRadius: 8 * u, background: '#050505' }} />
+          <div style={{ position: 'absolute', right: 56 * u, bottom: 42 * u, width: 18 * u, height: 18 * u, borderRadius: '50%', background: p < 1 ? cor : COR.verde, boxShadow: `0 0 ${18 * u}px ${p < 1 ? cor : COR.verde}`, opacity: p < 1 ? 0.5 + 0.5 * Math.abs(Math.sin(t * 14)) : 1 }} />
+        </div>
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };

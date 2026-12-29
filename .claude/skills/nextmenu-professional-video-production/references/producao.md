@@ -20,7 +20,7 @@ O 13 não renderiza enquanto tiver campo `[preencher]` ou `autorizado: false`. �
 
 `fala` (narração), `titulo` (`*palavra*` fica laranja), `duracao` (vazio acompanha a fala), `energia` da trilha (1 a 6), `legenda` (`normal`, `grande`, `nao`). `palavra` prende a animação à palavra falada; `em` usa segundos.
 
-Tipos: mensagens, problemas, celular, paineis, notebook, reuniao, texto, antesDepois, planos, lista, oferta, depoimento, grafico, gritos, gravacao, marca. Em anúncio, prefira `gritos` e `gravacao`.
+Tipos: mensagens, problemas, celular, paineis, notebook, reuniao, texto, antesDepois, planos, lista, oferta, depoimento, grafico, gritos, gravacao, impressora, marca. Em anúncio, prefira `gritos` e `gravacao`.
 
 Imagem ou vídeo novo: envie pela interface (`npm run interface`) ou ponha em `video-studio/public/envios/`. Pela interface o tamanho é registrado sozinho.
 
@@ -29,6 +29,8 @@ Imagem ou vídeo novo: envie pela interface (`npm run interface`) ou ponha em `v
 `npm run gravar` grava 11 trechos reais em `public/gravacoes/`, com o segundo de cada toque em `gravacoes.json`: cliente-pede, cliente-envia, painel-recebe, cozinha, estoque, financeiro, relatorios, clientes, entregas, pc-tour, robo-responde. Refazer só um: `SO=estoque npm run gravar`.
 
 Na cena `gravacao`, cada clipe aceita `de` (segundo inicial), `vel`, `aparelho` (celular, janela, duo), `mira` (0 a 1, altura que a câmera segue no celular), `foco` (recorte da janela), `selo` e `palavra`.
+
+Na cena `impressora`, `src` é a imagem da comanda real (`telas/<loja>-comanda.png`, criada por `SO=imprimir`) e `marcas` são etiquetas presas à altura `y` do papel (0 a 1).
 
 O painel consulta pedidos novos de tempos em tempos. No vídeo o trecho de espera é cortado: diga que o pedido "cai no painel", nunca que é instantâneo.
 

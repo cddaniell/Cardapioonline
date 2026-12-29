@@ -1,0 +1,161 @@
+{
+  "id": "ap4-diferenca",
+  "modelo": "apresentacao",
+  "objetivo": "Explicar por que o sistema é melhor que papel, caderno e conversa solta",
+  "publico": "donos de lanchonete, restaurante e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "comercial",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 118,
+    "volume": 0.3
+  },
+  "capa": {
+    "titulo": "Por que o *NextMenu?*",
+    "src": "telas/cafeteria-topo.png"
+  },
+  "publicacao": {
+    "legenda": "Pedido, estoque, dinheiro e relatório no mesmo lugar. Mensalidade fixa e sem taxa por pedido.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.\n\nGravação do sistema com loja e dados de demonstração.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#cafeteria",
+      "#gestao"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Por que trocar o caderno pelo NextMenu? Eu te mostro!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Por que trocar o *caderno?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Eu te *mostro!*",
+          "modo": "resposta",
+          "palavra": "Eu"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Vendeu, o estoque baixa sozinho e avisa o que tá acabando.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Estoque",
+      "clipes": [
+        {
+          "src": "gravacoes/cafeteria/estoque-pc.mp4",
+          "de": 0.3,
+          "vel": 0.7,
+          "titulo": "O estoque *baixa sozinho*",
+          "foco": {
+            "x": 285,
+            "y": 60,
+            "w": 690,
+            "h": 640
+          },
+          "focoEm": 0.5,
+          "aparelho": "janela"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O financeiro mostra o que entrou e o que tem pra pagar.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Financeiro",
+      "clipes": [
+        {
+          "src": "gravacoes/cafeteria/financeiro-pc.mp4",
+          "de": 0.3,
+          "vel": 0.7,
+          "titulo": "O dinheiro *na tela*",
+          "foco": {
+            "x": 285,
+            "y": 60,
+            "w": 740,
+            "h": 680
+          },
+          "focoEm": 0.5,
+          "aparelho": "janela"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "E o relatório conta o que mais vendeu no mês.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Relatórios",
+      "clipes": [
+        {
+          "src": "gravacoes/cafeteria/relatorios-pc.mp4",
+          "de": 0.3,
+          "vel": 0.8,
+          "titulo": "O que *mais vende*",
+          "aparelho": "janela",
+          "foco": {
+            "x": 290,
+            "y": 60,
+            "w": 970,
+            "h": 735
+          },
+          "focoEm": 0.1
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Você acompanha tudo do celular, de onde estiver.",
+      "energia": 4,
+      "atraso": 0.12,
+      "letreiro": "No celular",
+      "clipes": [
+        {
+          "src": "gravacoes/cafeteria/visao-cel.mp4",
+          "de": 0.2,
+          "vel": 0.75,
+          "titulo": "Tudo no *celular*",
+          "mira": 0.4
+        }
+      ]
+    },
+    {
+      "tipo": "gritos",
+      "fala": "E o melhor? Mensalidade fixa, sem taxa por pedido!",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "E o *melhor?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Sem taxa *por pedido!*",
+          "modo": "resposta",
+          "palavra": "Mensalidade"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "Teste o NextMenu grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

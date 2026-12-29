@@ -1,0 +1,181 @@
+{
+  "id": "ap3-cozinha",
+  "modelo": "apresentacao",
+  "objetivo": "Mostrar a comanda impressa e o monitor da cozinha",
+  "publico": "donos de lanchonete, restaurante e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "comercial",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 118,
+    "volume": 0.3
+  },
+  "capa": {
+    "titulo": "Papel ou *tela?*",
+    "src": "telas/marmitaria-topo.png"
+  },
+  "publicacao": {
+    "legenda": "Sua cozinha trabalha com comanda no papel ou com monitor? No NextMenu você usa dos dois jeitos.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.\n\nGravação do sistema com loja e dados de demonstração.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#marmitaria",
+      "#cozinha"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Sua cozinha prefere papel ou tela? Escolhe!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Sua cozinha prefere *papel ou tela?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "*Escolhe!*",
+          "modo": "resposta",
+          "palavra": "Escolhe"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Gosta de papel? Toca em imprimir.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Imprimir",
+      "clipes": [
+        {
+          "src": "gravacoes/marmitaria/imprimir.mp4",
+          "de": 0.3,
+          "vel": 0.8,
+          "titulo": "Um *toque*",
+          "foco": {
+            "x": 850,
+            "y": 190,
+            "w": 410,
+            "h": 400
+          },
+          "focoEm": 0.35,
+          "aparelho": "janela"
+        }
+      ]
+    },
+    {
+      "tipo": "impressora",
+      "fala": "Sai a comanda com itens, total, endereço e até o QR Code da rota pro entregador.",
+      "energia": 4,
+      "atraso": 0.12,
+      "letreiro": "Comanda",
+      "titulo": "Sai a *comanda*",
+      "src": "telas/marmitaria-comanda.png",
+      "marcas": [
+        {
+          "texto": "Itens",
+          "y": 0.24,
+          "palavra": "itens"
+        },
+        {
+          "texto": "Total",
+          "y": 0.46,
+          "palavra": "total"
+        },
+        {
+          "texto": "QR Code da rota",
+          "y": 0.935,
+          "palavra": "QR"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Prefere tela? Coloca um monitor na cozinha. O pedido confirmado aparece sozinho.",
+      "energia": 4,
+      "atraso": 0.12,
+      "letreiro": "Monitor",
+      "clipes": [
+        {
+          "src": "gravacoes/marmitaria/cozinha-monitor.mp4",
+          "de": 0.1,
+          "vel": 0.35,
+          "titulo": "Ou no *monitor*",
+          "aparelho": "janela",
+          "foco": {
+            "x": 290,
+            "y": 60,
+            "w": 970,
+            "h": 735
+          },
+          "focoEm": 0.1
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Começou, toca. Ficou pronto, toca de novo. Acabou a gritaria!",
+      "energia": 4,
+      "atraso": 0.12,
+      "letreiro": "Pronto",
+      "clipes": [
+        {
+          "src": "gravacoes/marmitaria/cozinha-monitor.mp4",
+          "de": 0.9,
+          "vel": 0.8,
+          "titulo": "Começou, *toca*",
+          "aparelho": "janela",
+          "foco": {
+            "x": 290,
+            "y": 60,
+            "w": 970,
+            "h": 735
+          },
+          "focoEm": 0.1
+        },
+        {
+          "src": "gravacoes/marmitaria/cozinha-monitor.mp4",
+          "de": 2.9,
+          "vel": 0.8,
+          "titulo": "Ficou *pronto*",
+          "palavra": "Ficou",
+          "foco": {
+            "x": 770,
+            "y": 200,
+            "w": 500,
+            "h": 470
+          },
+          "focoEm": 0.15,
+          "aparelho": "janela"
+        }
+      ]
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Papel ou tela, sua cozinha no próximo nível!",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Sua cozinha no *próximo nível*",
+          "modo": "resposta"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "Teste o NextMenu grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}

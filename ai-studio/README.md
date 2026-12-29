@@ -90,3 +90,6 @@ https://code.claude.com/docs/en/cli-reference
 https://developers.openai.com/api/docs/
 https://developers.facebook.com/documentation/instagram-platform/
 https://developers.facebook.com/documentation/business-messaging/whatsapp/
+
+## Vídeos por categoria
+Cada vídeo novo fala com um ramo e o painel alterna sozinho: pizzaria, hamburgueria, açaíteria, marmitaria e cafeteria. Para escolher, cite o ramo no objetivo (ex.: "vídeo para açaíteria sobre estoque").

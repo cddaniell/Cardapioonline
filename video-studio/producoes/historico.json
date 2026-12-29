@@ -3,6 +3,123 @@
     "publicado": false,
     "aprovacao": "pendente",
     "resultados": null,
+    "id": "ap3-cozinha",
+    "modelo": "apresentacao",
+    "objetivo": "Mostrar a comanda impressa e o monitor da cozinha",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-29T12:51:35.183Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "ap4-diferenca",
+    "modelo": "apresentacao",
+    "objetivo": "Explicar por que o sistema é melhor que papel, caderno e conversa solta",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-29T12:51:05.924Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "ap1-sistema",
+    "modelo": "apresentacao",
+    "objetivo": "Apresentar o sistema atualizado, do pedido ao painel",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-29T12:39:11.305Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "ap2-ia",
+    "modelo": "apresentacao",
+    "objetivo": "Mostrar a IA que atende no WhatsApp",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-29T12:38:54.302Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "cat-cafeteria",
+    "modelo": "categoria",
+    "objetivo": "Mostrar o NextMenu para donos de cafeteria e doceria",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T20:08:56.664Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "cat-marmitaria",
+    "modelo": "categoria",
+    "objetivo": "Mostrar o NextMenu para donos de marmitaria",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T20:01:49.414Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "cat-acaiteria",
+    "modelo": "categoria",
+    "objetivo": "Mostrar o NextMenu para donos de açaíteria",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T19:54:10.168Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "cat-hamburgueria",
+    "modelo": "categoria",
+    "objetivo": "Mostrar o NextMenu para donos de hamburgueria",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T19:46:10.893Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
+    "id": "c6-loupizza",
+    "modelo": "demonstracao",
+    "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa (modelo Lou Pizza, tema escuro)",
+    "formatos": [
+      "reels"
+    ],
+    "em": "2026-12-27T19:12:02.370Z",
+    "conferencia": "ok"
+  },
+  {
+    "publicado": false,
+    "aprovacao": "pendente",
+    "resultados": null,
     "id": "c6-demonstracao-real",
     "modelo": "demonstracao",
     "objetivo": "Demonstrar o sistema funcionando, do pedido ao caixa",

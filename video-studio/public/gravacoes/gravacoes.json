@@ -196,5 +196,526 @@
    "cardapio": 0.7,
    "horario": 2.96
   }
+ },
+ "hamburgueria/cliente-pede": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 6.07,
+  "marcas": {
+   "produto": 1.86,
+   "ponto": 2.88,
+   "bacon": 3.51,
+   "adicionar": 4.35
+  }
+ },
+ "hamburgueria/cliente-envia": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 4.91,
+  "marcas": {
+   "enviar": 2.37,
+   "recebido": 2.71
+  }
+ },
+ "hamburgueria/painel-recebe": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 18.62,
+  "marcas": {
+   "novo": 14.44,
+   "confirmar": 15.94
+  }
+ },
+ "hamburgueria/cozinha": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.34,
+  "marcas": {
+   "pronto": 1.45
+  }
+ },
+ "hamburgueria/estoque": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "hamburgueria/financeiro": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "hamburgueria/relatorios": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "hamburgueria/clientes": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "hamburgueria/entregas": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "hamburgueria/pc-tour": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 7.66,
+  "marcas": {
+   "Pedidos": 0.73,
+   "Cozinha": 2.12,
+   "Estoque": 3.51,
+   "Financeiro": 4.9,
+   "Relatórios": 6.27
+  }
+ },
+ "hamburgueria/robo-responde": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 5.35,
+  "marcas": {
+   "cardapio": 0.7,
+   "horario": 3.05
+  }
+ },
+ "acaiteria/cliente-pede": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 6.77,
+  "marcas": {
+   "produto": 1.87,
+   "ponto": 2.85,
+   "bacon": 3.46,
+   "extra": 4.31,
+   "adicionar": 5.08
+  }
+ },
+ "acaiteria/cliente-envia": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 4.92,
+  "marcas": {
+   "enviar": 2.38,
+   "recebido": 2.72
+  }
+ },
+ "acaiteria/painel-recebe": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 18.65,
+  "marcas": {
+   "novo": 14.47,
+   "confirmar": 15.97
+  }
+ },
+ "acaiteria/cozinha": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {
+   "pronto": 1.44
+  }
+ },
+ "acaiteria/estoque": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "acaiteria/financeiro": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "acaiteria/relatorios": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "acaiteria/clientes": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "acaiteria/entregas": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "acaiteria/pc-tour": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 7.58,
+  "marcas": {
+   "Pedidos": 0.74,
+   "Cozinha": 2.12,
+   "Estoque": 3.49,
+   "Financeiro": 4.85,
+   "Relatórios": 6.23
+  }
+ },
+ "acaiteria/robo-responde": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 5.36,
+  "marcas": {
+   "cardapio": 0.7,
+   "horario": 3.03
+  }
+ },
+ "marmitaria/cliente-pede": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 5.94,
+  "marcas": {
+   "produto": 1.87,
+   "ponto": 2.87,
+   "bacon": 3.49,
+   "adicionar": 4.25
+  }
+ },
+ "marmitaria/cliente-envia": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 4.95,
+  "marcas": {
+   "enviar": 2.37,
+   "recebido": 2.75
+  }
+ },
+ "marmitaria/painel-recebe": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 18.84,
+  "marcas": {
+   "novo": 14.58,
+   "confirmar": 16.08
+  }
+ },
+ "marmitaria/cozinha": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {
+   "pronto": 1.45
+  }
+ },
+ "marmitaria/estoque": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "marmitaria/financeiro": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "marmitaria/relatorios": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "marmitaria/clientes": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "marmitaria/entregas": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "marmitaria/pc-tour": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 7.58,
+  "marcas": {
+   "Pedidos": 0.73,
+   "Cozinha": 2.09,
+   "Estoque": 3.46,
+   "Financeiro": 4.84,
+   "Relatórios": 6.21
+  }
+ },
+ "marmitaria/robo-responde": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 5.3,
+  "marcas": {
+   "cardapio": 0.7,
+   "horario": 3.01
+  }
+ },
+ "cafeteria/cliente-pede": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 5.2,
+  "marcas": {
+   "produto": 1.86,
+   "ponto": 2.86,
+   "adicionar": 3.49
+  }
+ },
+ "cafeteria/cliente-envia": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 4.92,
+  "marcas": {
+   "enviar": 2.37,
+   "recebido": 2.72
+  }
+ },
+ "cafeteria/painel-recebe": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 18.7,
+  "marcas": {
+   "novo": 14.48,
+   "confirmar": 15.98
+  }
+ },
+ "cafeteria/cozinha": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {
+   "pronto": 1.45
+  }
+ },
+ "cafeteria/estoque": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "cafeteria/financeiro": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "cafeteria/relatorios": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "cafeteria/clientes": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.31,
+  "marcas": {}
+ },
+ "cafeteria/entregas": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 3.32,
+  "marcas": {}
+ },
+ "cafeteria/pc-tour": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 7.58,
+  "marcas": {
+   "Pedidos": 0.74,
+   "Cozinha": 2.11,
+   "Estoque": 3.48,
+   "Financeiro": 4.84,
+   "Relatórios": 6.22
+  }
+ },
+ "cafeteria/robo-responde": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 5.3,
+  "marcas": {
+   "cardapio": 0.7,
+   "horario": 3
+  }
+ },
+ "hamburgueria/imprimir": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 2.93,
+  "marcas": {
+   "imprimir": 1.56
+  }
+ },
+ "hamburgueria/cozinha-monitor": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 5.35,
+  "marcas": {
+   "comecar": 0.9,
+   "pronto": 3.09
+  }
+ },
+ "hamburgueria/visao-geral": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 4.11,
+  "marcas": {}
+ },
+ "hamburgueria/financeiro-pc": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 4.11,
+  "marcas": {}
+ },
+ "hamburgueria/relatorios-pc": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 4.12,
+  "marcas": {}
+ },
+ "hamburgueria/estoque-pc": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 4.1,
+  "marcas": {}
+ },
+ "hamburgueria/visao-cel": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 4.11,
+  "marcas": {}
+ },
+ "hamburgueria/ia-responde": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 13.8,
+  "marcas": {
+   "pergunta1": 1.5,
+   "resposta1": 4.34,
+   "pergunta2": 7.67,
+   "resposta2": 10.48
+  }
+ },
+ "acaiteria/ia-responde": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 15.46,
+  "marcas": {
+   "pergunta1": 1.5,
+   "resposta1": 4.76,
+   "pergunta2": 8.5,
+   "resposta2": 11.74
+  }
+ },
+ "marmitaria/imprimir": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 2.94,
+  "marcas": {
+   "imprimir": 1.55
+  }
+ },
+ "marmitaria/cozinha-monitor": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 5.36,
+  "marcas": {
+   "comecar": 0.9,
+   "pronto": 3.1
+  }
+ },
+ "cafeteria/financeiro-pc": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 4.12,
+  "marcas": {}
+ },
+ "cafeteria/relatorios-pc": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 4.11,
+  "marcas": {}
+ },
+ "cafeteria/estoque-pc": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 2,
+  "dur": 4.12,
+  "marcas": {}
+ },
+ "cafeteria/visao-cel": {
+  "w": 390,
+  "h": 844,
+  "dpr": 2,
+  "dur": 4.11,
+  "marcas": {}
  }
 }

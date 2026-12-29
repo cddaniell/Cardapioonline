@@ -24,6 +24,13 @@ Leia também ARCHITECTURE.md, DATABASE.md e SECURITY.md antes de mudanças estru
 - Se a voz não estiver disponível (limite do dia, chave, rede), pare a narração, avise e espere. Não entregue com outra voz.
 - Amostra aprovada: `video-studio/interface/vozes/nextmenu.m4a`. Mantenha o som sem equalização nem compressão.
 
+## Vídeos por categoria (regra do proprietário, 27/12/2026)
+
+- Cada vídeo de divulgação fala com **um ramo** (pizzaria, hamburgueria, açaíteria, marmitaria, cafeteria/doceria), para o dono se reconhecer. O próximo vídeo usa outro ramo, em rodízio.
+- Gancho, falas, cardápio, cores e banner são do ramo. Não mostre comida de outro ramo.
+- Lojas de demonstração em `video-studio/capturas/lojas/lojas.ts`; roteiros em `video-studio/briefings/cat-*.json`; a pizzaria usa o modelo Lou Pizza (`c6-loupizza.json`). Cardápio no tema escuro.
+- Ramo novo precisa de ilustração própria antes. Nome, clientes e valores são de demonstração, com o aviso na tela.
+
 ## Comandos
 - `npm run dev` · `npm run build` · `npm run typecheck`
 - `npm test` (precisa de `TEST_DATABASE_URL` com "test" no nome; o schema é recriado)

@@ -1,0 +1,179 @@
+{
+  "id": "ap1-sistema",
+  "modelo": "apresentacao",
+  "objetivo": "Apresentar o sistema atualizado, do pedido ao painel",
+  "publico": "donos de lanchonete, restaurante e delivery",
+  "formato": "reels",
+  "voz": "nextmenu",
+  "estilo": "comercial",
+  "trilha": {
+    "clima": "animado",
+    "bpm": 118,
+    "volume": 0.3
+  },
+  "capa": {
+    "titulo": "O sistema *por dentro*",
+    "src": "telas/hamburgueria-topo.png"
+  },
+  "publicacao": {
+    "legenda": "Do pedido do cliente aos números do dia: veja o NextMenu funcionando por dentro.\n\nTeste grátis por 14 dias. Comente CARDÁPIO que a gente te manda o link.\n\nGravação do sistema com loja e dados de demonstração.",
+    "hashtags": [
+      "#nextmenu",
+      "#cardapiodigital",
+      "#delivery",
+      "#hamburgueria",
+      "#restaurante"
+    ]
+  },
+  "cenas": [
+    {
+      "tipo": "gritos",
+      "fala": "Quer ver o NextMenu funcionando por dentro? Olha só!",
+      "legenda": "nao",
+      "energia": 2,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Quer ver *por dentro?*",
+          "modo": "pergunta"
+        },
+        {
+          "texto": "Olha *só!*",
+          "modo": "resposta",
+          "palavra": "Olha"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "O cliente monta o pedido pelo celular e envia.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Cardápio",
+      "clipes": [
+        {
+          "src": "gravacoes/hamburgueria/cliente-pede.mp4",
+          "de": 2.3,
+          "vel": 0.95,
+          "titulo": "O cliente *monta*",
+          "mira": 0.55
+        },
+        {
+          "src": "gravacoes/hamburgueria/cliente-envia.mp4",
+          "de": 1.6,
+          "vel": 0.8,
+          "titulo": "E *envia*",
+          "mira": 0.4,
+          "palavra": "envia"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "Na mesma hora, o painel toca. Você confirma com um toque.",
+      "energia": 4,
+      "atraso": 0.12,
+      "letreiro": "Na loja",
+      "clipes": [
+        {
+          "src": "gravacoes/hamburgueria/painel-recebe.mp4",
+          "de": 14.06,
+          "vel": 0.4,
+          "titulo": "O painel *toca*",
+          "foco": {
+            "x": 270,
+            "y": 0,
+            "w": 660,
+            "h": 420
+          },
+          "focoEm": 0.6,
+          "aparelho": "janela"
+        },
+        {
+          "src": "gravacoes/hamburgueria/painel-recebe.mp4",
+          "de": 15.8,
+          "vel": 0.8,
+          "titulo": "Você *confirma*",
+          "foco": {
+            "x": 270,
+            "y": 60,
+            "w": 700,
+            "h": 640
+          },
+          "focoEm": 0.1,
+          "palavra": "Você",
+          "aparelho": "janela"
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "A cozinha já vê o que preparar.",
+      "energia": 3,
+      "atraso": 0.12,
+      "letreiro": "Cozinha",
+      "clipes": [
+        {
+          "src": "gravacoes/hamburgueria/cozinha-monitor.mp4",
+          "de": 0.3,
+          "vel": 0.8,
+          "titulo": "A cozinha *vê*",
+          "aparelho": "janela",
+          "foco": {
+            "x": 290,
+            "y": 60,
+            "w": 970,
+            "h": 735
+          },
+          "focoEm": 0.1
+        }
+      ]
+    },
+    {
+      "tipo": "gravacao",
+      "fala": "E o painel novo mostra as vendas do dia, os pedidos e o que precisa da sua atenção.",
+      "energia": 4,
+      "atraso": 0.12,
+      "letreiro": "Painel novo",
+      "clipes": [
+        {
+          "src": "gravacoes/hamburgueria/visao-geral.mp4",
+          "de": 0.2,
+          "vel": 0.7,
+          "titulo": "O dia *num painel*",
+          "aparelho": "janela",
+          "foco": {
+            "x": 290,
+            "y": 60,
+            "w": 970,
+            "h": 735
+          },
+          "focoEm": 0.1
+        }
+      ]
+    },
+    {
+      "tipo": "gritos",
+      "fala": "Tudo num lugar só!",
+      "legenda": "nao",
+      "energia": 4,
+      "atraso": 0.08,
+      "batidas": [
+        {
+          "texto": "Tudo num *lugar só!*",
+          "modo": "resposta"
+        }
+      ]
+    },
+    {
+      "tipo": "marca",
+      "fala": "Teste o NextMenu grátis por 14 dias!",
+      "cta": "Teste grátis por 14 dias",
+      "contato": "@nextmenu_web",
+      "palavra": "Teste",
+      "energia": 6,
+      "legenda": "nao",
+      "atraso": 0.1
+    }
+  ]
+}
