@@ -170,3 +170,27 @@ Detalhes:
 - Pagamento na entrega/retirada (dinheiro, cartão ou Pix na hora). Pix online antecipado continua só pelo link.
 - A loja liga/desliga em **WhatsApp com IA → A IA anota pedidos pela conversa** (vem ligado com a IA).
 - Cada resposta da IA conta no limite diário de respostas do plano (Essencial: 100 por dia).
+
+## Avisos automáticos de pedido
+
+Após aplicar a migração 0049, os avisos começam desligados. Conecte o número da loja, confirme o webhook e mantenha o robô ligado. Em **WhatsApp com IA → Avisos de pedido**, marque **Avisar automaticamente a cada mudança** e salve. É preciso ter permissão para gerenciar integrações.
+
+1. O cliente abre o acompanhamento de um pedido online em andamento e toca em **Ativar avisos pelo WhatsApp**. Para concluir, envia a mensagem pronta pelo mesmo número informado no pedido. A autorização vale apenas para aquele pedido. O aceite de ofertas é separado.
+2. O sistema confere a assinatura da Meta, loja, número, pedido e código. A confirmação no WhatsApp e a opção **Parar avisos** no site indicam a ativação. Os avisos cobrem mudanças posteriores. Para parar pelo WhatsApp, envie `PARAR AVISOS #123` com o número do pedido ou `PARAR AVISOS` para todos os pedidos dessa conversa.
+3. O painel registra confirmação, preparo, pronto, saída, retirada, conclusão ou cancelamento. Para dois avisos de entrega, marque **Pronto** na cozinha ou **Marcar como pronto** nos detalhes. Depois, quando o entregador retirar o pedido, marque **Saiu para entrega**. Ir direto do preparo para a saída envia apenas o aviso de saída. Não há etapa de saída na retirada.
+4. O site mostra cada etapa registrada e atualiza a cada 10 segundos enquanto visível, além de atualizar ao voltar à aba. A opção manual no painel permanece disponível. Confira o histórico antes de usá-la para evitar repetir o aviso.
+
+### Janela de atendimento
+
+Dentro da janela de 24 horas da última mensagem do cliente, o aviso usa texto livre. Após a janela, o sistema bloqueia texto livre. Se precisar desse envio, cadastre na conta WhatsApp Business da loja um modelo de **utilidade**, nome `nextmenu_pedido_v1`, idioma `pt_BR`, com cinco parâmetros posicionais no corpo e sem cabeçalho ou botões parametrizados. Sugestão de corpo para análise da Meta:
+
+> Olá, {{1}}! O pedido #{{2}} da loja {{3}} mudou de situação para {{4}}. Acompanhe em {{5}}. Para cancelar estes avisos, responda PARAR AVISOS.
+
+As variáveis são primeiro nome, número do pedido, nome da loja, situação e link assinado. Só marque a opção adicional depois da aprovação pela Meta. A declaração é do responsável pela loja. A Meta decide se aceita o modelo em cada envio e pode cobrar. Não há nova tentativa em texto livre após uma recusa do modelo.
+
+### Operação e reversão
+
+- Validar APP_URL e a execução periódica de `npm run whatsapp:outbox` antes do piloto. A primeira tentativa usa o processamento após a resposta da ação do painel. Agendar o processamento da fila a cada minuto para recuperar interrupções e limites temporários.
+- Atualizar juntos o site e o processo da fila. Não habilitar enquanto houver processos antigos. Usar uma loja piloto com números autorizados. Confirmar a entrega no aparelho, inclusive a ordem dos dois avisos. Conferir o painel em caso de recusa ou resultado desconhecido. Aceite pela API não comprova leitura ou entrega.
+- A fila separa avisos de pedido das respostas da IA e não reenvia automaticamente resultados ambíguos. Pedidos de teste da loja, balcão, mesas e pedidos sem adesão ficam de fora. Mensagens em trânsito não podem ser retiradas.
+- Para reverter, desligar a opção nas lojas piloto, aguardar envios em andamento e voltar site e processador à versão anterior. Manter a migração aditiva e o histórico. A exclusão de conversas, contas ou pedidos remove os respectivos vínculos de autorização.

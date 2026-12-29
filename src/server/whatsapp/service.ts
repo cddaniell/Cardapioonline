@@ -12,6 +12,7 @@ import { loadStorefront } from '../storefront/service';
 import { downloadMedia, exchangeSignupCode, markReadTyping, phoneInfo, registerNumber, subscribeWaba } from './graph';
 import { AUDIO_MAX_BYTES, transcribe, transcriptionConfigured } from './transcribe';
 import { confirmMarketingChoice } from '../marketing/service';
+import { processAlertCommand, stopAlerts } from './order-alerts';
 import { drainWhatsappStore, enqueueReplies } from './outbox';
 import { BUTTONS, HUMAN_MINUTES, decide, phonesFromWaId, type BotOrder, type Reply } from '@/lib/whatsapp-bot';
 import { AI_GROUP_WAIT_MS, AI_HISTORY, AI_PER_CONVERSATION_DAILY, VOICE_MARK, audioFallbackText, customerBrief, finalText, isAiTone, storeBrief, toTurns, type AiStore, type AiTone } from '@/lib/whatsapp-ai';
@@ -46,7 +47,7 @@ export interface WhatsappStatus {
   connected: boolean; hookId: string | null; verifyToken: string | null; displayPhone: string | null; verifiedName: string | null;
   enabled: boolean; greeting: string; webhookVerifiedAt: Date | null; lastMessageAt: Date | null; lastError: string | null;
   /** A loja ligou as respostas com IA. */
-  aiEnabled: boolean; aiOrders: boolean;
+  aiEnabled: boolean; aiOrders: boolean; orderAlerts: boolean; orderTemplate: boolean;
   /** Respostas com IA hoje (fuso de São Paulo). */
   aiToday: number;
   outboxPending: number;
@@ -61,7 +62,7 @@ export interface WhatsappStatus {
 
 export async function accountStatus(tx: Tx, storeId: string): Promise<WhatsappStatus> {
   const [a] = await tx`
-    SELECT hook_id, verify_token_enc, display_phone, verified_name, enabled, greeting, webhook_verified_at, last_message_at, last_error, ai_enabled, ai_orders, ai_persona, ai_tone, connection, coexistence,
+    SELECT order_alerts, order_template, hook_id, verify_token_enc, display_phone, verified_name, enabled, greeting, webhook_verified_at, last_message_at, last_error, ai_enabled, ai_orders, ai_persona, ai_tone, connection, coexistence,
       (SELECT count(*)::int FROM whatsapp_messages m WHERE m.store_id = whatsapp_accounts.store_id AND m.by_ai AND m.created_at >= ${startOfDay()}) AS ai_today,
       (SELECT count(*)::int FROM whatsapp_outbox o WHERE o.store_id = whatsapp_accounts.store_id
         AND o.phone_number_id = whatsapp_accounts.phone_number_id AND o.state IN ('pending', 'sending')) AS outbox_pending,
@@ -69,9 +70,9 @@ export async function accountStatus(tx: Tx, storeId: string): Promise<WhatsappSt
         AND o.phone_number_id = whatsapp_accounts.phone_number_id AND o.state IN ('unknown', 'failed')
         AND o.created_at >= now() - interval '24 hours') AS outbox_attention
     FROM whatsapp_accounts WHERE store_id = ${storeId}`;
-  if (!a) return { connected: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiOrders: true, aiToday: 0, outboxPending: 0, outboxAttention: 0, aiPersona: '', aiTone: 'equilibrado', connection: 'manual', coexistence: false };
+  if (!a) return { connected: false, orderAlerts: false, orderTemplate: false, hookId: null, verifyToken: null, displayPhone: null, verifiedName: null, enabled: false, greeting: '', webhookVerifiedAt: null, lastMessageAt: null, lastError: null, aiEnabled: false, aiOrders: true, aiToday: 0, outboxPending: 0, outboxAttention: 0, aiPersona: '', aiTone: 'equilibrado', connection: 'manual', coexistence: false };
   return {
-    connected: true, hookId: a.hook_id, verifyToken: decrypt(a.verify_token_enc), displayPhone: a.display_phone, verifiedName: a.verified_name,
+    connected: true, orderAlerts: a.order_alerts, orderTemplate: a.order_template, hookId: a.hook_id, verifyToken: decrypt(a.verify_token_enc), displayPhone: a.display_phone, verifiedName: a.verified_name,
     enabled: a.enabled, greeting: a.greeting, webhookVerifiedAt: a.webhook_verified_at, lastMessageAt: a.last_message_at, lastError: a.last_error,
     aiEnabled: a.ai_enabled, aiOrders: a.ai_orders !== false, aiToday: a.ai_today, outboxPending: a.outbox_pending, outboxAttention: a.outbox_attention,
     aiPersona: a.ai_persona, aiTone: isAiTone(a.ai_tone) ? a.ai_tone : 'equilibrado',
@@ -98,6 +99,8 @@ export async function connectAccount(w: Who, storeId: string, d: { phoneNumberId
           verified_name = EXCLUDED.verified_name, access_token_enc = EXCLUDED.access_token_enc, app_secret_enc = EXCLUDED.app_secret_enc,
           connected_by = EXCLUDED.connected_by, last_error = NULL, connection = EXCLUDED.connection, coexistence = EXCLUDED.coexistence,
           waba_id = EXCLUDED.waba_id, two_step_pin_enc = coalesce(EXCLUDED.two_step_pin_enc, whatsapp_accounts.two_step_pin_enc),
+          order_alerts = whatsapp_accounts.order_alerts AND whatsapp_accounts.phone_number_id = EXCLUDED.phone_number_id,
+          order_template = whatsapp_accounts.order_template AND whatsapp_accounts.phone_number_id = EXCLUDED.phone_number_id,
           webhook_verified_at = CASE WHEN whatsapp_accounts.phone_number_id = EXCLUDED.phone_number_id THEN whatsapp_accounts.webhook_verified_at END`;
     } catch (e) {
       if ((e as { code?: string }).code === '23505') throw new AppError('conflito', 'Este número de WhatsApp já está ligado a outra loja.');
@@ -246,7 +249,7 @@ export async function takeConversation(tx: Tx, storeId: string, w: Who, conversa
     AND store_id = ${storeId} AND state = 'sending' LIMIT 1`;
   if (sending) throw new AppError('conflito', 'Há uma resposta em envio. Aguarde a confirmação antes de assumir.');
   await tx`UPDATE whatsapp_outbox SET state = 'failed', body = ''
-    WHERE conversation_id = ${conversationId} AND store_id = ${storeId} AND state = 'pending'`;
+    WHERE conversation_id = ${conversationId} AND store_id = ${storeId} AND state = 'pending' AND order_id IS NULL`;
   await tx`UPDATE whatsapp_conversations SET human_until = now() + make_interval(mins => ${HUMAN_MINUTES}),
     human_requested_at = NULL WHERE id = ${conversationId} AND store_id = ${storeId}`;
   await audit(tx, { tenantId: w.tenantId, actorUserId: w.userId, action: 'whatsapp.assumido_pela_equipe',
@@ -498,9 +501,11 @@ async function recordIncoming(acc: Account, m: Incoming, now: Date) {
       VALUES (${acc.tenant_id}, ${acc.store_id}, ${m.from}, ${m.name}, ${now})
       ON CONFLICT (store_id, wa_id) DO UPDATE SET last_in_at = EXCLUDED.last_in_at, profile_name = coalesce(EXCLUDED.profile_name, whatsapp_conversations.profile_name)
       RETURNING id`;
-    await tx`
+    const saved = await tx`
       INSERT INTO whatsapp_messages (tenant_id, store_id, conversation_id, direction, wamid, body)
-      VALUES (${acc.tenant_id}, ${acc.store_id}, ${conv.id}, 'recebida', ${m.wamid}, ${m.voice ? `${VOICE_MARK} ${m.text.trim() || '(áudio)'}` : m.text}) ON CONFLICT (wamid) DO NOTHING`;
+      VALUES (${acc.tenant_id}, ${acc.store_id}, ${conv.id}, 'recebida', ${m.wamid}, ${m.voice ? `${VOICE_MARK} ${m.text.trim() || '(áudio)'}` : m.text}) ON CONFLICT (wamid) DO NOTHING RETURNING id`;
+    const stop = /^PARAR AVISOS(?: #([0-9]{1,10}))?$/i.exec(m.text.trim());
+    if (saved.length && stop && !m.voice) await stopAlerts(tx, acc.store_id, conv.id, stop[1]);
   });
 }
 
@@ -516,7 +521,13 @@ async function answer(acc: Account, m: Incoming, now: Date, moreComing = false):
       VALUES (${acc.tenant_id}, ${acc.store_id}, ${conv.id}, 'recebida', ${m.wamid}, ${m.voice ? `${VOICE_MARK} ${m.text.trim() || '(áudio)'}` : m.text}) ON CONFLICT (wamid) DO NOTHING RETURNING id`;
     if (!ins.length) return null; // aviso repetido
     const [{ n }] = await tx`SELECT count(*)::int AS n FROM whatsapp_messages WHERE conversation_id = ${conv.id} AND direction = 'enviada' AND created_at > ${new Date(now.getTime() - 60_000)}`;
+    const alertReply = !m.voice && (n < MAX_REPLIES_PER_MINUTE || /^PARAR AVISOS/i.test(m.text.trim()))
+      ? await processAlertCommand(tx, acc.store_id, acc.phone_number_id, conv.id, m.from, m.text) : null;
     if (n >= MAX_REPLIES_PER_MINUTE) return null;
+    if (alertReply) {
+      await enqueueReplies(tx, acc, conv.id, m.wamid, [{ kind: 'text', body: alertReply }]);
+      return { convId: conv.id as string, fallback: { intent: 'menu', replies: [], showedMenu: false } as ReturnType<typeof decide>, ai: null };
+    }
 
     const [s] = await tx`SELECT slug FROM stores WHERE id = ${acc.store_id}`;
     const store = await withPlatform(p => loadStorefront(p, s.slug, null, now));

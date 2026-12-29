@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as orders from '@/server/orders/admin';
+import { alertOption, alertCommand, queueOrderAlert } from '@/server/whatsapp/order-alerts';
 import { randomUUID } from 'node:crypto';
 import { withPlatform, withTenant } from '@/server/db';
 import { drainWhatsappStore } from '@/server/whatsapp/outbox';
@@ -303,5 +305,65 @@ describe('robô do WhatsApp', () => {
     // aviso assinado com a chave certa, mas mandado para o endereço da outra loja: número não bate, nada é respondido
     const m = incoming(a.phoneId, SECRET, '5511922221111', { text: 'oi' });
     expect(await wa.handleWebhook(b.hookId, m.signature, m.raw)).toEqual({ status: 200, result: 'sem_mensagem' });
+  });
+});
+
+async function onlineOrder(s: Shop) {
+  const [o] = await withTenant(s.tenantId, tx => tx`
+    INSERT INTO orders (tenant_id,store_id,number,channel,fulfillment,customer_name,customer_phone,
+      delivery_area_id,area_name,street,street_number,payment_method,subtotal_cents,total_cents,idempotency_key,request_hash)
+    SELECT ${s.tenantId},${s.storeId},1,'online','entrega','Maria Silva','11988887777',id,name,'Rua A','12',
+      'dinheiro',2400,2400,gen_random_uuid(),'teste' FROM delivery_areas WHERE store_id=${s.storeId} LIMIT 1 RETURNING id`);
+  await withTenant(s.tenantId, tx => tx`UPDATE whatsapp_accounts SET order_alerts=true WHERE store_id=${s.storeId}`);
+  return o.id as string;
+}
+
+describe('avisos transacionais do pedido', () => {
+  const from = '5511988887777';
+  it('confere número e loja, mantém ordem e avisa uma vez por etapa inclusive pronto e saiu', async () => {
+    const s = await shop('avisos-pizza');
+    const other = await shop('avisos-isolamento');
+    const id = await onlineOrder(s);
+    const command = alertCommand(id, 1);
+    await send(s, '5511999997777', { text: command });
+    expect((await withPlatform(tx => alertOption(tx, id)))?.active).toBe(false);
+    await send(s, from, { text: command }, { id: 'wamid.avisos.1' });
+    await send(s, from, { text: command }, { id: 'wamid.avisos.1' });
+    expect((await withPlatform(tx => alertOption(tx, id)))?.active).toBe(true);
+    expect(await withTenant(other.tenantId, tx => tx`SELECT * FROM whatsapp_order_alerts WHERE order_id=${id}`)).toHaveLength(0);
+    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'novo', 'confirmado'));
+    await withTenant(s.tenantId, tx => orders.kitchenStep(tx, s.storeId, s.who, id, 'confirmado'));
+    await withTenant(s.tenantId, tx => orders.kitchenStep(tx, s.storeId, s.who, id, 'em_preparo'));
+    expect(await withTenant(s.tenantId, tx => queueOrderAlert(tx, s.storeId, id, 'pronto'))).toBe(false);
+    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'pronto', 'saiu_entrega'));
+    await Promise.all([drainWhatsappStore(s.tenantId,s.storeId),drainWhatsappStore(s.tenantId,s.storeId)]);
+    const out = sentTo(s, from).map(m => m.body);
+    expect(out).toHaveLength(5);
+    expect(out[1]).toContain('Olá, Maria! Seu pedido #1 em Loja avisos-pizza foi confirmado');
+    expect(out[2]).toContain('está sendo preparado');
+    expect(out[3]).toContain('está pronto');
+    expect(out[4]).toContain('saiu para entrega');
+    expect(out[4]).toContain('/pedido/');
+    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'saiu_entrega', 'concluido'));
+    await send(s, from, { text: 'PARAR AVISOS #1' });
+    expect(sentTo(s, from).map(m => m.body).join(' ')).not.toContain('foi concluído');
+  });
+
+  it('sem autorização não envia e após 24h só permite o modelo habilitado', async () => {
+    const s = await shop('avisos-janela');
+    const id = await onlineOrder(s);
+    await withTenant(s.tenantId, tx => orders.changeStatus(tx, s.storeId, s.who, id, 'novo', 'confirmado'));
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    expect(sentTo(s, from)).toHaveLength(0);
+    await send(s, from, { text: alertCommand(id, 1) });
+    await withTenant(s.tenantId, tx => tx`UPDATE whatsapp_conversations SET last_in_at = now()-interval '25 hours' WHERE store_id=${s.storeId}`);
+    await withTenant(s.tenantId, tx => orders.kitchenStep(tx, s.storeId, s.who, id, 'confirmado'));
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    expect(sentTo(s, from)).toHaveLength(1);
+    await withTenant(s.tenantId, tx => tx`UPDATE whatsapp_accounts SET order_template=true WHERE store_id=${s.storeId}`);
+    await withTenant(s.tenantId, tx => orders.cancelOrder(tx, s.storeId, s.who, id, 'em_preparo', 'Sem estoque'));
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    expect(sentTo(s, from).at(-1)?.type).toBe('template');
+    expect(sentTo(s, from).at(-1)?.body).toContain('nextmenu_pedido_v1');
   });
 });

@@ -59,10 +59,10 @@ export function statusMessage(o: { customerName: string; number: number; storeNa
     novo: 'foi recebido',
     confirmado: 'foi confirmado',
     em_preparo: 'está sendo preparado',
-    pronto: 'está pronto',
+    pronto: o.fulfillment === 'entrega' ? 'está pronto e aguarda a saída para entrega' : 'está pronto',
     saiu_entrega: 'saiu para entrega',
     pronto_retirada: 'está pronto para retirar',
-    concluido: 'foi concluído. Obrigado pela preferência!',
+    concluido: 'foi concluído. Obrigado pela preferência',
     cancelado: `foi cancelado${o.cancelReason ? `. Motivo: ${o.cancelReason}` : ''}`,
   };
   return `Olá, ${first}! Seu pedido #${o.number} em ${o.storeName} ${what[o.status]}.\n\nAcompanhe: ${trackUrl}`;

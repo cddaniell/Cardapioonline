@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
-import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, savePersonaAction, testConnectionAction, toggleAiAction, toggleAiOrdersAction, toggleBotAction, takeConversationAction, staffReplyAction } from './actions';
+import { orderAlertsAction, connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, savePersonaAction, testConnectionAction, toggleAiAction, toggleAiOrdersAction, toggleBotAction, takeConversationAction, staffReplyAction } from './actions';
 import { AI_TONES, type AiTone } from '@/lib/whatsapp-ai';
 
 const input = 'h-11 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700';
@@ -197,6 +197,27 @@ export function StaffReplyForm({ id, open }: { id: string; open: boolean }) {
         <SubmitButton pendingText="…">Enviar</SubmitButton>
       </div>
       <p className="hidden text-xs text-stone-500 lg:block dark:text-stone-400">Sai pelo número do robô. O robô fica quieto com este cliente enquanto você atende.</p>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function OrderAlertsForm({ enabled, template }: { enabled: boolean; template: boolean }) {
+  const [state, action] = useActionState(orderAlertsAction, undefined);
+  const [on, setOn] = useState(enabled);
+  return (
+    <form action={action} className="space-y-2 rounded-xl border border-stone-300 p-4 dark:border-stone-700">
+      <h3 className="font-semibold">Avisos de pedido</h3>
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" name="alerts" checked={on} onChange={e => setOn(e.target.checked)} />
+        Avisar automaticamente a cada mudança
+      </label>
+      <p className="text-sm">Com o robô ligado, o cliente ativa os avisos pelo link de acompanhamento. Marque Pronto na cozinha antes de despachar para enviar os dois avisos.</p>
+      {on && <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" name="template" defaultChecked={template} />
+        Usar o modelo nextmenu_pedido_v1 (pt_BR) após 24 horas. Confirmo que a Meta aprovou esse modelo para esta conta. Pode haver cobrança.
+      </label>}
+      <SubmitButton variant="secondary" pendingText="Salvando…">Salvar avisos</SubmitButton>
       <FormMessage state={state} />
     </form>
   );
