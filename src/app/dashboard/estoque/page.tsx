@@ -1,3 +1,4 @@
+import { RollingNumber } from '@/components/rolling-number';
 import type { Metadata } from 'next';
 import { Info, Lightbulb, TriangleAlert } from 'lucide-react';
 import { Badge, Card, EmptyState, PageHeader, Stat } from '@/components/ui/card';
@@ -69,7 +70,7 @@ export default async function StockPage() {
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="font-medium">{r.name} <span className="text-sm font-normal text-stone-500">· {r.category}</span></p>
                       <p className="flex items-center gap-2">
-                        <span data-testid={`qtd-${r.id}`} className="text-xl font-semibold tabular-nums">{r.stock_qty}</span>
+                        <span data-testid={`qtd-${r.id}`} className="text-xl font-semibold tabular-nums"><RollingNumber value={String(r.stock_qty)} /></span>
                         {r.stock_qty === 0 ? <Badge tone="danger">Esgotado</Badge> : r.stock_qty <= r.stock_min ? <Badge tone="warning">Acabando</Badge> : <Badge tone="success">Ok</Badge>}
                       </p>
                     </div>

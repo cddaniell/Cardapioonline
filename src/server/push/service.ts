@@ -105,3 +105,16 @@ export async function notifyUser(tenantId: string, userId: string, msg: PushMess
   const rows = await withTenant(tenantId, tx => tx<Row[]>`SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ${userId}`);
   return deliver(rows, msg);
 }
+
+/**
+ * Pedido novo para a loja aceitar: avisa os celulares e computadores da equipe que ligaram os avisos,
+ * mesmo com o painel fechado. Nunca derruba quem chamou (falha só fica registrada).
+ */
+export async function alertNewOrder(tenantId: string, o: { number: number; totalCents: number; viaWhatsapp?: boolean }) {
+  const total = (o.totalCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return notifyTenant(tenantId, {
+    title: `🔔 Pedido novo #${o.number}`,
+    body: `${total}${o.viaWhatsapp ? ' · pelo WhatsApp' : ''}. Toque para aceitar.`,
+    url: '/dashboard/pedidos', tag: `pedido-${o.number}`,
+  }).catch(() => 0);
+}

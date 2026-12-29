@@ -1,10 +1,26 @@
 'use client';
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
 import { ACTION_LABEL, type OrderStatus } from '@/lib/order-status';
 import { cancelOrderAction, changeStatusAction, customerBlockAction, refundPixAction, testOrderAction } from './actions';
+
+const PRINT_KEY = 'imprimir-ao-aceitar';
+
+/** Liga ou desliga, neste aparelho, a impressão do pedido assim que ele é aceito. */
+export function PrintOnAccept() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => { setOn(localStorage.getItem(PRINT_KEY) === '1'); }, []);
+  if (on === null) return null;
+  return (
+    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm" data-testid="imprimir-ao-aceitar">
+      <input type="checkbox" className="size-5 accent-brand-600" checked={on}
+        onChange={e => { localStorage.setItem(PRINT_KEY, e.target.checked ? '1' : '0'); setOn(e.target.checked); }} />
+      Imprimir o pedido ao aceitar <span className="text-stone-600 dark:text-stone-400">(neste aparelho)</span>
+    </label>
+  );
+}
 
 /** Botão grande que leva o pedido ao próximo passo. Se outra pessoa já mexeu, recusa e atualiza a tela. */
 export function StatusButton({ id, seen, to, size = 'lg', className }: { id: string; seen: OrderStatus; to: OrderStatus; size?: 'md' | 'lg'; className?: string }) {
@@ -12,7 +28,10 @@ export function StatusButton({ id, seen, to, size = 'lg', className }: { id: str
   const router = useRouter();
   useEffect(() => { if (state?.error) router.refresh(); }, [state, router]);
   return (
-    <form action={action} className={className}>
+    <form action={action} className={className} onSubmit={() => {
+      // Impressão ao aceitar (escolha deste aparelho): abre no clique, senão o navegador bloqueia a janela.
+      if (to === 'confirmado' && localStorage.getItem(PRINT_KEY) === '1') window.open(`/imprimir/pedido/${id}`, '_blank');
+    }}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seen" value={seen} />
       <input type="hidden" name="to" value={to} />

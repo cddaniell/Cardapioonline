@@ -120,3 +120,8 @@ body { @apply bg-stone-50 text-stone-900 antialiased dark:bg-[#101114] dark:text
   .nav-motion, .nav-motion > svg:first-child { transition: none; }
   .nav-motion:hover > svg:first-child, .nav-motion:focus-visible > svg:first-child { transform: none; }
 }
+
+/* Acompanhamento do cliente: a imagem da etapa entra suave quando a etapa muda. */
+@keyframes etapa-entra { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+.etapa-entra { animation: etapa-entra 320ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .etapa-entra { animation: none; } }

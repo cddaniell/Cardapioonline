@@ -11,7 +11,7 @@ const keyBytes = (b64: string) => {
 };
 
 /**
- * Avisos no celular quando um cliente pede atendente. No iPhone só funciona com o painel instalado na
+ * Avisos no celular: pedido novo e cliente pedindo atendente. No iPhone só funciona com o painel instalado na
  * tela de início (Safari → Compartilhar → Adicionar à Tela de Início), a partir do iOS 16.4.
  */
 export function PushToggle({ publicKey }: { publicKey: string }) {
@@ -45,7 +45,7 @@ export function PushToggle({ publicKey }: { publicKey: string }) {
       const r = await savePushAction(JSON.stringify(sub.toJSON()));
       if (!r.ok) { await sub.unsubscribe().catch(() => {}); setMsg({ ok: false, text: r.error }); return; }
       setState('ligado');
-      setMsg({ ok: true, text: 'Pronto! Este aparelho vai avisar quando um cliente pedir atendente.' });
+      setMsg({ ok: true, text: 'Pronto! Este aparelho vai avisar a cada pedido novo e quando um cliente pedir atendente.' });
     } catch {
       setMsg({ ok: false, text: 'Não foi possível ligar os avisos neste aparelho.' });
     }
@@ -72,7 +72,7 @@ export function PushToggle({ publicKey }: { publicKey: string }) {
       </div>
       {state === 'carregando' && <p className="text-stone-600 dark:text-stone-400">Verificando…</p>}
       {state === 'desligado' && <>
-        <p className="text-stone-700 dark:text-stone-300">Receba um aviso no celular quando um cliente pedir atendente ou escrever com o robô pausado.</p>
+        <p className="text-stone-700 dark:text-stone-300">Receba um aviso no celular a cada pedido novo, mesmo com o painel fechado, e quando um cliente pedir atendente no WhatsApp.</p>
         <button type="button" onClick={enable} disabled={pending} className="min-h-11 rounded-lg bg-violet-700 px-4 font-medium text-white hover:bg-violet-800 disabled:opacity-60">{pending ? 'Ligando…' : 'Ligar avisos neste aparelho'}</button>
       </>}
       {state === 'ligado' && <div className="flex flex-wrap gap-2">

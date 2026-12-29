@@ -138,3 +138,27 @@ export async function registerNumber(phoneNumberId: string, token: string, pin: 
   const d = await res?.json().catch(() => ({})) as { success?: boolean; error?: { message?: string } } | undefined;
   if (!res?.ok || !d?.success) throw new AppError('recurso_indisponivel', `A Meta não ativou o número: ${String(d?.error?.message ?? res?.status ?? 'sem resposta').slice(0, 200)}`);
 }
+
+/** Modelo de utilidade pt_BR, configurado pela loja somente após aprovação na Meta. */
+export async function sendOrderTemplate(phoneId: string, token: string, to: string, values: string[]) {
+  const response = await call(`${phoneId}/messages`, token, { method: 'POST', body: {
+    messaging_product: 'whatsapp', to, type: 'template',
+    template: { name: ORDER_TEMPLATE.name, language: { code: ORDER_TEMPLATE.language },
+      components: [{ type: 'body', parameters: values.map(text => ({ type: 'text', text })) }] },
+  } }) as { messages?: { id?: string }[] };
+  return response.messages?.[0]?.id || null;
+}
+
+export const ORDER_TEMPLATE = { name: 'nextmenu_pedido_v1', language: 'pt_BR' } as const;
+
+/**
+ * Situação REAL do modelo de aviso na conta da Meta (WABA): APPROVED, PENDING, REJECTED, PAUSED...
+ * Nunca simula aprovação: sem resposta da Meta, devolve erro.
+ */
+export async function orderTemplateStatus(wabaId: string, token: string): Promise<{ status: string; reason: string | null }> {
+  const d = await call(`${encodeURIComponent(wabaId)}/message_templates?name=${ORDER_TEMPLATE.name}&fields=name,status,language,category,rejected_reason&limit=20`, token) as
+    { data?: { name?: string; status?: string; language?: string; rejected_reason?: string }[] };
+  const t = (d.data ?? []).find(x => x.name === ORDER_TEMPLATE.name && x.language === ORDER_TEMPLATE.language);
+  if (!t) return { status: 'NAO_ENCONTRADO', reason: null };
+  return { status: String(t.status ?? 'DESCONHECIDO').toUpperCase().slice(0, 30), reason: t.rejected_reason && t.rejected_reason !== 'NONE' ? String(t.rejected_reason).slice(0, 200) : null };
+}

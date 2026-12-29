@@ -37,13 +37,6 @@ export default async function DeliveriesPage() {
   return (
     <>
       <PageHeader title="Entregas" description="Pedidos para entregar agora, o endereço no mapa e os setores com a taxa de cada um." />
-      <section aria-label="Resumo das entregas" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Para entregar" value={list.length} />
-        <Stat label="Na rua agora" value={onTheWay} />
-        <Stat label="Entregas hoje" value={today.total} />
-        <Stat label="Taxas de entrega hoje" value={formatCents(today.feesCents)} />
-      </section>
-
       <h2 className="mb-3 text-lg font-semibold">Em andamento</h2>
       {list.length === 0 ? <EmptyState title="Nenhuma entrega em andamento.">Quando chegar um pedido de entrega, ele aparece aqui.</EmptyState> : (
         <ul className="grid gap-3 md:grid-cols-2" data-testid="lista-entregas">
@@ -86,6 +79,13 @@ export default async function DeliveriesPage() {
           })}
         </ul>
       )}
+
+      <section aria-label="Resumo das entregas" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Para entregar" value={list.length} />
+        <Stat label="Na rua agora" value={onTheWay} />
+        <Stat label="Entregas hoje" value={today.total} />
+        <Stat label="Taxas de entrega hoje" value={formatCents(today.feesCents)} />
+      </section>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Card>

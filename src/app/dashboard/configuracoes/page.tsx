@@ -28,7 +28,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Configurações da loja" description="Dados exibidos no cardápio público." />
       <SettingsTabs active="dados" />
-      <Card className="mb-6"><StoreLinkForm base={base} current={link.current} oldSlugs={link.oldSlugs} /></Card>
+      <Card className="mb-6"><StoreSettingsForm store={store} /></Card>
       <Card className="mb-6 scroll-mt-24" id="logo-capa">
         <h2 className="font-semibold">Logo e capa</h2>
         <p className="mb-4 mt-1 text-sm text-stone-600 dark:text-stone-400">A capa é a faixa de fundo no topo do cardápio. A logo fica na frente dela, ao lado do nome. Assim fica para o cliente:</p>
@@ -38,7 +38,7 @@ export default async function SettingsPage() {
           <StoreImageForm which="capa" url={ops.coverUrl} />
         </div>
       </Card>
-      <Card><StoreSettingsForm store={store} /></Card>
+      <Card className="mb-6"><StoreLinkForm base={base} current={link.current} oldSlugs={link.oldSlugs} /></Card>
     </>
   );
 }

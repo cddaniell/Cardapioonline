@@ -2,7 +2,8 @@
 import { useActionState, useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { FormMessage, SubmitButton } from '@/components/ui/form';
-import { connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, savePersonaAction, testConnectionAction, toggleAiAction, toggleAiOrdersAction, toggleBotAction, takeConversationAction, staffReplyAction } from './actions';
+import { alertEventsAction, syncTemplateAction, orderAlertsAction, connectWhatsappAction, disconnectWhatsappAction, releaseConversationAction, saveGreetingAction, savePersonaAction, testConnectionAction, toggleAiAction, toggleAiOrdersAction, toggleBotAction, takeConversationAction, staffReplyAction } from './actions';
+import { ALERT_EVENTS, ALERT_EVENT_LABEL } from '@/lib/order-alert-text';
 import { AI_TONES, type AiTone } from '@/lib/whatsapp-ai';
 
 const input = 'h-11 w-full rounded-lg border-0 px-3 ring-1 ring-stone-300 dark:bg-stone-950 dark:ring-stone-700';
@@ -199,5 +200,59 @@ export function StaffReplyForm({ id, open }: { id: string; open: boolean }) {
       <p className="hidden text-xs text-stone-500 lg:block dark:text-stone-400">Sai pelo número do robô. O robô fica quieto com este cliente enquanto você atende.</p>
       <FormMessage state={state} />
     </form>
+  );
+}
+
+export function OrderAlertsForm({ enabled, template, events, templateStatus, templateReason, templateCheckedAt, hasWaba }: {
+  enabled: boolean; template: boolean; events: string[]; templateStatus: string | null; templateReason: string | null; templateCheckedAt: Date | null; hasWaba: boolean;
+}) {
+  const [state, action] = useActionState(orderAlertsAction, undefined);
+  const [evState, evAction] = useActionState(alertEventsAction, undefined);
+  const [tState, tAction] = useActionState(syncTemplateAction, undefined);
+  const [on, setOn] = useState(enabled);
+  const approved = templateStatus === 'APPROVED';
+  return (
+    <section className="space-y-4 rounded-xl border border-stone-300 p-4 dark:border-stone-700" data-testid="avisos-pedido">
+      <form action={action} className="space-y-2">
+        <h3 className="font-semibold">Avisos de pedido</h3>
+        <label className="flex min-h-11 items-center gap-3">
+          <input type="checkbox" name="alerts" className="size-5" checked={on} onChange={e => setOn(e.target.checked)} />
+          Avisar o cliente automaticamente a cada etapa
+        </label>
+        <p className="text-sm text-stone-600 dark:text-stone-400">Só recebe quem autorizar pelo link de acompanhamento, usando o mesmo WhatsApp do pedido. Sem mensagens promocionais. O cliente para quando quiser enviando PARAR AVISOS.</p>
+        {on && (
+          <label className="flex min-h-11 items-start gap-3 text-sm">
+            <input type="checkbox" name="template" className="mt-0.5 size-5" defaultChecked={template} disabled={!approved} />
+            <span>Avisar também depois de 24 horas sem conversa, com o modelo aprovado nextmenu_pedido_v1 (pt_BR). A Meta pode cobrar por essas mensagens.
+              {!approved && <span className="block text-stone-600 dark:text-stone-400">Disponível quando a Meta aprovar o modelo (veja abaixo).</span>}</span>
+          </label>
+        )}
+        <SubmitButton variant="secondary" pendingText="Salvando…">Salvar avisos</SubmitButton>
+        <FormMessage state={state} />
+      </form>
+      {on && (
+        <form action={evAction} className="space-y-1 border-t border-stone-200 pt-3 dark:border-stone-800">
+          <p className="font-medium">Quais etapas avisam</p>
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            {ALERT_EVENTS.map(e => (
+              <label key={e} className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="checkbox" name={`ev_${e}`} className="size-5" defaultChecked={events.includes(e)} />{ALERT_EVENT_LABEL[e]}
+              </label>
+            ))}
+          </div>
+          <SubmitButton variant="secondary" pendingText="Salvando…">Salvar etapas</SubmitButton>
+          <FormMessage state={evState} />
+        </form>
+      )}
+      <form action={tAction} className="space-y-1 border-t border-stone-200 pt-3 text-sm dark:border-stone-800">
+        <p className="font-medium">Modelo de mensagem na Meta</p>
+        <p>Situação: <strong>{templateStatus === 'APPROVED' ? 'Aprovado' : templateStatus === 'PENDING' ? 'Em análise' : templateStatus === 'REJECTED' ? 'Recusado' : templateStatus === 'NAO_ENCONTRADO' ? 'Não criado' : templateStatus ?? 'Ainda não consultado'}</strong>
+          {templateReason && <> · motivo: {templateReason}</>}
+          {templateCheckedAt && <span className="text-stone-600 dark:text-stone-400"> · consultado em {new Date(templateCheckedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>}</p>
+        {hasWaba ? <SubmitButton variant="secondary" pendingText="Consultando…">Consultar na Meta</SubmitButton>
+          : <p className="text-stone-600 dark:text-stone-400">Para consultar, conecte pelo cadastro guiado da Meta (ele informa o ID da conta).</p>}
+        <FormMessage state={tState} />
+      </form>
+    </section>
   );
 }

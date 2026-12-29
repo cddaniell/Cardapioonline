@@ -88,7 +88,8 @@ async function conclude(a: Page, number: number, steps: string[]) {
     await card.getByRole('button', { name: button }).click();
     if (steps[i + 1]) await card.getByRole('button', { name: steps[i + 1] }).waitFor();
   }
-  await card.waitFor({ state: 'detached' });
+  // No quadro, o pedido concluído vai para a coluna "Concluído" sem botões de etapa.
+  await card.getByRole('button', { name: steps.at(-1)! }).waitFor({ state: 'detached' });
 }
 
 await sql`DELETE FROM rate_limits`;

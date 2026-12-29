@@ -22,6 +22,8 @@ export class FakeWhatsapp {
   signupCodes = new Map<string, { token: string; appId: string; appSecret: string }>();
   subscriptions: { wabaId: string; token: string; callback: string; verifyToken: string }[] = [];
   registered: { phoneId: string; pin: string }[] = [];
+  /** Modelos de mensagem por conta (WABA): token exigido e lista que a Meta devolveria. */
+  templates = new Map<string, { token: string; data: { name: string; language: string; status: string; rejected_reason?: string }[] }>();
   /** Próxima assinatura da conta falha (Meta fora do ar). */
   failNextSubscribe = false;
 
@@ -64,6 +66,12 @@ export class FakeWhatsapp {
       this.registered.push({ phoneId, pin: b.pin });
       return [200, { success: true }];
     }
+    if (sub === 'message_templates' && req.method === 'GET') {
+      const t = this.templates.get(phoneId);
+      if (!t) return [400, { error: { message: 'Unsupported get request', code: 100 } }];
+      if (req.headers.authorization !== `Bearer ${t.token}`) return [401, { error: { message: 'Invalid OAuth access token', code: 190 } }];
+      return [200, { data: t.data.filter(x => x.name === url.searchParams.get('name')) }];
+    }
     const media = this.media.get(phoneId);
     if (media && req.method === 'GET' && !sub) {
       if (req.headers.authorization !== `Bearer ${media.token}`) return [401, { error: { message: 'Invalid OAuth access token', code: 190 } }];
@@ -84,7 +92,7 @@ export class FakeWhatsapp {
         this.nextSendStatus = 0;
         return [status, { error: { message: 'Falha simulada' } }];
       }
-      const body = b.type === 'text' ? b.text.body : b.interactive.body.text;
+      const body = b.type === 'template' ? JSON.stringify(b.template) : b.type === 'text' ? b.text.body : b.interactive.body.text;
       const buttons = b.type === 'interactive' ? b.interactive.action.buttons.map((x: { reply: { title: string } }) => x.reply.title) : [];
       this.sent.push({ phoneId, to: b.to, type: b.type, body, buttons });
       return [200, { messaging_product: 'whatsapp', contacts: [{ input: b.to, wa_id: b.to }], messages: [{ id: `wamid.saida.${Date.now()}.${++this.seq}` }] }];
@@ -114,4 +122,12 @@ export function echo(phoneId: string, appSecret: string, to: string, text: strin
   const raw = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'waba', changes: [{ field: 'smb_message_echoes', value: {
     messaging_product: 'whatsapp', metadata: { display_phone_number: '551140000000', phone_number_id: phoneId }, message_echoes: [m] } }] }] });
   return { raw, signature: 'sha256=' + createHmac('sha256', appSecret).update(raw).digest('hex'), id: m.id };
+}
+
+/** Aviso de situação (enviado, entregue, lido, falhou) que a Meta manda para uma mensagem da loja. */
+export function receipt(phoneId: string, appSecret: string, wamid: string, status: 'sent' | 'delivered' | 'read' | 'failed', at = new Date()) {
+  const raw = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'waba', changes: [{ field: 'messages', value: {
+    messaging_product: 'whatsapp', metadata: { display_phone_number: '551140000000', phone_number_id: phoneId },
+    statuses: [{ id: wamid, status, timestamp: String(Math.floor(at.getTime() / 1000)), recipient_id: '5511988887777' }] } }] }] });
+  return { raw, signature: 'sha256=' + createHmac('sha256', appSecret).update(raw).digest('hex') };
 }

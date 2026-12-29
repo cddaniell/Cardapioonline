@@ -29,3 +29,17 @@ curl -sI https://$S.web.app/loupizza | grep -i '^location'
 A última linha deve mostrar `location: https://cardapio--…/loupizza`.
 
 Para desfazer: Firebase console → Hosting → site → Excluir site. Remova também `SHORT_LINK_URL`.
+
+## Nome "NextMenu" no login com Google
+
+Sem a marca verificada, o Google mostra o endereço técnico (`cardapio--cardapio-onlinee.us-east4.hosted.app`) na tela
+"Escolha uma conta". Com a marca verificada, ele mostra **NextMenu** e o logo. Não há custo (só os escopos básicos: e-mail e perfil).
+
+1. Google Search Console → Adicionar propriedade → **Prefixo do URL** → `https://cardapio--cardapio-onlinee.us-east4.hosted.app/`
+   → método **Tag HTML**. Copie só o código do `content="..."` (é público, não é senha).
+2. No Firebase (App Hosting → backend `cardapio` → Variáveis) crie `GOOGLE_SITE_VERIFICATION` com esse código e publique.
+   Volte ao Search Console e clique em **Verificar**.
+3. Google Cloud Console (projeto do login) → **Google Auth Platform → Branding**: nome do app `NextMenu`, e-mail de suporte,
+   logo quadrado 120×120, página inicial, política de privacidade (`/privacidade`) e termos (`/termos`) no mesmo endereço,
+   e em **Domínios autorizados** o domínio `cardapio--cardapio-onlinee.us-east4.hosted.app`.
+4. **Central de verificação → Verificar a marca**. O Google costuma responder em 2 a 3 dias úteis.

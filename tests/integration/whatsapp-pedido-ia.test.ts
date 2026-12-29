@@ -164,4 +164,77 @@ describe('IA anota o pedido no WhatsApp', () => {
     await send(s, '5511988880004', { text: 'sim' });
     expect(await orders(s)).toHaveLength(0);
   });
+
+  it('retomada: quem recebeu o link e sumiu ganha UMA oferta de pedir pela conversa; resumo sem SIM ganha UM lembrete', async () => {
+    const s = await shop('ia-retomada');
+    const from = '5511988880005';
+    ai.queue.push({ resposta: 'Aqui está o nosso cardápio 😊 Se tiver dificuldade, me avise!', acao: 'cardapio' });
+    await send(s, from, { text: 'quero fazer um pedido' });
+    expect(sentTo(s, from).at(-1)!.body).toContain('/loja/');
+    const before = sentTo(s, from).length;
+    expect(await wa.chaseCustomers(new Date(Date.now() + 5 * 60_000))).toBe(0); // cedo demais
+    await wa.chaseCustomers(new Date(Date.now() + 16 * 60_000));
+    const nudges = sentTo(s, from).slice(before);
+    expect(nudges).toHaveLength(1);
+    expect(nudges[0].body).toContain('anoto o seu pedido aqui mesmo pela conversa');
+    await wa.chaseCustomers(new Date(Date.now() + 40 * 60_000));
+    expect(sentTo(s, from).length).toBe(before + 1); // não insiste
+
+    // Cliente diz que não conseguiu: a IA anota; resumo parado ganha um lembrete, uma vez.
+    const { simple } = pick(s);
+    ai.queue.push({ resposta: 'Anotei!', acao: 'pedido', pedido: { itens: [{ produto: simple.code, tamanho: null, sabores: null, adicionais: null, quantidade: 1, observacao: null }], tipo: 'retirada', bairro: null, rua: null, numero: null, complemento: null, referencia: null, pagamento: 'dinheiro', troco: null, nome: 'Rita' } });
+    await send(s, from, { text: 'não consegui entrar no link, quero um ' + simple.name });
+    const n = sentTo(s, from).length;
+    await wa.chaseCustomers(new Date(Date.now() + 11 * 60_000));
+    const lembrete = sentTo(s, from).slice(n);
+    expect(lembrete).toHaveLength(1);
+    expect(lembrete[0].body).toContain('Oi, Rita!');
+    expect(lembrete[0].buttons).toEqual(['✅ Sim, confirmar', '✏️ Mudar pedido']);
+    await wa.chaseCustomers(new Date(Date.now() + 15 * 60_000));
+    expect(sentTo(s, from).length).toBe(n + 1);
+    await send(s, from, { text: 'sim' });
+    expect(await orders(s)).toHaveLength(1);
+  });
+
+  it('retomada não fala com quem já pediu pelo link nem com conversa em atendimento humano', async () => {
+    const s = await shop('ia-retomada-nao');
+    const a = '5511988880006', b = '5511988880007';
+    for (const from of [a, b]) { ai.queue.push({ resposta: 'Cardápio:', acao: 'cardapio' }); await send(s, from, { text: 'cardápio' }); }
+    // a: fez pedido (simulado direto no banco com o telefone dele)
+    await withPlatform(tx => tx`UPDATE whatsapp_conversations SET human_until = now() + interval '2 hours' WHERE store_id = ${s.storeId} AND wa_id = ${b}`);
+    const { simple } = pick(s);
+    const { placeOrder } = await import('@/server/orders/checkout');
+    const { checkoutSchema } = await import('@/lib/order-validation');
+    await withPlatform(tx => placeOrder(tx, s.slug, checkoutSchema.parse({
+      idempotencyKey: randomUUID(), expectedTotalCents: simple.priceCents, items: [{ productId: simple.id, options: [], quantity: 1, notes: '' }],
+      name: 'Zé', phone: '11988880006', fulfillment: 'retirada', areaId: null, street: '', streetNumber: '', payment: 'dinheiro', changeFor: '',
+    }), { ip: null }));
+    expect(await orders(s)).toHaveLength(1);
+    const before = fakeWa.sent.length;
+    await wa.chaseCustomers(new Date(Date.now() + 16 * 60_000));
+    const sent = fakeWa.sent.slice(before).filter(m => m.phoneId === s.phoneId);
+    expect(sent.filter(m => m.to === b)).toHaveLength(0);
+    expect(sent.filter(m => m.to === a)).toHaveLength(0);
+  });
+
+  it('pedido feito pela conversa já recebe os avisos ali, se a loja usa avisos; e o cliente pode parar', async () => {
+    const s = await shop('ia-pedido-avisos');
+    await withPlatform(tx => tx`UPDATE whatsapp_accounts SET order_alerts = true, webhook_verified_at = now() WHERE store_id = ${s.storeId}`);
+    const from = '5511988880008';
+    const { simple } = pick(s);
+    ai.queue.push({ resposta: 'Anotei!', acao: 'pedido', pedido: { itens: [{ produto: simple.code, tamanho: null, sabores: null, adicionais: null, quantidade: 1, observacao: null }], tipo: 'retirada', bairro: null, rua: null, numero: null, complemento: null, referencia: null, pagamento: 'dinheiro', troco: null, nome: 'Bia' } });
+    await send(s, from, { text: 'quero um ' + simple.name });
+    await send(s, from, { text: 'sim' });
+    expect(sentTo(s, from).at(-1)!.body).toContain('PARAR AVISOS #1');
+    const [o] = await orders(s);
+    const { changeStatus } = await import('@/server/orders/admin');
+    const [{ id }] = await withPlatform(tx => tx`SELECT id FROM orders WHERE store_id = ${s.storeId}`);
+    await withTenant(s.tenantId, tx => changeStatus(tx, s.storeId, s.who, id, 'novo', 'confirmado'));
+    const { drainWhatsappStore } = await import('@/server/whatsapp/outbox');
+    await drainWhatsappStore(s.tenantId, s.storeId);
+    expect(sentTo(s, from).at(-1)!.body).toContain('confirmou seu pedido #1');
+    expect(o.via_whatsapp).toBe(true);
+    await send(s, from, { text: 'PARAR AVISOS #1' });
+    expect((await withPlatform(tx => tx`SELECT stopped_at FROM whatsapp_order_alerts WHERE order_id = ${id}`))[0].stopped_at).not.toBeNull();
+  });
 });

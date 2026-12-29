@@ -19,6 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:3000'),
     openGraph: { type: 'website', locale: 'pt_BR', siteName: brand.nome, description: BRAND.descricao, images: [{ url: BRAND.arquivos.compartilhar, width: 1200, height: 630, alt: `${brand.nome}: ${BRAND.slogan}` }] },
     twitter: { card: 'summary_large_image', images: [BRAND.arquivos.compartilhar] },
+    // Código público do Google Search Console (prova que o site é nosso, para a marca aparecer no login com Google).
+    ...(process.env.GOOGLE_SITE_VERIFICATION?.trim() ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION.trim().slice(0, 100) } } : {}),
   };
 }
 
